@@ -1,0 +1,432 @@
+'use client';
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Sidebar from '@/components/Sidebar';
+import TopBar from '@/components/TopBar';
+import MarkoSearch from '@/components/MarkoSearch';
+import MarkoModal from '@/components/MarkoModal';
+import UpgradePopup from '@/components/UpgradePopup';
+import { useAuth } from '@/components/AuthProvider';
+import { useSession, signIn } from 'next-auth/react';
+
+export default function SettingsPage() {
+    const router = useRouter();
+    const [isMarkoModalOpen, setIsMarkoModalOpen] = useState(false);
+    const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
+    const [showBillingHistory, setShowBillingHistory] = useState(false);
+    const [activeTab, setActiveTab] = useState('profile');
+    const { user, isAuthenticated } = useAuth();
+    const { data: session } = useSession();
+
+    // Check if real OAuth accounts are connected
+    const sessionAny = session as any;
+    const isGoogleConnected = sessionAny?.provider === 'google';
+    const isMetaConnected = sessionAny?.provider === 'facebook';
+
+    const [profileData, setProfileData] = useState({
+        name: isAuthenticated && user ? user.name : 'VikDash User',
+        email: isAuthenticated && user ? user.email : 'user@vikdash.io',
+        company: 'VikDash Inc.',
+        role: 'Marketing Manager',
+        timezone: 'Asia/Kolkata (IST)',
+        language: 'English',
+    });
+
+    const [saved, setSaved] = useState(false);
+
+    const handleSave = () => {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2000);
+    };
+
+    const tabs = [
+        { id: 'profile', label: 'Profile', icon: '👤' },
+        { id: 'subscription', label: 'Subscription', icon: '💳' },
+        { id: 'team', label: 'Manage Team', icon: '👥' },
+        { id: 'platform', label: 'Platform', icon: '⚙️' },
+        { id: 'notifications', label: 'Notifications', icon: '🔔' },
+    ];
+
+    const teamMembers = [
+        { name: profileData.name, email: profileData.email, role: 'Owner', status: 'Active', avatar: profileData.name.charAt(0) },
+        { name: 'Marko AI', email: 'marko@vikdash.io', role: 'AI Agent', status: 'Active', avatar: '🤖' },
+    ];
+
+    return (
+        <div className="app-container">
+            <Sidebar />
+
+            <main className="main-content">
+                <TopBar>
+                    <MarkoSearch onOpenModal={() => setIsMarkoModalOpen(true)} />
+                </TopBar>
+
+                <div className="page-content">
+                    <div className="page-header">
+                        <h1 className="page-title">Settings</h1>
+                        <p className="page-subtitle">Manage your account, subscription, and platform settings.</p>
+                    </div>
+
+                    {/* Settings Layout */}
+                    <div style={{ display: 'flex', gap: '24px' }}>
+                        {/* Sidebar Tabs */}
+                        <div style={{ width: '220px', flexShrink: 0 }}>
+                            {tabs.map((tab) => (
+                                <button
+                                    key={tab.id}
+                                    onClick={() => setActiveTab(tab.id)}
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '10px',
+                                        width: '100%',
+                                        padding: '11px 14px',
+                                        background: activeTab === tab.id ? 'var(--bg-elevated)' : 'transparent',
+                                        border: activeTab === tab.id ? '1px solid var(--border-default)' : '1px solid transparent',
+                                        borderRadius: '10px',
+                                        color: activeTab === tab.id ? 'var(--text-primary)' : 'var(--text-secondary)',
+                                        fontSize: '14px',
+                                        fontWeight: activeTab === tab.id ? 600 : 400,
+                                        cursor: 'pointer',
+                                        transition: 'all 0.15s',
+                                        marginBottom: '4px',
+                                    }}
+                                    onMouseEnter={(e) => {
+                                        if (activeTab !== tab.id) e.currentTarget.style.background = 'var(--bg-elevated)';
+                                    }}
+                                    onMouseLeave={(e) => {
+                                        if (activeTab !== tab.id) e.currentTarget.style.background = 'transparent';
+                                    }}
+                                >
+                                    <span style={{ fontSize: '16px' }}>{tab.icon}</span>
+                                    {tab.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Content Area */}
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                            {/* Profile Tab */}
+                            {activeTab === 'profile' && (
+                                <div className="card" style={{ animation: 'fadeIn 0.3s ease' }}>
+                                    <div className="card-header">
+                                        <h2 className="card-title">Profile Information</h2>
+                                    </div>
+
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '28px', padding: '0 4px' }}>
+                                        <div style={{
+                                            width: '72px', height: '72px', borderRadius: '50%',
+                                            background: 'linear-gradient(135deg, #FF0000, #FF4444)',
+                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                            fontSize: '28px', fontWeight: 700, color: 'white',
+                                        }}>
+                                            {profileData.name.charAt(0).toUpperCase()}
+                                        </div>
+                                        <div>
+                                            <div style={{ fontWeight: 600, fontSize: '18px', color: 'var(--text-primary)', marginBottom: '4px' }}>
+                                                {profileData.name}
+                                            </div>
+                                            <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                                                {profileData.role} at {profileData.company}
+                                            </div>
+                                            <button className="btn btn-secondary" style={{ marginTop: '8px', padding: '6px 14px', fontSize: '12px' }}>
+                                                Change Avatar
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                                        <div className="form-group">
+                                            <label>Full Name</label>
+                                            <input className="form-input" value={profileData.name} onChange={(e) => setProfileData({ ...profileData, name: e.target.value })} />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Email</label>
+                                            <input className="form-input" value={profileData.email} onChange={(e) => setProfileData({ ...profileData, email: e.target.value })} />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Company</label>
+                                            <input className="form-input" value={profileData.company} onChange={(e) => setProfileData({ ...profileData, company: e.target.value })} />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Role</label>
+                                            <input className="form-input" value={profileData.role} onChange={(e) => setProfileData({ ...profileData, role: e.target.value })} />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Timezone</label>
+                                            <select className="form-input" value={profileData.timezone} onChange={(e) => setProfileData({ ...profileData, timezone: e.target.value })}>
+                                                <option>Asia/Kolkata (IST)</option>
+                                                <option>America/New_York (EST)</option>
+                                                <option>Europe/London (GMT)</option>
+                                                <option>America/Los_Angeles (PST)</option>
+                                            </select>
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Language</label>
+                                            <select className="form-input" value={profileData.language} onChange={(e) => setProfileData({ ...profileData, language: e.target.value })}>
+                                                <option>English</option>
+                                                <option>Hindi</option>
+                                                <option>Spanish</option>
+                                                <option>French</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div style={{ marginTop: '24px', display: 'flex', gap: '12px', alignItems: 'center' }}>
+                                        <button className="btn btn-primary" onClick={handleSave}>Save Changes</button>
+                                        {saved && (
+                                            <span style={{ color: 'var(--chart-positive)', fontSize: '13px', animation: 'fadeIn 0.3s' }}>
+                                                ✓ Changes saved successfully
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Subscription Tab */}
+                            {activeTab === 'subscription' && (
+                                <div style={{ animation: 'fadeIn 0.3s ease' }}>
+                                    <div className="card" style={{ marginBottom: '20px' }}>
+                                        <div className="card-header"><h2 className="card-title">Current Plan</h2></div>
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 0' }}>
+                                            <div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+                                                    <span style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)' }}>Pro Plan</span>
+                                                    <span style={{ padding: '3px 10px', background: 'rgba(0,230,118,0.15)', color: 'var(--chart-positive)', borderRadius: '6px', fontSize: '11px', fontWeight: 600 }}>Active</span>
+                                                </div>
+                                                <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Billed monthly · Next billing: March 1, 2026</div>
+                                            </div>
+                                            <div style={{ textAlign: 'right' }}>
+                                                <div style={{ fontSize: '28px', fontWeight: 700, color: 'var(--text-primary)' }}>$49<span style={{ fontSize: '14px', color: 'var(--text-muted)', fontWeight: 400 }}>/mo</span></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="card" style={{ marginBottom: '20px' }}>
+                                        <div className="card-header"><h2 className="card-title">Usage This Billing Period</h2></div>
+                                        {[
+                                            { label: 'AI Queries', used: 847, limit: 2000 },
+                                            { label: 'Connected Sources', used: 8, limit: 15 },
+                                            { label: 'Team Members', used: 2, limit: 10 },
+                                            { label: 'Report Exports', used: 12, limit: 50 },
+                                        ].map((item) => (
+                                            <div key={item.label} style={{ marginBottom: '16px' }}>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                                                    <span style={{ fontSize: '13px', color: 'var(--text-primary)' }}>{item.label}</span>
+                                                    <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{item.used} / {item.limit}</span>
+                                                </div>
+                                                <div style={{ height: '6px', background: 'var(--bg-elevated)', borderRadius: '3px', overflow: 'hidden' }}>
+                                                    <div style={{ height: '100%', width: `${(item.used / item.limit) * 100}%`, background: (item.used / item.limit) > 0.8 ? '#FF5252' : 'var(--accent-primary)', borderRadius: '3px', transition: 'width 0.5s ease' }} />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div style={{ display: 'flex', gap: '12px' }}>
+                                        <button className="btn btn-primary" onClick={() => setIsUpgradeOpen(true)}>Upgrade Plan</button>
+                                        <button className="btn btn-secondary" onClick={() => setShowBillingHistory(true)}>View Billing History</button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Team Tab */}
+                            {activeTab === 'team' && (
+                                <div className="card" style={{ animation: 'fadeIn 0.3s ease' }}>
+                                    <div className="card-header">
+                                        <h2 className="card-title">Team Members</h2>
+                                        <button className="btn btn-primary" style={{ padding: '8px 16px', fontSize: '13px' }}>+ Invite Member</button>
+                                    </div>
+                                    <table className="data-table">
+                                        <thead><tr><th>Member</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+                                        <tbody>
+                                            {teamMembers.map((member, i) => (
+                                                <tr key={i}>
+                                                    <td>
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                                            <div style={{
+                                                                width: '36px', height: '36px', borderRadius: '50%',
+                                                                background: i === 0 ? 'linear-gradient(135deg, #FF0000, #FF4444)' : 'var(--bg-elevated)',
+                                                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                                fontSize: i === 0 ? '14px' : '18px', fontWeight: 700, color: i === 0 ? 'white' : 'var(--text-primary)',
+                                                            }}>
+                                                                {member.avatar}
+                                                            </div>
+                                                            <div>
+                                                                <div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{member.name}</div>
+                                                                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{member.email}</div>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td><span style={{ padding: '3px 10px', background: member.role === 'Owner' ? 'rgba(255,0,0,0.1)' : 'rgba(0,188,212,0.1)', color: member.role === 'Owner' ? 'var(--accent-primary)' : '#00BCD4', borderRadius: '6px', fontSize: '12px', fontWeight: 500 }}>{member.role}</span></td>
+                                                    <td><span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--chart-positive)', fontSize: '13px' }}><span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--chart-positive)' }}></span>{member.status}</span></td>
+                                                    <td>{member.role !== 'Owner' && <button className="btn btn-secondary" style={{ padding: '4px 12px', fontSize: '12px' }}>Manage</button>}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+
+                            {/* Platform Tab */}
+                            {activeTab === 'platform' && (
+                                <div style={{ animation: 'fadeIn 0.3s ease' }}>
+                                    <div className="card" style={{ marginBottom: '20px' }}>
+                                        <div className="card-header"><h2 className="card-title">Connected Platforms</h2></div>
+                                        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '20px' }}>
+                                            Connect your accounts to automatically pull analytics, ad spend, and engagement metrics into VikDash.
+                                            Once logged in, your accounts are automatically linked securely.
+                                        </p>
+
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+
+                                            {/* Google Ecosystem */}
+                                            <div style={{ border: '1px solid var(--border-default)', borderRadius: '12px', padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-elevated)' }}>
+                                                <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+                                                    <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                                        <svg width="24" height="24" viewBox="0 0 48 48">
+                                                            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                                                            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                                                            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                                                            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+                                                        </svg>
+                                                    </div>
+                                                    <div>
+                                                        <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>Google Ecosystem</h3>
+                                                        <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Automates YouTube Analytics & Google Ads Reporting.</p>
+                                                    </div>
+                                                </div>
+
+                                                {user?.identities?.includes('google') ? (
+                                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+                                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(0, 230, 118, 0.15)', color: 'var(--chart-positive)', borderRadius: '20px', fontSize: '12px', fontWeight: 600 }}>
+                                                            ✓ Connected via Google
+                                                        </span>
+                                                        <div style={{ display: 'flex', gap: '4px' }}>
+                                                            <span style={{ fontSize: '10px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>YouTube: Active</span>
+                                                            <span style={{ fontSize: '10px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>Google Ads: Active</span>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <button className="btn btn-primary" style={{ padding: '8px 16px', fontSize: '13px', background: '#3b82f6' }} onClick={() => signIn('google')}>Connect Google</button>
+                                                )}
+                                            </div>
+
+                                            {/* Meta Ecosystem */}
+                                            <div style={{ border: '1px solid var(--border-default)', borderRadius: '12px', padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-elevated)' }}>
+                                                <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+                                                    <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: '#1877F2', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                                        <svg width="24" height="24" viewBox="0 0 24 24">
+                                                            <path fill="#ffffff" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+                                                        </svg>
+                                                    </div>
+                                                    <div>
+                                                        <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>Meta Ecosystem</h3>
+                                                        <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Automates Facebook, Instagram & Meta Ads Reporting.</p>
+                                                    </div>
+                                                </div>
+
+                                                {user?.identities?.includes('meta') ? (
+                                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+                                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(0, 230, 118, 0.15)', color: 'var(--chart-positive)', borderRadius: '20px', fontSize: '12px', fontWeight: 600 }}>
+                                                            ✓ Connected via Meta
+                                                        </span>
+                                                        <div style={{ display: 'flex', gap: '4px' }}>
+                                                            <span style={{ fontSize: '10px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>Meta Ads: Active</span>
+                                                            <span style={{ fontSize: '10px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>Instagram: Active</span>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <button className="btn btn-primary" style={{ padding: '8px 16px', fontSize: '13px', background: '#3b82f6' }} onClick={() => signIn('facebook')}>Connect Meta</button>
+                                                )}
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+                                    <div className="card">
+                                        <div className="card-header"><h2 className="card-title">Background Data Sync</h2></div>
+                                        <div className="form-group" style={{ marginBottom: 0 }}>
+                                            <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                                                Metrics and reports sync automatically from your connected platforms every 24 hours. The internal cron job continuously tracks new insights.
+                                            </p>
+                                            <button className="btn btn-secondary" style={{ marginTop: '12px', padding: '8px 16px', fontSize: '13px' }}>Force Manual Sync</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Notifications Tab */}
+                            {activeTab === 'notifications' && (
+                                <div className="card" style={{ animation: 'fadeIn 0.3s ease' }}>
+                                    <div className="card-header"><h2 className="card-title">Notification Preferences</h2></div>
+                                    {[
+                                        { label: 'Email notifications', desc: 'Receive email alerts for important events', checked: true },
+                                        { label: 'AI Insight alerts', desc: 'Get notified when Marko finds anomalies', checked: true },
+                                        { label: 'Weekly reports', desc: 'Receive a weekly performance summary', checked: false },
+                                        { label: 'Team activity', desc: 'Notifications when team members make changes', checked: true },
+                                        { label: 'Marketing tips', desc: 'Occasional tips and best practices', checked: false },
+                                    ].map((item, i) => (
+                                        <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', borderBottom: i < 4 ? '1px solid var(--border-default)' : 'none' }}>
+                                            <div>
+                                                <div style={{ fontWeight: 500, fontSize: '14px', color: 'var(--text-primary)', marginBottom: '2px' }}>{item.label}</div>
+                                                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{item.desc}</div>
+                                            </div>
+                                            <label style={{ position: 'relative', width: '44px', height: '24px', cursor: 'pointer' }}>
+                                                <input type="checkbox" defaultChecked={item.checked} style={{ opacity: 0, width: 0, height: 0 }} />
+                                                <span style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: item.checked ? 'var(--accent-primary)' : 'var(--bg-elevated)', borderRadius: '12px', transition: 'background 0.2s' }}>
+                                                    <span style={{ position: 'absolute', width: '18px', height: '18px', borderRadius: '50%', background: 'white', top: '3px', left: item.checked ? '23px' : '3px', transition: 'left 0.2s' }} />
+                                                </span>
+                                            </label>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <MarkoModal isOpen={isMarkoModalOpen} onClose={() => setIsMarkoModalOpen(false)} />
+            <UpgradePopup isOpen={isUpgradeOpen} onClose={() => setIsUpgradeOpen(false)} currentPlan={user?.plan || 'pro'} />
+
+            {/* Billing History Modal */}
+            {showBillingHistory && (
+                <div className="modal-overlay active" onClick={() => setShowBillingHistory(false)}>
+                    <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '600px' }}>
+                        <div className="modal-header">
+                            <div className="modal-title">Billing History</div>
+                            <button className="modal-close" onClick={() => setShowBillingHistory(false)}>✕</button>
+                        </div>
+                        <div className="modal-body">
+                            <table className="data-table">
+                                <thead>
+                                    <tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th><th>Invoice</th></tr>
+                                </thead>
+                                <tbody>
+                                    {[
+                                        { date: 'Feb 1, 2026', desc: 'Pro Plan — Monthly', amount: '$49.00', status: 'Paid' },
+                                        { date: 'Jan 1, 2026', desc: 'Pro Plan — Monthly', amount: '$49.00', status: 'Paid' },
+                                        { date: 'Dec 1, 2025', desc: 'Pro Plan — Monthly', amount: '$49.00', status: 'Paid' },
+                                        { date: 'Nov 1, 2025', desc: 'Basic Plan — Monthly', amount: '$29.00', status: 'Paid' },
+                                        { date: 'Oct 1, 2025', desc: 'Basic Plan — Monthly', amount: '$29.00', status: 'Paid' },
+                                    ].map((inv, i) => (
+                                        <tr key={i}>
+                                            <td>{inv.date}</td>
+                                            <td>{inv.desc}</td>
+                                            <td style={{ fontWeight: 600 }}>{inv.amount}</td>
+                                            <td>
+                                                <span style={{ padding: '2px 8px', background: 'rgba(0,230,118,0.15)', color: 'var(--chart-positive)', borderRadius: '4px', fontSize: '11px', fontWeight: 600 }}>
+                                                    {inv.status}
+                                                </span>
+                                            </td>
+                                            <td><button className="btn btn-secondary" style={{ padding: '4px 10px', fontSize: '11px' }}>Download</button></td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

@@ -1,65 +1,376 @@
-import Image from "next/image";
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import Sidebar from '@/components/Sidebar';
+import TopBar from '@/components/TopBar';
+import MarkoSearch from '@/components/MarkoSearch';
+import MarkoModal from '@/components/MarkoModal';
+import UpgradePopup from '@/components/UpgradePopup';
+import { getPlatformIcon } from '@/components/PlatformIcons';
+import { useSession } from 'next-auth/react';
 
 export default function Home() {
+  const [isMarkoModalOpen, setIsMarkoModalOpen] = useState(false);
+  const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
+  const [referralLink, setReferralLink] = useState('');
+  const [referralStats, setReferralStats] = useState({ total: 0, credits: 0 });
+  const [teamMembers, setTeamMembers] = useState(['V']);
+  const [showReferralModal, setShowReferralModal] = useState(false);
+
+  useEffect(() => {
+    // Load persisted data if any
+    const savedStats = localStorage.getItem('vikdash_referral_stats');
+    if (savedStats) setReferralStats(JSON.parse(savedStats));
+
+    // Generate a unique referral link for the user
+    setReferralLink(`https://vikdash.io/ref/${Math.random().toString(36).substring(7)}`);
+  }, []);
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 18) return 'Good afternoon';
+    return 'Good evening';
+  };
+
+  const statsData = [
+    { label: 'Total Reports', value: '24', icon: '📊', trend: 12 },
+    { label: 'Sources', value: '8', icon: '🔗', trend: 3 },
+    { label: 'Total Rollups', value: '12', icon: '📈', trend: -2 },
+    { label: 'Overviews', value: '5', icon: '👁️', trend: 8 },
+    { label: 'Goals', value: '3', icon: '🎯', trend: 15 },
+    { label: 'Dimensions', value: '15', icon: '📐', trend: 5 },
+  ];
+
+  const recentActivity = [
+    { icon: '📊', title: 'Campaign Effectiveness Analysis', meta: '2 minutes ago updated by you' },
+    { icon: '📈', title: 'Q4 Revenue Report', meta: '1 hour ago updated by you' },
+    { icon: '🎯', title: 'Instagram Growth Dashboard', meta: '3 hours ago updated by you' },
+    { icon: '💰', title: 'ROAS Optimization Report', meta: '5 hours ago updated by you' },
+  ];
+
+  const aiInsights = [
+    { title: 'ROAS Optimization Alert', text: 'Your Google Ads campaigns are showing 23% higher ROAS than Meta this week. Consider reallocating budget.', severity: 'high' },
+    { title: 'Trending Content Impact', text: 'Your viral TikTok post drove 2,340 website visits with a 4.2% conversion rate. Total attributed revenue: $3,200.', severity: 'positive' },
+    { title: 'Audience Insight', text: '35-44 age group shows 40% higher LTV. Recommend increasing targeting weight for this demographic.', severity: 'info' },
+  ];
+
+  const [socialMetrics, setSocialMetrics] = useState([
+    { platform: 'Instagram', iconClass: 'instagram', followers: '45.2K', engagement: '4.8%', reach: '125K', growth: '+12%', isLive: false },
+    { platform: 'YouTube', iconClass: 'youtube', followers: '23.1K', engagement: '6.2%', reach: '89K', growth: '+8%', isLive: false },
+    { platform: 'TikTok', iconClass: 'tiktok', followers: '67.8K', engagement: '8.4%', reach: '340K', growth: '+25%', isLive: false },
+    { platform: 'Facebook Page', iconClass: 'facebook', followers: '12.4K', engagement: '3.2%', reach: '45K', growth: '+5%', isLive: false },
+  ]);
+
+  const { data: session } = useSession();
+
+  useEffect(() => {
+    // Attempt to pull real live external integration data from the backend
+    async function fetchLiveAnalytics() {
+      if (!session) return;
+      try {
+        const res = await fetch('/api/integrations/live');
+        if (!res.ok) return;
+        const data = await res.json();
+
+        // If Google is connected and YouTube stats came back through the OAuth scope successfully:
+        if (data.analytics && data.provider === 'google' && data.analytics.youtube) {
+          const yt = data.analytics.youtube;
+          setSocialMetrics(prev => prev.map(m =>
+            m.platform === 'YouTube' ? {
+              ...m,
+              followers: Number(yt.subscribers).toLocaleString(),
+              reach: Number(yt.views).toLocaleString() + ' views',
+              engagement: `${yt.videos} videos`,
+              growth: 'LIVE SYNC',
+              isLive: true
+            } : m
+          ));
+        }
+
+        // If Meta is connected and Graph API responded:
+        if (data.analytics && data.provider === 'facebook') {
+          setSocialMetrics(prev => prev.map(m =>
+            m.platform === 'Facebook Page' ? {
+              ...m,
+              followers: data.analytics.metaName || 'Connected',
+              engagement: 'Active API Sync',
+              growth: 'LIVE SYNC',
+              isLive: true
+            } : m
+          ));
+        }
+      } catch (e) {
+        console.error("Live integration fetch error:", e);
+      }
+    }
+    fetchLiveAnalytics();
+  }, [session]);
+
+  const kpiCards = [
+    { label: 'Revenue', value: '$187,650', trend: '+18.2%', icon: '💰', sparkline: [30, 45, 35, 50, 60, 55, 72, 68, 85, 78, 92, 95] },
+    { label: 'Blended ROAS', value: '4.15x', trend: '+0.8x', icon: '📈', sparkline: [20, 30, 25, 35, 40, 38, 45, 50, 48, 55, 52, 58] },
+    { label: 'Total Spend', value: '$45,230', trend: '+5.1%', icon: '💳', sparkline: [40, 42, 38, 44, 46, 43, 48, 50, 47, 52, 49, 54] },
+    { label: 'Conversions', value: '2,847', trend: '+23.4%', icon: '🎯', sparkline: [15, 22, 18, 28, 35, 30, 42, 38, 50, 45, 55, 60] },
+  ];
+
+  const handleAddMember = () => {
+    // Simulate plan-based logic
+    if (teamMembers.length >= 3) {
+      setIsUpgradeOpen(true);
+    } else {
+      const name = prompt('Enter team member name:');
+      if (name) {
+        setTeamMembers(prev => [...prev, name.charAt(0).toUpperCase()]);
+      }
+    }
+  };
+
+  const handleReferral = () => {
+    setShowReferralModal(true);
+  };
+
+  const copyReferral = () => {
+    navigator.clipboard.writeText(`Check out VikDash! Use my link: ${referralLink}`);
+    alert('Referral link copied to clipboard!');
+
+    // Simulate a successful referral for demo purposes (usually would be on signup of friend)
+    const newStats = { total: referralStats.total + 1, credits: referralStats.credits + 10 };
+    setReferralStats(newStats);
+    localStorage.setItem('vikdash_referral_stats', JSON.stringify(newStats));
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+    <div className="app-container">
+      <Sidebar />
+      <main className="main-content">
+        <TopBar>
+          <MarkoSearch onOpenModal={() => setIsMarkoModalOpen(true)} />
+        </TopBar>
+
+        <div className="page-content">
+          {/* Greeting */}
+          <div className="greeting animate-fade-in">
+            <span className="greeting-emoji">👋</span>
+            <h1 className="greeting-text">{getGreeting()}, User</h1>
+          </div>
+
+          {/* KPI Cards with Sparklines */}
+          <div className="kpi-grid animate-fade-in" style={{ animationDelay: '0.05s' }}>
+            {kpiCards.map((kpi, index) => (
+              <div key={index} className="kpi-card">
+                <div className="kpi-header">
+                  <span className="kpi-icon">{kpi.icon}</span>
+                  <span className="kpi-trend positive">{kpi.trend}</span>
+                </div>
+                <div className="kpi-value">{kpi.value}</div>
+                <div className="kpi-label">{kpi.label}</div>
+                <div className="kpi-sparkline">
+                  <svg width="100%" height="32" viewBox="0 0 120 32" preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id={`spark-${index}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.3" />
+                        <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d={`M${kpi.sparkline.map((v, i) => `${(i / (kpi.sparkline.length - 1)) * 120},${32 - (v / 100) * 32}`).join(' L')}`}
+                      fill="none" stroke="var(--accent-primary)" strokeWidth="1.5"
+                    />
+                    <path
+                      d={`M${kpi.sparkline.map((v, i) => `${(i / (kpi.sparkline.length - 1)) * 120},${32 - (v / 100) * 32}`).join(' L')} L120,32 L0,32 Z`}
+                      fill={`url(#spark-${index})`}
+                    />
+                  </svg>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Stats Grid */}
+          <div className="stats-grid animate-fade-in" style={{ animationDelay: '0.1s' }}>
+            {statsData.map((stat, index) => (
+              <div key={index} className="stat-card">
+                <div className="stat-label">{stat.label}</div>
+                <div className="stat-value">
+                  {stat.value}
+                  {stat.trend !== null && (
+                    <span className={`stat-trend ${stat.trend > 0 ? 'positive' : 'negative'}`}>
+                      {stat.trend > 0 ? '+' : ''}{stat.trend}%
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Main Dashboard Grid */}
+          <div className="dashboard-grid" style={{ marginBottom: '24px' }}>
+            {/* Recent Activity */}
+            <div className="card animate-fade-in" style={{ animationDelay: '0.2s' }}>
+              <div className="card-header">
+                <h2 className="card-title">Recent Activity</h2>
+              </div>
+              <div className="activity-list">
+                {recentActivity.map((item, index) => (
+                  <div key={index} className="activity-item">
+                    <div className="activity-icon">{item.icon}</div>
+                    <div className="activity-content">
+                      <div className="activity-title">{item.title}</div>
+                      <div className="activity-meta">{item.meta}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Account Summary */}
+            <div className="animate-fade-in" style={{ animationDelay: '0.3s' }}>
+              <div className="account-summary" style={{ marginBottom: '16px' }}>
+                <div className="card-header">
+                  <h2 className="card-title">Account Summary</h2>
+                </div>
+                <div className="account-members">
+                  <div className="account-label">Team members</div>
+                  <div className="member-avatars" style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                    {teamMembers.map((m, i) => (
+                      <div key={i} className="member-avatar">{m}</div>
+                    ))}
+                  </div>
+                  <button className="btn btn-secondary" style={{ marginTop: '12px', width: '100%' }} onClick={handleAddMember}>
+                    Add a member
+                  </button>
+                </div>
+                <div className="credits-info">
+                  <div className="account-label">Credits earned via Referrals</div>
+                  <div className="credits-value" style={{ color: 'var(--chart-positive)' }}>${referralStats.credits}</div>
+                </div>
+                <button className="btn btn-ai" style={{ marginTop: '12px', width: '100%', fontSize: '13px' }} onClick={() => setIsUpgradeOpen(true)}>
+                  ⚡ Upgrade Plan
+                </button>
+              </div>
+
+              {/* Referral Card */}
+              <div className="referral-card">
+                <div className="referral-title">Love VikDash?</div>
+                <div className="referral-text">Invite your network to earn $10 per referral!</div>
+                <button className="referral-btn" onClick={handleReferral}>Refer Now</button>
+              </div>
+            </div>
+          </div>
+
+          {/* AI Insights Section */}
+          <div className="ai-insights-card animate-fade-in" style={{ marginBottom: '24px', animationDelay: '0.4s' }}>
+            <div className="card-header">
+              <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{
+                  background: 'var(--gradient-ai)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent'
+                }}>
+                  🤖 Marko AI Insights
+                </span>
+              </h2>
+              <button className="btn btn-ai" onClick={() => setIsMarkoModalOpen(true)}>
+                Ask Marko
+              </button>
+            </div>
+            {aiInsights.map((insight, index) => (
+              <div key={index} className="ai-insight-item">
+                <div className="ai-insight-icon">💡</div>
+                <div className="ai-insight-content">
+                  <div className="ai-insight-title">{insight.title}</div>
+                  <div className="ai-insight-text">{insight.text}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Social Media Insights */}
+          <div className="card animate-fade-in" style={{ marginBottom: '24px', animationDelay: '0.5s' }}>
+            <div className="card-header">
+              <h2 className="card-title">Social Media Insights</h2>
+              <span className="nav-badge new">Live</span>
+            </div>
+            <div className="social-grid">
+              {socialMetrics.map((social, index) => (
+                <div key={index} className="social-card">
+                  <div className="social-card-header">
+                    <div className={`social-card-icon`} style={{ width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {getPlatformIcon(social.platform, 32)}
+                    </div>
+                    <div>
+                      <div className="social-card-name" style={{ marginLeft: '8px' }}>{social.platform}</div>
+                      <div style={{ color: social.isLive ? 'var(--chart-positive)' : 'var(--chart-positive)', fontSize: '12px', marginLeft: '8px', fontWeight: social.isLive ? 600 : 400 }}>
+                        {social.isLive ? `⚡ ${social.growth}` : social.growth}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="social-stats">
+                    <div className="social-stat">
+                      <div className="social-stat-value">{social.followers}</div>
+                      <div className="social-stat-label">Followers</div>
+                    </div>
+                    <div className="social-stat">
+                      <div className="social-stat-value">{social.engagement}</div>
+                      <div className="social-stat-label">Engagement</div>
+                    </div>
+                    <div className="social-stat">
+                      <div className="social-stat-value">{social.reach}</div>
+                      <div className="social-stat-label">Reach</div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </main>
+
+      {/* Referral Modal */}
+      {showReferralModal && (
+        <div className="modal-overlay active" onClick={() => setShowReferralModal(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+            <div className="modal-header">
+              <h2 className="modal-title">Referral Program</h2>
+              <button className="modal-close" onClick={() => setShowReferralModal(false)}>✕</button>
+            </div>
+            <div className="modal-body" style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: '48px', marginBottom: '16px' }}>🎁</div>
+              <h3>Invite friends, get credits!</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginBottom: '20px' }}>
+                Share your unique link. When someone joins and upgrades, you both get **$10 in platform credits**.
+              </p>
+
+              <div style={{ background: 'var(--bg-elevated)', padding: '12px', borderRadius: '8px', border: '1px dashed var(--border-default)', marginBottom: '20px', wordBreak: 'break-all' }}>
+                <code style={{ fontSize: '12px', color: 'var(--accent-primary)' }}>{referralLink}</code>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '24px' }}>
+                <div style={{ padding: '16px', background: 'var(--bg-main)', borderRadius: '12px' }}>
+                  <div style={{ fontSize: '20px', fontWeight: 700 }}>{referralStats.total}</div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Total Referrals</div>
+                </div>
+                <div style={{ padding: '16px', background: 'var(--bg-main)', borderRadius: '12px' }}>
+                  <div style={{ fontSize: '20px', fontWeight: 700 }}>${referralStats.credits}</div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Credits Earned</div>
+                </div>
+              </div>
+
+              <button className="btn btn-primary" style={{ width: '100%' }} onClick={copyReferral}>
+                Copy Referral Link
+              </button>
+
+              <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '16px' }}>
+                Powered by <span style={{ color: 'white' }}>whitex.com</span> Referral Engine
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <MarkoModal isOpen={isMarkoModalOpen} onClose={() => setIsMarkoModalOpen(false)} />
+      <UpgradePopup isOpen={isUpgradeOpen} onClose={() => setIsUpgradeOpen(false)} />
     </div>
   );
 }
