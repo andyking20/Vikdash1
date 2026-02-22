@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import FacebookProvider from "next-auth/providers/facebook";
+import { supabase } from "@/lib/supabase";
 
 export const authOptions = {
     providers: [
@@ -39,7 +40,6 @@ export const authOptions = {
                     // Meta scopes — basic ones work immediately
                     // Advanced ones (pages, instagram, ads) need Meta App Review
                     scope: [
-                        "email",
                         "public_profile",
                         // Uncomment these after Meta App Review approval:
                         // "pages_show_list",
@@ -57,6 +57,63 @@ export const authOptions = {
     secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET || "vikdash-super-secret-development-key-123456789",
     trustHost: true,
     callbacks: {
+        async signIn({ user, account, profile }: any) {
+            try {
+                // Ensure we have a valid email to track them in our DB
+                const email = user.email || profile?.email || `${account?.providerAccountId}@noemail.local`;
+                const name = user.name || profile?.name || 'Unknown User';
+                const avatar = user.image || profile?.picture || profile?.avatar_url || '';
+
+                // Check if user exists in Supabase
+                const { data: existingUser } = await supabase
+                    .from('vikdash_users')
+                    .select('id, login_count')
+                    .eq('email', email)
+                    .single();
+
+                if (existingUser) {
+                    // UPDATE existing user's login activity
+                    await supabase
+                        .from('vikdash_users')
+                        .update({
+                            last_login: new Date().toISOString(),
+                            login_count: (existingUser.login_count || 0) + 1,
+                            provider: account?.provider, // update last used provider
+                            avatar_url: avatar
+                        })
+                        .eq('id', existingUser.id);
+
+                    // Log individual session details
+                    await supabase.from('vikdash_sessions').insert({
+                        user_email: email,
+                        provider: account?.provider,
+                        session_started: new Date().toISOString()
+                    });
+                } else {
+                    // NEW USER: Create them in the DB
+                    await supabase.from('vikdash_users').insert({
+                        email: email,
+                        name: name,
+                        avatar_url: avatar,
+                        provider: account?.provider,
+                        login_count: 1,
+                        last_login: new Date().toISOString()
+                    });
+
+                    // Log their very first session
+                    await supabase.from('vikdash_sessions').insert({
+                        user_email: email,
+                        provider: account?.provider,
+                        session_started: new Date().toISOString()
+                    });
+                }
+            } catch (err) {
+                console.error("Failed to save login activity to Supabase:", err);
+                // We catch the error so if Supabase is offline, the user can STILL log in.
+            }
+
+            return true; // Allow the sign-in to complete
+        },
         async jwt({ token, account, profile }: any) {
             // On first sign-in, persist the OAuth tokens
             // This happens automatically for EVERY user who connects

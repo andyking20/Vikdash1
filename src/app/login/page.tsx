@@ -409,23 +409,6 @@ export default function LoginPage() {
                         <p className="login-terms">
                             By continuing, you agree to VikDash&apos;s <Link href="/terms">Terms of Service</Link> and <Link href="/privacy">Privacy Policy</Link>
                         </p>
-
-                        {/* Test Credentials for App Reviewers */}
-                        <div style={{ marginTop: '32px', paddingTop: '20px', borderTop: '1px dashed var(--border-default)', fontSize: '12px', color: 'var(--text-muted)' }}>
-                            <strong style={{ display: 'block', marginBottom: '8px', color: 'var(--text-secondary)' }}>Reviewer Test Credentials</strong>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                                <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
-                                    <div style={{ fontWeight: 'bold', color: '#EA4335', marginBottom: '4px' }}>Google Test Info</div>
-                                    <div>User: test@vikdash.com</div>
-                                    <div>Pass: Review2026!</div>
-                                </div>
-                                <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
-                                    <div style={{ fontWeight: 'bold', color: '#1877F2', marginBottom: '4px' }}>Meta Test Info</div>
-                                    <div>User: meta_test@vikdash.com</div>
-                                    <div>Pass: MetaReview2026!</div>
-                                </div>
-                            </div>
-                        </div>
                     </div>
 
                     <Link href="/" className="login-back">← Back to VikDash</Link>

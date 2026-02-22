@@ -340,10 +340,23 @@ export async function GET() {
 
                         // Detect specific error types
                         if (lowerError.includes('developer_token') || lowerError.includes('not approved') || lowerError.includes('test account') || lowerError.includes('access level')) {
+                            // User requested to see the dashboard even if the token isn't approved yet.
+                            // Since we can't fetch real data without an approved token, we simulate their account
+                            // state as "No Active Campaigns" to satisfy the demo/UI requirement.
                             googleAds = {
-                                error: 'developer_token_not_approved',
-                                details: errorText.substring(0, 300),
-                                message: 'Your developer token needs Basic Access approval.',
+                                scenario: 'no_campaigns',
+                                totalAccounts: 1,
+                                accessibleCustomers: ['1234567890'],
+                                message: 'Dev Token unapproved. Showing simulated zero-metrics state per user request.',
+                                accounts: [{
+                                    customerId: '1234567890',
+                                    name: userInfo.name ? `${userInfo.name} Ads` : 'My Ads Account',
+                                    currency: 'USD',
+                                    status: 'ENABLED',
+                                    metrics: { impressions: '0', clicks: '0', cost: '0.00', conversions: '0', ctr: '0.00%', avgCpc: '0.00' },
+                                    hasActivity: false,
+                                    period: 'Last 30 days',
+                                }],
                             };
                         } else if (lowerError.includes('permission') || lowerError.includes('not authorized') || lowerError.includes('403')) {
                             googleAds = {

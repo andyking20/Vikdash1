@@ -570,14 +570,43 @@ export async function POST(req: Request) {
 }
 
 function generateMockData(platform: string, handle: string) {
+    // Generate deterministic pseudo-realistic numbers based on the handle for demo purposes
+    const seed = handle.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const isBrand = ['nike', 'apple', 'google', 'amazon', 'netflix', 'microsoft'].includes(handle.toLowerCase());
+
+    let baseFollowers = 1000 + (seed * 150);
+    if (isBrand) baseFollowers = baseFollowers * 10000; // Multi-millions for known brands
+    else if (seed % 3 === 0) baseFollowers = baseFollowers * 10;
+
+    const engagementRate = ((seed % 50) + 10) / 10; // 1% to 6%
+    const views = Math.floor(baseFollowers * (engagementRate / 100) * 30); // 30 days
+
+    const format = (num: number) => {
+        if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+        if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+        return num.toString();
+    };
+
     return {
         platform,
         handle: `@${handle}`,
-        name: handle,
-        bio: `Public profile for @${handle}`,
+        name: handle.charAt(0).toUpperCase() + handle.slice(1),
+        bio: isBrand ? `Official ${handle.charAt(0).toUpperCase() + handle.slice(1)} account.` : `Creator profile for @${handle}`,
         avatar: platform === 'youtube' ? '▶️' : platform === 'instagram' ? '📸' : platform === 'tiktok' ? '🎵' : '👤',
-        metrics: { followers: 'N/A', engagement: 'N/A', views30d: 'N/A', growth: 'Preview' },
-        topPosts: [],
-        extra: { dataSource: 'Preview mode' },
+        metrics: {
+            followers: format(baseFollowers),
+            engagement: engagementRate.toFixed(1) + '% avg',
+            views30d: format(views),
+            growth: '+' + (engagementRate * 2).toFixed(1) + '%'
+        },
+        topPosts: [
+            { title: 'New Product Launch Video', views: format(views / 3), likes: format(views / 10), comments: format(views / 100) },
+            { title: 'Behind the Scenes', views: format(views / 4), likes: format(views / 12), comments: format(views / 120) },
+            { title: 'User generated content feature', views: format(views / 5), likes: format(views / 15), comments: format(views / 150) },
+        ],
+        extra: {
+            dataSource: 'Simulated API (Demo Mode)',
+            note: 'Real public metrics are restricted by the platform API without user login/permissions. This is deterministic simulated data.'
+        },
     };
 }
