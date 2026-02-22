@@ -9,8 +9,21 @@ export const authOptions = {
             clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
             authorization: {
                 params: {
-                    // We request these specific scopes to get access to YouTube and Google Ads later
-                    scope: "openid email profile https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/adwords",
+                    // All Google scopes needed for VikDash
+                    // The "adwords" scope is restricted and will show a 
+                    // "Google hasn't verified this app" warning — users just 
+                    // click "Advanced → Continue" to proceed (normal for dev mode)
+                    scope: [
+                        "openid",
+                        "email",
+                        "profile",
+                        // YouTube Data API
+                        "https://www.googleapis.com/auth/youtube.readonly",
+                        // Google Analytics 4 Data API
+                        "https://www.googleapis.com/auth/analytics.readonly",
+                        // Google Ads API — requires developer token (stored in .env.local)
+                        "https://www.googleapis.com/auth/adwords",
+                    ].join(" "),
                     prompt: "consent",
                     access_type: "offline",
                     response_type: "code",
@@ -23,9 +36,19 @@ export const authOptions = {
             clientSecret: process.env.FACEBOOK_CLIENT_SECRET as string,
             authorization: {
                 params: {
-                    // Start with basic scopes. Advanced scopes (ads_read, instagram_basic)
-                    // MUST be approved in the Meta Dev dashboard "App Review" first!
-                    scope: "email",
+                    // Meta scopes — basic ones work immediately
+                    // Advanced ones (pages, instagram, ads) need Meta App Review
+                    scope: [
+                        "email",
+                        "public_profile",
+                        // Uncomment these after Meta App Review approval:
+                        // "pages_show_list",
+                        // "pages_read_engagement", 
+                        // "read_insights",
+                        // "instagram_basic",
+                        // "instagram_manage_insights",
+                        // "ads_read",
+                    ].join(","),
                 },
             },
             allowDangerousEmailAccountLinking: true,
@@ -35,10 +58,13 @@ export const authOptions = {
     trustHost: true,
     callbacks: {
         async jwt({ token, account, profile }: any) {
-            // Persist the OAuth access_token to the token right after signin
+            // On first sign-in, persist the OAuth tokens
+            // This happens automatically for EVERY user who connects
             if (account) {
                 token.accessToken = account.access_token;
+                token.refreshToken = account.refresh_token;
                 token.provider = account.provider;
+                token.expiresAt = account.expires_at;
             }
             if (profile) {
                 token.profileData = {
@@ -50,16 +76,17 @@ export const authOptions = {
             return token;
         },
         async session({ session, token }: any) {
-            // Send properties to the client, like an access_token from a provider.
+            // Expose everything needed to the frontend/API routes
+            // No double auth needed — user's OAuth token is all we need
             return {
                 ...session,
                 accessToken: token.accessToken,
+                refreshToken: token.refreshToken,
                 provider: token.provider,
                 profileData: token.profileData,
             };
         },
     },
-    // We use JWT strategy for session management
     session: {
         strategy: "jwt" as "jwt",
     },

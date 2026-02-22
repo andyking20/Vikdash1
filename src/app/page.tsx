@@ -8,8 +8,10 @@ import MarkoModal from '@/components/MarkoModal';
 import UpgradePopup from '@/components/UpgradePopup';
 import { getPlatformIcon } from '@/components/PlatformIcons';
 import { useSession } from 'next-auth/react';
+import Link from 'next/link';
 
 export default function Home() {
+  const { data: session, status } = useSession();
   const [isMarkoModalOpen, setIsMarkoModalOpen] = useState(false);
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
   const [referralLink, setReferralLink] = useState('');
@@ -61,8 +63,6 @@ export default function Home() {
     { platform: 'TikTok', iconClass: 'tiktok', followers: '67.8K', engagement: '8.4%', reach: '340K', growth: '+25%', isLive: false },
     { platform: 'Facebook Page', iconClass: 'facebook', followers: '12.4K', engagement: '3.2%', reach: '45K', growth: '+5%', isLive: false },
   ]);
-
-  const { data: session } = useSession();
 
   useEffect(() => {
     // Attempt to pull real live external integration data from the backend
@@ -139,6 +139,87 @@ export default function Home() {
     setReferralStats(newStats);
     localStorage.setItem('vikdash_referral_stats', JSON.stringify(newStats));
   };
+
+  if (status === 'loading') {
+    return (
+      <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-main)' }}>
+        <div className="analyzer-spinner" style={{ width: '40px', height: '40px', borderTopColor: 'var(--accent-primary)' }} />
+      </div>
+    );
+  }
+
+  // Show Landing Page for Unauthenticated Users (App Review Compliance)
+  if (!session) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'var(--bg-main)', color: 'var(--text-primary)', display: 'flex', flexDirection: 'column' }}>
+        {/* Simple Header */}
+        <header style={{ padding: '20px 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-default)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ width: '36px', height: '36px', background: 'linear-gradient(135deg, #FF0000, #833AB4)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>V</div>
+            <span style={{ fontSize: '20px', fontWeight: 'bold' }}>VikDash</span>
+          </div>
+          <div>
+            <Link href="/login" className="btn btn-primary" style={{ textDecoration: 'none' }}>Log In &rarr;</Link>
+          </div>
+        </header>
+
+        {/* Hero Section */}
+        <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '60px 20px', textAlign: 'center' }}>
+          <span style={{ padding: '6px 14px', background: 'rgba(255,0,0,0.1)', color: '#FF0000', borderRadius: '20px', fontSize: '12px', fontWeight: 600, marginBottom: '24px' }}>AI-Native Marketing Analytics</span>
+          <h1 style={{ fontSize: '48px', fontWeight: 800, marginBottom: '24px', maxWidth: '800px', lineHeight: 1.2 }}>
+            Your entire marketing ecosystem, unified by AI.
+          </h1>
+          <p style={{ fontSize: '18px', color: 'var(--text-secondary)', maxWidth: '600px', marginBottom: '40px', lineHeight: 1.6 }}>
+            Connect Google Ads, Analytics, YouTube, and Meta to instantly visualize performance, backed by a powerful AI agent that answers your data questions in plain English.
+          </p>
+          <div style={{ display: 'flex', gap: '16px' }}>
+            <Link href="/login" className="btn btn-primary" style={{ padding: '16px 32px', fontSize: '16px', textDecoration: 'none' }}>Get Started Free</Link>
+          </div>
+
+          {/* Integrations Banner */}
+          <div style={{ marginTop: '80px' }}>
+            <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginBottom: '20px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>Seamlessly Integrating With</p>
+            <div style={{ display: 'flex', gap: '32px', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '32px', opacity: 0.8 }} title="Google Analytics 4">📊</span>
+              <span style={{ fontSize: '32px', opacity: 0.8 }} title="Google Ads">📢</span>
+              <span style={{ fontSize: '32px', opacity: 0.8 }} title="YouTube">▶️</span>
+              <span style={{ fontSize: '32px', opacity: 0.8 }} title="Facebook">📘</span>
+              <span style={{ fontSize: '32px', opacity: 0.8 }} title="Instagram">📸</span>
+              <span style={{ fontSize: '32px', opacity: 0.8 }} title="TikTok">🎵</span>
+            </div>
+          </div>
+        </main>
+
+        {/* Compliant Footer */}
+        <footer style={{ borderTop: '1px solid var(--border-default)', padding: '40px', background: 'var(--bg-elevated)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '40px' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+              <div style={{ width: '24px', height: '24px', background: 'linear-gradient(135deg, #FF0000, #833AB4)', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '12px' }}>V</div>
+              <span style={{ fontWeight: 'bold' }}>VikDash Analytics</span>
+            </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: '13px', lineHeight: 1.6 }}>
+              The smartest way to monitor and optimize your multi-channel marketing campaigns.
+            </p>
+          </div>
+          <div>
+            <h4 style={{ marginBottom: '16px', color: 'var(--text-secondary)' }}>API Disclosures</h4>
+            <p style={{ color: 'var(--text-muted)', fontSize: '12px', lineHeight: 1.6 }}>
+              VikDash uses <strong>Google APIs</strong> and <strong>Meta APIs</strong> to pull analytics securely. We never sell your data. You may disconnect your accounts at any time inside the app dashboard.
+            </p>
+          </div>
+          <div>
+            <h4 style={{ marginBottom: '16px', color: 'var(--text-secondary)' }}>Legal & Support</h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px' }}>
+              <Link href="/privacy" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Privacy Policy</Link>
+              <Link href="/terms" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Terms of Service</Link>
+              <Link href="/data-deletion" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Data Deletion</Link>
+              <a href="mailto:support@vikdash.com" style={{ color: 'var(--accent-primary)', textDecoration: 'none' }}>support@vikdash.com</a>
+            </div>
+          </div>
+        </footer>
+      </div>
+    );
+  }
 
   return (
     <div className="app-container">

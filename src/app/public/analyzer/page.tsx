@@ -1,27 +1,23 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
-import ProfileCard from '@/components/ProfileCard';
 import { getPlatformIcon } from '@/components/PlatformIcons';
+import { useSession } from 'next-auth/react';
 
 export default function PublicAnalyzerPage() {
     const [isMarkoModalOpen, setIsMarkoModalOpen] = useState(false);
     const [platform, setPlatform] = useState('youtube');
     const [handle, setHandle] = useState('');
     const [isAnalyzing, setIsAnalyzing] = useState(false);
-    const [results, setResults] = useState<null | {
-        platform: string;
-        handle: string;
-        name: string;
-        bio: string;
-        avatar: string;
-        metrics: { followers: string; engagement: string; views30d: string; growth: string };
-        topPosts: Array<{ title: string; views: string; likes: string }>;
-    }>(null);
+    const [results, setResults] = useState<any>(null);
+    const [isLive, setIsLive] = useState(false);
+    const router = useRouter();
+    const { data: session } = useSession();
 
     const platforms = [
         { value: 'youtube', label: 'YouTube', color: '#FF0000' },
@@ -30,65 +26,11 @@ export default function PublicAnalyzerPage() {
         { value: 'facebook', label: 'Facebook', color: '#1877F2' },
     ];
 
-    const mockData: Record<string, typeof results> = {
-        youtube: {
-            platform: 'youtube',
-            handle: 'VikDashChannel',
-            name: 'VikDash Marketing',
-            bio: 'The #1 AI-powered marketing analytics channel. Tips, tutorials, and data-driven strategies to grow your business.',
-            avatar: '▶️',
-            metrics: { followers: '120K', engagement: '6.2%', views30d: '450K', growth: '+8.3%' },
-            topPosts: [
-                { title: 'How to 10x Your ROAS with AI', views: '45K', likes: '3.2K' },
-                { title: 'Marketing Analytics Deep Dive 2026', views: '38K', likes: '2.8K' },
-                { title: 'Paid vs Organic: The Complete Guide', views: '32K', likes: '2.1K' },
-            ],
-        },
-        instagram: {
-            platform: 'instagram',
-            handle: 'vikdash.io',
-            name: 'VikDash',
-            bio: '📊 AI Marketing Intelligence | 🚀 Helping brands scale with data | 💡 Daily marketing insights',
-            avatar: '📸',
-            metrics: { followers: '45.2K', engagement: '4.8%', views30d: '125K', growth: '+12.5%' },
-            topPosts: [
-                { title: 'Carousel: 5 Marketing Trends for 2026', views: '18K', likes: '4.5K' },
-                { title: 'Reel: Behind the Dashboard', views: '65K', likes: '8.2K' },
-                { title: 'Infographic: Social Media ROI', views: '12K', likes: '3.1K' },
-            ],
-        },
-        tiktok: {
-            platform: 'tiktok',
-            handle: 'vikdash',
-            name: 'VikDash ✨',
-            bio: 'Making marketing data fun & accessible 📊 AI-powered insights for growth 🚀',
-            avatar: '🎵',
-            metrics: { followers: '67.8K', engagement: '8.4%', views30d: '340K', growth: '+25.1%' },
-            topPosts: [
-                { title: 'POV: Your ROAS just hit 10x', views: '2.3M', likes: '180K' },
-                { title: 'Marketing fails that cost $10K', views: '890K', likes: '95K' },
-                { title: 'Dashboard makeover transformation', views: '450K', likes: '52K' },
-            ],
-        },
-        facebook: {
-            platform: 'facebook',
-            handle: 'vikdash',
-            name: 'VikDash Marketing Platform',
-            bio: 'Enterprise-grade marketing intelligence powered by AI. Connect all your data sources.',
-            avatar: '👤',
-            metrics: { followers: '23.4K', engagement: '3.1%', views30d: '89K', growth: '+4.2%' },
-            topPosts: [
-                { title: 'How we helped 500+ businesses scale', views: '15K', likes: '890' },
-                { title: 'New Feature: Marko AI Agent', views: '12K', likes: '1.2K' },
-                { title: 'Case Study: 5x ROAS in 30 days', views: '8K', likes: '650' },
-            ],
-        },
-    };
-
     const handleAnalyze = async () => {
         if (!handle.trim()) return;
         setIsAnalyzing(true);
         setResults(null);
+        setIsLive(false);
 
         try {
             const response = await fetch('/api/public/analyze', {
@@ -99,22 +41,20 @@ export default function PublicAnalyzerPage() {
 
             const data = await response.json();
 
-            if (response.ok) {
+            if (data.success) {
                 setResults(data.data);
-            } else if (response.status === 401) {
-                alert("Please authenticate via the 'Sources' tab with your Google or Meta account to unleash live API queries! (Falling back to dummy data for demonstration)");
-                setResults(mockData[platform] || mockData.youtube);
+                setIsLive(!!data.isLive);
             } else {
-                alert(`API Error: ${data.error || 'Failed to analyze profile'}`);
-                setResults(mockData[platform] || mockData.youtube);
+                setResults(null);
             }
         } catch (error) {
-            alert("Network error. Falling back to dummy data.");
-            setResults(mockData[platform] || mockData.youtube);
+            console.error("Analyzer error:", error);
         } finally {
             setIsAnalyzing(false);
         }
     };
+
+    const platformColor = platforms.find(p => p.value === platform)?.color || '#FF0000';
 
     return (
         <div className="app-container">
@@ -125,6 +65,37 @@ export default function PublicAnalyzerPage() {
                 </TopBar>
 
                 <div className="page-content">
+                    {/* Subscription Banner at Top */}
+                    <div style={{
+                        background: 'linear-gradient(135deg, rgba(131, 58, 180, 0.15), rgba(255, 0, 0, 0.1))',
+                        border: '1px solid rgba(131, 58, 180, 0.3)',
+                        borderRadius: '16px',
+                        padding: '16px 24px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        marginBottom: '28px',
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <span style={{ fontSize: '24px' }}>🔓</span>
+                            <div>
+                                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '14px' }}>
+                                    Unlock Full Competitor Analytics
+                                </div>
+                                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                                    Get unlimited searches, deep audience insights, and AI-powered recommendations
+                                </div>
+                            </div>
+                        </div>
+                        <button
+                            className="btn btn-primary"
+                            onClick={() => router.push('/pricing')}
+                            style={{ padding: '10px 24px', fontSize: '13px', fontWeight: 600, whiteSpace: 'nowrap' }}
+                        >
+                            ⚡ View Plans
+                        </button>
+                    </div>
+
                     {/* Hero Section */}
                     <div className="analyzer-hero">
                         <div className="analyzer-hero-glow"></div>
@@ -133,6 +104,11 @@ export default function PublicAnalyzerPage() {
                         </h1>
                         <p className="analyzer-subtitle">
                             Enter any username or profile URL to get instant public metrics, engagement analysis, and growth trends.
+                            {!session && (
+                                <span style={{ display: 'block', marginTop: '8px', color: '#FFAA00', fontSize: '13px' }}>
+                                    💡 Login with Google or Meta for LIVE real-time data from APIs
+                                </span>
+                            )}
                         </p>
                     </div>
 
@@ -191,22 +167,198 @@ export default function PublicAnalyzerPage() {
                         <div className="analyzer-loading">
                             <div className="analyzer-loading-spinner"></div>
                             <p>Analyzing public profile data...</p>
-                            <p className="analyzer-loading-sub">Fetching metrics from {platforms.find(p => p.value === platform)?.label} API</p>
+                            <p className="analyzer-loading-sub">
+                                {session ? 'Fetching live data from API...' : 'Preparing preview data...'}
+                            </p>
                         </div>
                     )}
 
                     {/* Results */}
                     {results && !isAnalyzing && (
                         <div className="analyzer-results animate-fade-in">
-                            <ProfileCard
-                                platform={results.platform}
-                                handle={results.handle}
-                                name={results.name}
-                                bio={results.bio}
-                                avatar={results.avatar}
-                                metrics={results.metrics}
-                                topPosts={results.topPosts}
-                            />
+                            {/* Live Badge */}
+                            {isLive && (
+                                <div style={{
+                                    display: 'flex', alignItems: 'center', gap: '10px',
+                                    padding: '12px 20px', marginBottom: '20px',
+                                    background: 'rgba(0, 230, 118, 0.08)',
+                                    border: '1px solid rgba(0, 230, 118, 0.2)',
+                                    borderRadius: '12px',
+                                }}>
+                                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#00E676', animation: 'pulse-glow 2s ease-in-out infinite' }}></span>
+                                    <span style={{ color: '#00E676', fontWeight: 600, fontSize: '13px' }}>⚡ LIVE DATA — Fetched from real API in real-time</span>
+                                </div>
+                            )}
+
+                            {/* Profile Header */}
+                            <div className="profile-card-container">
+                                <div className="profile-card-header">
+                                    <div className="profile-avatar-wrapper">
+                                        <div className="profile-avatar" style={{ borderColor: platformColor, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                                            {results.avatar && results.avatar.startsWith('http') ? (
+                                                <img src={results.avatar} alt={results.name} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
+                                            ) : (
+                                                getPlatformIcon(platforms.find(p => p.value === results.platform)?.label || 'YouTube', 40) || 'V'
+                                            )}
+                                        </div>
+                                        <div className="profile-platform-badge" style={{ background: platformColor, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                            {getPlatformIcon(platforms.find(p => p.value === results.platform)?.label || 'YouTube', 14)}
+                                        </div>
+                                    </div>
+                                    <div className="profile-info">
+                                        <h3 className="profile-name">{results.name}</h3>
+                                        <p className="profile-handle">{results.handle}</p>
+                                        <p className="profile-bio">{results.bio}</p>
+                                    </div>
+                                </div>
+
+                                {/* Metrics Grid */}
+                                <div className="profile-metrics-grid">
+                                    <div className="profile-metric">
+                                        <div className="profile-metric-value">{results.metrics.followers}</div>
+                                        <div className="profile-metric-label">Followers</div>
+                                    </div>
+                                    <div className="profile-metric">
+                                        <div className="profile-metric-value">{results.metrics.engagement}</div>
+                                        <div className="profile-metric-label">Engagement</div>
+                                    </div>
+                                    <div className="profile-metric">
+                                        <div className="profile-metric-value">{results.metrics.views30d}</div>
+                                        <div className="profile-metric-label">Total Views</div>
+                                    </div>
+                                    <div className="profile-metric">
+                                        <div className="profile-metric-value" style={{ color: isLive ? '#00E676' : 'var(--chart-positive)' }}>{results.metrics.growth}</div>
+                                        <div className="profile-metric-label">Status</div>
+                                    </div>
+                                </div>
+
+                                {/* Extra Stats (if available) */}
+                                {results.extra && (
+                                    <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border-default)' }}>
+                                        <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '12px' }}>📊 Detailed Stats</div>
+                                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '10px' }}>
+                                            {results.extra.totalSubscribers && (
+                                                <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
+                                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Total Subscribers</div>
+                                                    <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '15px' }}>{results.extra.totalSubscribers}</div>
+                                                </div>
+                                            )}
+                                            {results.extra.totalViews && (
+                                                <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
+                                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Total Views</div>
+                                                    <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '15px' }}>{results.extra.totalViews}</div>
+                                                </div>
+                                            )}
+                                            {results.extra.totalVideos && (
+                                                <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
+                                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Total Videos</div>
+                                                    <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '15px' }}>{results.extra.totalVideos}</div>
+                                                </div>
+                                            )}
+                                            {results.extra.country && (
+                                                <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
+                                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Country</div>
+                                                    <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '15px' }}>{results.extra.country}</div>
+                                                </div>
+                                            )}
+                                            {results.extra.joinedDate && (
+                                                <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
+                                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Joined</div>
+                                                    <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '15px' }}>{results.extra.joinedDate !== 'N/A' ? new Date(results.extra.joinedDate).toLocaleDateString() : 'N/A'}</div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Mini Chart */}
+                                <div className="profile-chart">
+                                    <div className="profile-chart-title">Follower Trend (30 days)</div>
+                                    <div className="profile-chart-visual">
+                                        <svg width="100%" height="60" viewBox="0 0 300 60" preserveAspectRatio="none">
+                                            <defs>
+                                                <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                                                    <stop offset="0%" stopColor={platformColor} stopOpacity="0.3" />
+                                                    <stop offset="100%" stopColor={platformColor} stopOpacity="0" />
+                                                </linearGradient>
+                                            </defs>
+                                            <path d="M0,45 L30,40 L60,35 L90,38 L120,30 L150,25 L180,28 L210,20 L240,15 L270,18 L300,10" fill="none" stroke={platformColor} strokeWidth="2" />
+                                            <path d="M0,45 L30,40 L60,35 L90,38 L120,30 L150,25 L180,28 L210,20 L240,15 L270,18 L300,10 L300,60 L0,60 Z" fill="url(#chartGrad)" />
+                                        </svg>
+                                    </div>
+                                </div>
+
+                                {/* Top Posts */}
+                                {results.topPosts && results.topPosts.length > 0 && (
+                                    <div className="profile-top-posts">
+                                        <h4>🏆 Top Performing Content</h4>
+                                        {results.topPosts.map((post: any, idx: number) => (
+                                            <div key={idx} className="profile-post-item">
+                                                <div className="profile-post-rank">#{idx + 1}</div>
+                                                <div className="profile-post-info">
+                                                    <div className="profile-post-title">{post.title}</div>
+                                                    <div className="profile-post-stats">
+                                                        <span>👁️ {post.views}</span>
+                                                        <span>❤️ {post.likes}</span>
+                                                        {post.comments && <span>💬 {post.comments}</span>}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {/* ═══ PAYWALL / UPGRADE CTA ═══ */}
+                                <div style={{
+                                    margin: '24px 20px 20px',
+                                    padding: '28px 24px',
+                                    background: 'linear-gradient(135deg, rgba(131, 58, 180, 0.12), rgba(255, 0, 0, 0.08))',
+                                    borderRadius: '16px',
+                                    border: '1px solid rgba(131, 58, 180, 0.25)',
+                                    textAlign: 'center',
+                                }}>
+                                    <div style={{ fontSize: '32px', marginBottom: '12px' }}>🔒</div>
+                                    <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+                                        Want the Full Competitor Analysis?
+                                    </h3>
+                                    <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '8px', lineHeight: 1.6, maxWidth: '500px', margin: '0 auto 20px' }}>
+                                        Upgrade to <strong style={{ color: 'var(--accent-primary)' }}>VikDash Pro</strong> to unlock:
+                                    </p>
+                                    <div style={{
+                                        display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px',
+                                        maxWidth: '420px', margin: '0 auto 24px', textAlign: 'left',
+                                    }}>
+                                        {[
+                                            '📊 Full audience demographics',
+                                            '📈 Growth rate & projections',
+                                            '🎯 Content performance analysis',
+                                            '🤖 AI-powered recommendations',
+                                            '📅 Posting schedule insights',
+                                            '🏆 Competitor benchmarking',
+                                            '💰 Estimated earnings',
+                                            '🔔 Real-time alerts',
+                                        ].map((feature, i) => (
+                                            <div key={i} style={{ fontSize: '12px', color: 'var(--text-secondary)', padding: '6px 0' }}>
+                                                {feature}
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                                        <button
+                                            className="btn btn-primary"
+                                            onClick={() => router.push('/pricing')}
+                                            style={{ padding: '14px 32px', fontSize: '15px', fontWeight: 700 }}
+                                        >
+                                            ⚡ Upgrade to Pro — $200/mo
+                                        </button>
+                                    </div>
+
+                                    <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '12px' }}>
+                                        14-day free trial • No credit card required • Cancel anytime
+                                    </p>
+                                </div>
+                            </div>
                         </div>
                     )}
 
@@ -221,6 +373,7 @@ export default function PublicAnalyzerPage() {
                                 <button onClick={() => { setHandle('MrBeast'); setPlatform('youtube'); }}>@MrBeast</button>
                                 <button onClick={() => { setHandle('nike'); setPlatform('instagram'); }}>@nike</button>
                                 <button onClick={() => { setHandle('charlidamelio'); setPlatform('tiktok'); }}>@charlidamelio</button>
+                                <button onClick={() => { setHandle('MKBHD'); setPlatform('youtube'); }}>@MKBHD</button>
                             </div>
                         </div>
                     )}

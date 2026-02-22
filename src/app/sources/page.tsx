@@ -63,7 +63,7 @@ export default function SourcesPage() {
     const sessionAny = session as any;
 
     // We treat some sources as 'connected' inherently if the user logged in with the corresponding provider
-    const isGoogleSource = (id: string) => ['google-ads', 'ga4', 'gsc', 'gmb', 'google-local', 'google-sheets', 'youtube', 'google-sheets'].includes(id);
+    const isGoogleSource = (id: string) => ['google-ads', 'ga4', 'google-sheets', 'youtube'].includes(id);
     const isMetaSource = (id: string) => ['facebook-ads', 'facebook-lead', 'facebook-pages', 'instagram'].includes(id);
 
     const isSourceConnected = (id: string) => {
@@ -79,18 +79,15 @@ export default function SourcesPage() {
                 { id: 'google-ads', name: 'Google Ads', connected: isSourceConnected('google-ads'), badge: isSourceConnected('google-ads') ? 'Connected' : undefined },
                 { id: 'facebook-ads', name: 'Facebook Ads', connected: isSourceConnected('facebook-ads'), badge: isSourceConnected('facebook-ads') ? 'Connected' : undefined },
                 { id: 'facebook-lead', name: 'Facebook Lead Ads', connected: isSourceConnected('facebook-lead'), badge: isSourceConnected('facebook-lead') ? 'Connected' : 'Early Access' },
-                { id: 'google-local', name: 'Google Local Services Ads', connected: isSourceConnected('google-local'), badge: isSourceConnected('google-local') ? 'Connected' : undefined },
                 { id: 'tiktok-ads', name: 'TikTok Ads', connected: isSourceConnected('tiktok-ads'), badge: isSourceConnected('tiktok-ads') ? 'Connected' : undefined },
                 { id: 'reddit', name: 'Reddit Ads', connected: isSourceConnected('reddit'), badge: isSourceConnected('reddit') ? 'Connected' : undefined },
                 { id: 'snapchat', name: 'Snapchat', connected: isSourceConnected('snapchat'), badge: isSourceConnected('snapchat') ? 'Connected' : undefined },
             ],
         },
         {
-            name: 'ANALYTICS & SEO',
+            name: 'ANALYTICS',
             sources: [
                 { id: 'ga4', name: 'Google Analytics 4', connected: isSourceConnected('ga4'), badge: isSourceConnected('ga4') ? 'Connected' : undefined },
-                { id: 'gsc', name: 'Google Search Console', connected: isSourceConnected('gsc'), badge: isSourceConnected('gsc') ? 'Connected' : undefined },
-                { id: 'gmb', name: 'Google My Business', connected: isSourceConnected('gmb'), badge: isSourceConnected('gmb') ? 'Connected' : undefined },
             ],
         },
         {
@@ -98,6 +95,7 @@ export default function SourcesPage() {
             sources: [
                 { id: 'instagram', name: 'Instagram Business', connected: isSourceConnected('instagram'), badge: isSourceConnected('instagram') ? 'Connected' : undefined },
                 { id: 'youtube', name: 'YouTube', connected: isSourceConnected('youtube'), badge: isSourceConnected('youtube') ? 'Connected' : undefined },
+                { id: 'tiktok', name: 'TikTok', connected: isSourceConnected('tiktok'), badge: isSourceConnected('tiktok') ? 'Connected' : undefined },
                 { id: 'facebook-pages', name: 'Facebook Pages', connected: isSourceConnected('facebook-pages'), badge: isSourceConnected('facebook-pages') ? 'Connected' : undefined },
                 { id: 'twitter', name: 'X (Twitter)', connected: isSourceConnected('twitter'), badge: isSourceConnected('twitter') ? 'Connected' : undefined },
             ],

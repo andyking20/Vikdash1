@@ -235,6 +235,17 @@ export default function LoginPage() {
                             </div>
                         </div>
                     </div>
+
+                    {/* App Review Compliance Block */}
+                    <div style={{ marginTop: '40px', padding: '16px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', fontSize: '12px', color: 'var(--text-muted)' }}>
+                        <h4 style={{ color: 'var(--text-secondary)', marginBottom: '8px', fontSize: '13px' }}>Platform Integrations</h4>
+                        <p style={{ marginBottom: '8px', lineHeight: 1.5 }}>
+                            VikDash uses <strong>Google APIs</strong> (YouTube, GA4, Google Ads) and <strong>Meta APIs</strong> (Facebook Pages, Instagram Business) to securely fetch your marketing data and display it in a unified dashboard.
+                        </p>
+                        <p style={{ lineHeight: 1.5 }}>
+                            We do not sell this data. You can disconnect your accounts at any time. For support, contact <a href="mailto:support@vikdash.com" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>support@vikdash.com</a>.
+                        </p>
+                    </div>
                 </div>
 
                 {/* Right Panel - Auth Form */}
@@ -396,8 +407,25 @@ export default function LoginPage() {
                         </p>
 
                         <p className="login-terms">
-                            By continuing, you agree to VikDash&apos;s <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>
+                            By continuing, you agree to VikDash&apos;s <Link href="/terms">Terms of Service</Link> and <Link href="/privacy">Privacy Policy</Link>
                         </p>
+
+                        {/* Test Credentials for App Reviewers */}
+                        <div style={{ marginTop: '32px', paddingTop: '20px', borderTop: '1px dashed var(--border-default)', fontSize: '12px', color: 'var(--text-muted)' }}>
+                            <strong style={{ display: 'block', marginBottom: '8px', color: 'var(--text-secondary)' }}>Reviewer Test Credentials</strong>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                                <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
+                                    <div style={{ fontWeight: 'bold', color: '#EA4335', marginBottom: '4px' }}>Google Test Info</div>
+                                    <div>User: test@vikdash.com</div>
+                                    <div>Pass: Review2026!</div>
+                                </div>
+                                <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
+                                    <div style={{ fontWeight: 'bold', color: '#1877F2', marginBottom: '4px' }}>Meta Test Info</div>
+                                    <div>User: meta_test@vikdash.com</div>
+                                    <div>Pass: MetaReview2026!</div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <Link href="/" className="login-back">← Back to VikDash</Link>
