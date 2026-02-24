@@ -1,7 +1,6 @@
 // ═══════════════════════════════════════════════════════════════
-// Facebook Adapter — REAL DATA ONLY
-// Strategy: Googlebot UA → Direct HTML → Microlink
-// NO fake estimation. Shows real scraped data only.
+// Facebook Adapter — Enhanced with multiple fallback strategies
+// Strategy: Googlebot UA → Browser UA → Microlink → mBasic (mobile)
 // ═══════════════════════════════════════════════════════════════
 
 import {
@@ -15,7 +14,6 @@ export class FacebookAdapter implements PlatformAdapter {
 
     validateInput(input: string): string {
         let handle = input.trim();
-        // Support URLs: facebook.com/username, fb.com/username, facebook.com/profile.php?id=123
         const patterns = [
             /(?:https?:\/\/)?(?:www\.)?facebook\.com\/profile\.php\?id=([^&#\s]+)/i,
             /(?:https?:\/\/)?(?:www\.)?facebook\.com\/([^\/\?\s&#]+)/i,
@@ -29,7 +27,6 @@ export class FacebookAdapter implements PlatformAdapter {
     }
 
     async fetchProfile(username: string): Promise<ProfileData> {
-        // Build the correct URL — numeric IDs use profile.php, others use /username
         const isNumericId = /^\d+$/.test(username);
         const profileUrl = isNumericId
             ? `https://www.facebook.com/profile.php?id=${username}`
@@ -40,7 +37,9 @@ export class FacebookAdapter implements PlatformAdapter {
         let bio = '';
         let followers = 0;
         let likes = 0;
+        let following = 0;
         let talkingAbout = 0;
+        let totalPosts = 0;
 
         // ── Strategy 1: Googlebot UA (gets real OG meta data from FB) ──
         try {
@@ -50,12 +49,11 @@ export class FacebookAdapter implements PlatformAdapter {
                     'Accept': 'text/html,application/xhtml+xml',
                     'Accept-Language': 'en-US,en;q=0.9',
                 },
-                timeout: 12000,
+                timeout: 15000,
                 maxRedirects: 5,
             });
             const html = String(res.data);
 
-            // Check if we got a login redirect
             const isLoginPage = html.includes('Log Into Facebook') || html.includes('login_form');
             if (!isLoginPage) {
                 // Parse OG title
@@ -72,11 +70,11 @@ export class FacebookAdapter implements PlatformAdapter {
                     }
                 }
 
-                // OG image (avatar/cover photo)
+                // OG image (profile picture / cover photo)
                 const imgMatch = html.match(/property="og:image"\s+content="([^"]+)"/i)
                     || html.match(/content="([^"]+)"\s+property="og:image"/i);
                 if (imgMatch && !imgMatch[1].includes('rsrc.php') && !imgMatch[1].includes('static.xx')) {
-                    avatar_url = imgMatch[1];
+                    avatar_url = imgMatch[1].replace(/&amp;/g, '&');
                 }
 
                 // Meta description: "37,717,373 likes · 1,337,018 talking about this"
@@ -89,33 +87,63 @@ export class FacebookAdapter implements PlatformAdapter {
                         .replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&quot;/g, '"');
                     bio = desc;
 
-                    // Parse likes: "37,717,373 likes"
                     const likesMatch = desc.match(/([\d,]+)\s+likes?/i);
                     if (likesMatch) likes = parseInt(likesMatch[1].replace(/,/g, ''));
 
-                    // Parse talking about: "1,337,018 talking about this"
                     const talkMatch = desc.match(/([\d,]+)\s+(?:people )?talking about this/i);
                     if (talkMatch) talkingAbout = parseInt(talkMatch[1].replace(/,/g, ''));
 
-                    // Parse followers: "1.2M followers"
                     const folMatch = desc.match(/([\d.,KMBkmb]+)\s+followers?/i);
                     if (folMatch) followers = parseKMB(folMatch[1]);
+
+                    // Look for "X were here" pattern too
+                    const postsMatch = desc.match(/([\d,]+)\s+(?:posts?|photos?|videos?)/i);
+                    if (postsMatch) totalPosts = parseInt(postsMatch[1].replace(/,/g, ''));
                 }
             }
         } catch (e: any) {
             console.error('Facebook Googlebot fetch error:', e.message);
         }
 
-        // ── Strategy 2: Direct fetch with browser UA ──
+        // ── Strategy 2: mbasic.facebook.com (lightweight, often works) ──
+        if (followers === 0 && likes === 0 && !isNumericId) {
+            try {
+                const mUrl = `https://mbasic.facebook.com/${username}`;
+                const res = await axios.get(mUrl, {
+                    headers: {
+                        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+                        'Accept-Language': 'en-US,en;q=0.9',
+                    },
+                    timeout: 12000,
+                    maxRedirects: 3,
+                });
+                const html = String(res.data);
+
+                // Title
+                if (!display_name) {
+                    const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+                    if (titleMatch) {
+                        const cleaned = titleMatch[1].replace(/\s*[-|]?\s*Facebook\s*$/i, '').trim();
+                        if (cleaned && cleaned !== 'Facebook') display_name = cleaned;
+                    }
+                }
+
+                // Likes/followers from mbasic page
+                const folText = html.match(/([\d,]+)\s+(?:people like this|followers|likes)/i);
+                if (folText) {
+                    const num = parseInt(folText[1].replace(/,/g, ''));
+                    if (num > 0) { if (followers === 0) followers = num; if (likes === 0) likes = num; }
+                }
+            } catch (e) { }
+        }
+
+        // ── Strategy 3: Direct fetch with browser UA ──
         if (followers === 0 && likes === 0) {
             try {
                 const res = await axios.get(profileUrl, {
                     headers: {
                         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
                         'Accept-Language': 'en-US,en;q=0.9',
-                        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                        'Sec-Fetch-Dest': 'document',
-                        'Sec-Fetch-Mode': 'navigate',
                     },
                     timeout: 12000,
                     maxRedirects: 3,
@@ -131,32 +159,27 @@ export class FacebookAdapter implements PlatformAdapter {
                             if (cleaned && cleaned !== 'Facebook') display_name = cleaned;
                         }
                     }
-
-                    const descMatch = html.match(/name="description"\s+content="([^"]+)"/i)
-                        || html.match(/content="([^"]+)"\s+name="description"/i);
+                    const descMatch = html.match(/name="description"\s+content="([^"]+)"/i);
                     if (descMatch) {
                         const desc = descMatch[1];
                         if (!bio) bio = desc;
                         const likesMatch = desc.match(/([\d,]+)\s+likes?/i);
                         if (likesMatch && likes === 0) likes = parseInt(likesMatch[1].replace(/,/g, ''));
-                        const talkMatch = desc.match(/([\d,]+)\s+talking about this/i);
-                        if (talkMatch && talkingAbout === 0) talkingAbout = parseInt(talkMatch[1].replace(/,/g, ''));
                         const folMatch = desc.match(/([\d.,KMBkmb]+)\s+followers?/i);
                         if (folMatch && followers === 0) followers = parseKMB(folMatch[1]);
                     }
-
                     if (!avatar_url) {
                         const imgMatch = html.match(/property="og:image"\s+content="([^"]+)"/i)
                             || html.match(/content="([^"]+)"\s+property="og:image"/i);
                         if (imgMatch && !imgMatch[1].includes('rsrc.php') && !imgMatch[1].includes('static.xx')) {
-                            avatar_url = imgMatch[1];
+                            avatar_url = imgMatch[1].replace(/&amp;/g, '&');
                         }
                     }
                 }
             } catch (e) { }
         }
 
-        // ── Strategy 3: Microlink ──
+        // ── Strategy 4: Microlink ──
         if (followers === 0 && likes === 0) {
             try {
                 const mRes = await axios.get(`https://api.microlink.io/?url=${encodeURIComponent(profileUrl)}`, { timeout: 12000 });
@@ -172,8 +195,6 @@ export class FacebookAdapter implements PlatformAdapter {
                         if (!bio) bio = d.description;
                         const likesMatch = d.description.match(/([\d,]+)\s+likes?/i);
                         if (likesMatch && likes === 0) likes = parseInt(likesMatch[1].replace(/,/g, ''));
-                        const talkMatch = d.description.match(/([\d,]+)\s+talking about this/i);
-                        if (talkMatch && talkingAbout === 0) talkingAbout = parseInt(talkMatch[1].replace(/,/g, ''));
                         const folMatch = d.description.match(/([\d.,KMBkmb]+)\s+followers?/i);
                         if (folMatch && followers === 0) followers = parseKMB(folMatch[1]);
                     }
@@ -181,13 +202,12 @@ export class FacebookAdapter implements PlatformAdapter {
             } catch (e) { }
         }
 
-        // Use likes as followers if no explicit follower count (FB pages use "likes")
+        // Use likes as followers if no explicit follower count
         if (followers === 0 && likes > 0) followers = likes;
 
         // Default display name
         if (!display_name) display_name = this.formatDisplayName(username);
 
-        // Calculate engagement
         const engagementRate = this.calculateEngagement(followers, talkingAbout);
 
         return {
@@ -199,9 +219,9 @@ export class FacebookAdapter implements PlatformAdapter {
             verified: false,
             profile_url: profileUrl,
             followers,
-            following: 0,
-            total_views: talkingAbout,
-            total_posts: 0,
+            following,
+            total_views: talkingAbout || likes,
+            total_posts: totalPosts,
             engagement_rate: engagementRate,
             upload_frequency: 0,
             recent_posts: [],

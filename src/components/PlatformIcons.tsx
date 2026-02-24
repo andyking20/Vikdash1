@@ -205,7 +205,7 @@ export const getPlatformIcon = (platformName: string, size: number = 24): React.
     if (name.includes('tiktok')) return <TikTokIcon size={size} />;
 
     // X (Twitter)
-    if (name.includes('twitter') || name === 'x (twitter)') return <XTwitterIcon size={size} />;
+    if (name.includes('twitter') || name === 'x (twitter)' || name === 'twitter / x' || name === 'x') return <XTwitterIcon size={size} />;
 
     // Shopify
     if (name.includes('shopify')) return <ShopifyIcon size={size} />;

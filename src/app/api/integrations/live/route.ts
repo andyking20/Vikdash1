@@ -19,7 +19,7 @@ export async function GET() {
     try {
         const session: any = await auth();
 
-        if (!session || !session.accessToken) {
+        if (!session || (!session.accessToken && !session.googleAccessToken && !session.metaAccessToken)) {
             return NextResponse.json({ error: 'Not authenticated or missing access token' }, { status: 401 });
         }
 

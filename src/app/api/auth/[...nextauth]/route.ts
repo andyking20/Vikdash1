@@ -107,6 +107,20 @@ export const authOptions = {
                         session_started: new Date().toISOString()
                     });
                 }
+
+                // ═══ DUAL-PROVIDER: Persist provider token to DB ═══
+                // This ensures the OTHER provider's token survives when switching
+                try {
+                    await supabase.from('vikdash_provider_tokens').upsert({
+                        user_email: email,
+                        provider: account?.provider,
+                        access_token: account?.access_token || '',
+                        refresh_token: account?.refresh_token || null,
+                        updated_at: new Date().toISOString(),
+                    }, { onConflict: 'user_email, provider' });
+                } catch (e) {
+                    console.log('Provider token save skipped (table may not exist):', e);
+                }
             } catch (err) {
                 console.error("Failed to save login activity to Supabase:", err);
                 // We catch the error so if Supabase is offline, the user can STILL log in.
@@ -130,6 +144,34 @@ export const authOptions = {
                 // Keep single accessToken pointing to latest for legacy code
                 token.accessToken = account.access_token;
                 token.refreshToken = account.refresh_token;
+
+                // ═══ LOAD OTHER PROVIDER'S TOKEN FROM DB ═══
+                // When signing in with Google, restore Meta token (and vice versa)
+                try {
+                    const email = token.email || profile?.email;
+                    if (email) {
+                        const { data: savedTokens } = await supabase
+                            .from('vikdash_provider_tokens')
+                            .select('provider, access_token, refresh_token')
+                            .eq('user_email', email);
+
+                        if (savedTokens && savedTokens.length > 0) {
+                            for (const t of savedTokens) {
+                                // Restore Google token if we just signed in with Facebook
+                                if (t.provider === 'google' && account.provider !== 'google' && t.access_token) {
+                                    token.googleAccessToken = t.access_token;
+                                    token.googleRefreshToken = t.refresh_token;
+                                }
+                                // Restore Meta token if we just signed in with Google
+                                if (t.provider === 'facebook' && account.provider !== 'facebook' && t.access_token) {
+                                    token.metaAccessToken = t.access_token;
+                                }
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.log('Provider token restore skipped:', e);
+                }
             }
             if (profile) {
                 token.profileData = {
