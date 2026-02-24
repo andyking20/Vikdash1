@@ -77,11 +77,6 @@ export default function SourcesPage() {
             name: 'PPC & ADVERTISING',
             sources: [
                 { id: 'google-ads', name: 'Google Ads', connected: isSourceConnected('google-ads'), badge: isSourceConnected('google-ads') ? 'Connected' : undefined },
-                { id: 'facebook-ads', name: 'Facebook Ads', connected: isSourceConnected('facebook-ads'), badge: isSourceConnected('facebook-ads') ? 'Connected' : undefined },
-                { id: 'facebook-lead', name: 'Facebook Lead Ads', connected: isSourceConnected('facebook-lead'), badge: isSourceConnected('facebook-lead') ? 'Connected' : 'Early Access' },
-                { id: 'tiktok-ads', name: 'TikTok Ads', connected: isSourceConnected('tiktok-ads'), badge: isSourceConnected('tiktok-ads') ? 'Connected' : undefined },
-                { id: 'reddit', name: 'Reddit Ads', connected: isSourceConnected('reddit'), badge: isSourceConnected('reddit') ? 'Connected' : undefined },
-                { id: 'snapchat', name: 'Snapchat', connected: isSourceConnected('snapchat'), badge: isSourceConnected('snapchat') ? 'Connected' : undefined },
             ],
         },
         {
@@ -104,21 +99,12 @@ export default function SourcesPage() {
             name: 'E-COMMERCE & PAYMENTS',
             sources: [
                 { id: 'shopify', name: 'Shopify', connected: isSourceConnected('shopify'), badge: isSourceConnected('shopify') ? 'Connected' : undefined },
-                { id: 'stripe', name: 'Stripe', connected: isSourceConnected('stripe'), badge: isSourceConnected('stripe') ? 'Connected' : undefined },
             ],
         },
         {
             name: 'FILES & SPREADSHEETS',
             sources: [
-                { id: 'google-sheets', name: 'Google Sheets', connected: isSourceConnected('google-sheets'), badge: isSourceConnected('google-sheets') ? 'Connected' : undefined },
                 { id: 'excel', name: 'Excel', connected: isSourceConnected('excel'), badge: isSourceConnected('excel') ? 'Connected' : undefined },
-            ],
-        },
-        {
-            name: 'COMMUNICATION',
-            sources: [
-                { id: 'slack', name: 'Slack', connected: isSourceConnected('slack'), badge: isSourceConnected('slack') ? 'Connected' : undefined },
-                { id: 'telegram', name: 'Telegram', connected: isSourceConnected('telegram'), badge: isSourceConnected('telegram') ? 'Connected' : undefined },
             ],
         },
     ];
@@ -283,46 +269,7 @@ export default function SourcesPage() {
                         </div>
                     </div>
 
-                    {/* API Health */}
-                    <div className="card" style={{ marginBottom: '24px' }}>
-                        <div className="card-header">
-                            <h2 className="card-title">API Health Status</h2>
-                        </div>
-                        <table className="data-table">
-                            <thead>
-                                <tr><th>Source</th><th>Status</th><th>Last Sync</th><th>Data Freshness</th><th>Actions</th></tr>
-                            </thead>
-                            <tbody>
-                                {connectedSources.map((source) => (
-                                    <tr key={source.id}>
-                                        <td>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                                <div style={{ width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{getPlatformIcon(source.name, 22)}</div>
-                                                {source.name}
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--chart-positive)' }}>
-                                                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--chart-positive)' }}></span>
-                                                Healthy
-                                            </span>
-                                        </td>
-                                        <td>Just now</td>
-                                        <td><span style={{ color: 'var(--chart-positive)' }}>Real-time</span></td>
-                                        <td>
-                                            <button
-                                                className="btn btn-secondary"
-                                                style={{ padding: '6px 12px', fontSize: '12px', transition: 'all 0.2s', border: '1px solid var(--accent-primary)', color: 'var(--text-primary)' }}
-                                                onClick={() => testLiveIntegration(isMetaSource(source.id) ? 'facebook' : 'google')}
-                                            >
-                                                Test Live Sync 🔄
-                                            </button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+
 
                     {/* Browse All Sources */}
                     <div className="card">

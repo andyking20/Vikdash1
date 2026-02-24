@@ -19,22 +19,6 @@ export default function DestinationsPage() {
             status: 'connected',
         },
         {
-            id: 'bigquery',
-            name: 'BigQuery',
-            description: 'Send data to Google BigQuery data warehouse',
-            icon: '🗄️',
-            color: '#4285F4',
-            status: 'connected',
-        },
-        {
-            id: 'looker',
-            name: 'Looker Studio',
-            description: 'Connect to Looker Studio for advanced visualization',
-            icon: '📈',
-            color: '#4285F4',
-            status: 'available',
-        },
-        {
             id: 'slack',
             name: 'Slack',
             description: 'Send automated reports to Slack channels',
@@ -49,14 +33,6 @@ export default function DestinationsPage() {
             icon: '📧',
             color: '#EA4335',
             status: 'connected',
-        },
-        {
-            id: 'webhook',
-            name: 'Webhook',
-            description: 'Send data to custom webhooks and APIs',
-            icon: '🔗',
-            color: '#6E6E6E',
-            status: 'available',
         },
     ];
 

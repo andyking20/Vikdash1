@@ -30,13 +30,17 @@ export async function GET() {
             status: 'active',
             google: null,
             meta: null,
+            providers: session.providers || { google: false, meta: false },
         };
 
+        const googleToken = session.googleAccessToken;
+        const metaToken = session.metaAccessToken;
+
         // ═══════════════════════════════════════════
-        // GOOGLE ECOSYSTEM
+        // GOOGLE ECOSYSTEM (uses googleAccessToken)
         // ═══════════════════════════════════════════
-        if (session.provider === 'google') {
-            const accessToken = session.accessToken;
+        if (googleToken) {
+            const accessToken = googleToken;
             const headers = { Authorization: `Bearer ${accessToken}` };
 
             // ── 1. Google UserInfo ──
@@ -395,10 +399,10 @@ export async function GET() {
         }
 
         // ═══════════════════════════════════════════
-        // META ECOSYSTEM
+        // META ECOSYSTEM (uses metaAccessToken)
         // ═══════════════════════════════════════════
-        if (session.provider === 'facebook') {
-            const accessToken = session.accessToken;
+        if (metaToken) {
+            const accessToken = metaToken;
 
             // ── 1. User Profile ──
             let userProfile: any = null;

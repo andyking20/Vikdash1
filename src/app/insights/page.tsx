@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import MarkoSearch from '@/components/MarkoSearch';
@@ -16,16 +16,21 @@ export default function InsightsPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const router = useRouter();
-    const searchParams = useSearchParams();
     const { data: session } = useSession();
     const sessionAny = session as any;
 
-    // TikTok state
+    // TikTok state (username-based, no OAuth)
     const [tiktokData, setTiktokData] = useState<any>(null);
     const [tiktokLoading, setTiktokLoading] = useState(false);
-    const [tiktokAuthUrl, setTiktokAuthUrl] = useState<string | null>(null);
+    const [tiktokUsername, setTiktokUsername] = useState('');
     const [tiktokConnected, setTiktokConnected] = useState(false);
     const [tiktokError, setTiktokError] = useState<string | null>(null);
+
+    // Manual account entry state (for platforms not found via API)
+    const [manualAccounts, setManualAccounts] = useState<Record<string, string>>({});
+    const [manualData, setManualData] = useState<Record<string, any>>({});
+    const [manualLoading, setManualLoading] = useState<string | null>(null);
+    const [manualInput, setManualInput] = useState('');
 
     useEffect(() => {
         async function fetchLiveData() {
@@ -39,7 +44,7 @@ export default function InsightsPage() {
                     setLiveData(data);
                     // Auto-select first available source
                     if (data.google?.youtube && !activeSource) setActiveSource('youtube');
-                    else if (data.meta?.pages && !activeSource) setActiveSource('facebook');
+                    else if (data.meta?.instagram && !activeSource) setActiveSource('instagram');
                 } else {
                     setError('Failed to fetch live data. Please try reconnecting your account.');
                 }
@@ -52,81 +57,45 @@ export default function InsightsPage() {
         fetchLiveData();
     }, [session]);
 
-    // Check for TikTok OAuth callback params
+    // On mount, check if TikTok username is already saved
     useEffect(() => {
-        const connected = searchParams.get('tiktok_connected');
-        const token = searchParams.get('tiktok_token');
-        const refresh = searchParams.get('tiktok_refresh');
-        const err = searchParams.get('tiktok_error');
-
-        if (err) {
-            setTiktokError(err);
-            setActiveSource('tiktok');
-            // Clean URL
-            window.history.replaceState({}, '', '/insights');
-        }
-
-        if (connected === 'true' && token) {
-            // Store tokens and fetch data
-            localStorage.setItem('vikdash_tiktok_token', token);
-            if (refresh) localStorage.setItem('vikdash_tiktok_refresh', refresh);
+        const savedUsername = localStorage.getItem('vikdash_tiktok_username');
+        if (savedUsername) {
+            setTiktokUsername(savedUsername);
             setTiktokConnected(true);
-            setActiveSource('tiktok');
-            fetchTikTokData(token, refresh || undefined);
-            // Clean URL
-            window.history.replaceState({}, '', '/insights');
+            fetchTikTokByUsername(savedUsername);
         }
-    }, [searchParams]);
-
-    // On mount, check if TikTok is already connected
-    useEffect(() => {
-        const savedToken = localStorage.getItem('vikdash_tiktok_token');
-        const savedRefresh = localStorage.getItem('vikdash_tiktok_refresh');
-        if (savedToken) {
-            setTiktokConnected(true);
-            fetchTikTokData(savedToken, savedRefresh || undefined);
+        // Load saved manual accounts
+        const saved: Record<string, string> = {};
+        ['instagram', 'facebook', 'youtube'].forEach(p => {
+            const val = localStorage.getItem(`vikdash_manual_${p}`);
+            if (val) saved[p] = val;
+        });
+        if (Object.keys(saved).length > 0) {
+            setManualAccounts(saved);
+            // Auto-fetch data for saved manual accounts
+            Object.entries(saved).forEach(([platform, username]) => {
+                fetchManualAccount(platform, username, false);
+            });
         }
-        // Fetch TikTok auth URL
-        fetchTikTokAuthUrl();
     }, []);
 
-    const fetchTikTokAuthUrl = async () => {
-        try {
-            const res = await fetch('/api/tiktok');
-            if (res.ok) {
-                const data = await res.json();
-                if (data.configured && data.authUrl) {
-                    setTiktokAuthUrl(data.authUrl);
-                }
-            }
-        } catch { }
-    };
-
-    const fetchTikTokData = async (token: string, refreshToken?: string) => {
+    const fetchTikTokByUsername = async (username: string) => {
         setTiktokLoading(true);
         setTiktokError(null);
         try {
-            const res = await fetch('/api/tiktok', {
+            const res = await fetch('/api/public/analyze', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ accessToken: token, refreshToken }),
+                body: JSON.stringify({ platform: 'tiktok', handle: username }),
             });
             const data = await res.json();
-            if (data.success) {
-                setTiktokData(data);
+            if (data.success || data.data) {
+                setTiktokData(data.data);
                 setTiktokConnected(true);
-                // If token was refreshed, update storage
-                if (data.tokenRefreshed && data.accessToken) {
-                    localStorage.setItem('vikdash_tiktok_token', data.accessToken);
-                    if (data.refreshToken) localStorage.setItem('vikdash_tiktok_refresh', data.refreshToken);
-                }
-            } else if (data.needsReauth) {
-                setTiktokConnected(false);
-                localStorage.removeItem('vikdash_tiktok_token');
-                localStorage.removeItem('vikdash_tiktok_refresh');
-                setTiktokError('TikTok session expired. Please reconnect.');
+                localStorage.setItem('vikdash_tiktok_username', username);
             } else {
-                setTiktokError(data.error || 'Failed to fetch TikTok data');
+                setTiktokError(data.error || 'Could not find TikTok profile');
             }
         } catch {
             setTiktokError('Network error fetching TikTok data');
@@ -135,12 +104,65 @@ export default function InsightsPage() {
         }
     };
 
+    const connectTikTok = () => {
+        if (!tiktokUsername.trim()) return;
+        fetchTikTokByUsername(tiktokUsername.trim().replace(/^@/, ''));
+    };
+
     const disconnectTikTok = () => {
-        localStorage.removeItem('vikdash_tiktok_token');
-        localStorage.removeItem('vikdash_tiktok_refresh');
+        localStorage.removeItem('vikdash_tiktok_username');
         setTiktokConnected(false);
         setTiktokData(null);
         setTiktokError(null);
+        setTiktokUsername('');
+    };
+
+    const fetchManualAccount = async (platform: string, input: string, isManualEntry = true) => {
+        setManualLoading(platform);
+        try {
+            const res = await fetch('/api/public/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ platform, handle: input }),
+            });
+            const data = await res.json();
+            if (data.success || data.data) {
+                setManualData(prev => ({ ...prev, [platform]: data.data || data }));
+                setManualAccounts(prev => {
+                    const next = { ...prev, [platform]: input };
+                    if (isManualEntry) {
+                        localStorage.setItem(`vikdash_manual_${platform}`, input);
+                    }
+                    return next;
+                });
+            } else if (isManualEntry) {
+                alert(`Could not find ${platform} account. Try entering the full URL or exact username.`);
+            }
+        } catch {
+            if (isManualEntry) alert(`Network error fetching ${platform} data`);
+        } finally {
+            setManualLoading(null);
+        }
+    };
+
+    const connectManualAccount = (platform: string) => {
+        if (!manualInput.trim()) return;
+        fetchManualAccount(platform, manualInput.trim());
+        setManualInput('');
+    };
+
+    const disconnectManualAccount = (platform: string) => {
+        localStorage.removeItem(`vikdash_manual_${platform}`);
+        setManualAccounts(prev => {
+            const next = { ...prev };
+            delete next[platform];
+            return next;
+        });
+        setManualData(prev => {
+            const next = { ...prev };
+            delete next[platform];
+            return next;
+        });
     };
 
     const googleSources = [
@@ -150,8 +172,8 @@ export default function InsightsPage() {
     ];
 
     const metaSources = [
-        { id: 'facebook', name: 'Facebook Pages', icon: '📘', available: !!liveData?.meta?.pages },
         { id: 'instagram', name: 'Instagram', icon: '📸', available: !!liveData?.meta?.instagram },
+        { id: 'facebook', name: 'Facebook', icon: '📘', available: !!liveData?.meta?.pages || !!liveData?.meta?.userProfile },
     ];
 
     const otherSources = [
@@ -161,6 +183,9 @@ export default function InsightsPage() {
     const provider = liveData?.provider;
 
     const renderYouTube = () => {
+        const platformId = 'youtube';
+        if (manualData[platformId]) return renderPublicProfile(platformId, 'YouTube');
+
         const yt = liveData?.google?.youtube;
         if (!yt) return renderNotAvailable('YouTube', 'google');
         if (yt.error) return renderAPIError('YouTube', yt.error);
@@ -493,114 +518,72 @@ export default function InsightsPage() {
     };
 
     const renderTikTok = () => {
-        // Loading state
         if (tiktokLoading) {
             return (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh' }}>
                     <div style={{ width: '40px', height: '40px', border: '3px solid rgba(255,255,255,0.1)', borderTopColor: '#69C9D0', borderRadius: '50%', animation: 'spin 0.8s linear infinite', marginBottom: '16px' }}></div>
-                    <p style={{ color: 'var(--text-muted)' }}>Loading TikTok analytics...</p>
+                    <p style={{ color: 'var(--text-muted)' }}>Loading TikTok analytics for @{tiktokUsername}...</p>
                 </div>
             );
         }
 
-        // Connected state with live data
-        if (tiktokConnected && tiktokData?.userInfo) {
-            const user = tiktokData.userInfo;
-            const videos = tiktokData.videos || [];
-
+        // Connected with data
+        if (tiktokConnected && tiktokData) {
             return (
                 <div className="animate-fade-in">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
                         <span style={{ color: '#00E676', fontSize: '18px' }}>⚡</span>
-                        <h1 style={{ fontSize: '24px', fontWeight: 600, color: 'var(--text-primary)' }}>Live TikTok Analytics</h1>
-                        <span className="nav-badge new" style={{ fontSize: '10px' }}>LIVE</span>
-                        <button
-                            onClick={disconnectTikTok}
-                            style={{ marginLeft: 'auto', padding: '6px 14px', borderRadius: '8px', border: '1px solid rgba(255,82,82,0.3)', background: 'rgba(255,82,82,0.08)', color: '#FF5252', fontSize: '12px', cursor: 'pointer' }}
-                        >
+                        <h1 style={{ fontSize: '24px', fontWeight: 600, color: 'var(--text-primary)' }}>TikTok Analytics</h1>
+                        <span className="nav-badge new" style={{ fontSize: '10px' }}>CONNECTED</span>
+                        <button onClick={disconnectTikTok} style={{ marginLeft: 'auto', padding: '6px 14px', borderRadius: '8px', border: '1px solid rgba(255,82,82,0.3)', background: 'rgba(255,82,82,0.08)', color: '#FF5252', fontSize: '12px', cursor: 'pointer' }}>
                             Disconnect
                         </button>
                     </div>
                     <p style={{ color: 'var(--text-muted)', marginBottom: '28px', fontSize: '14px' }}>
-                        Real-time data from TikTok API — Connected to your account
+                        Connected as <strong>@{tiktokData.username || tiktokUsername}</strong> — Public profile data
                     </p>
 
                     {/* Profile Card */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '20px', padding: '20px', background: 'var(--bg-elevated)', borderRadius: '16px', border: '1px solid var(--border-default)', marginBottom: '28px' }}>
-                        {user.avatar_url ? (
-                            <img src={user.avatar_url} alt={user.display_name} style={{ width: '72px', height: '72px', borderRadius: '50%', border: '3px solid #69C9D0' }} />
+                        {tiktokData.avatar ? (
+                            <img src={tiktokData.avatar} alt={tiktokData.displayName} style={{ width: '72px', height: '72px', borderRadius: '50%', border: '3px solid #69C9D0' }} />
                         ) : (
                             <div style={{ width: '72px', height: '72px', borderRadius: '50%', background: 'linear-gradient(135deg, #69C9D0, #EE1D52)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px' }}>🎵</div>
                         )}
                         <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <div style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)' }}>{user.display_name}</div>
-                                {user.is_verified && <span style={{ color: '#69C9D0', fontSize: '16px' }}>✓</span>}
-                            </div>
-                            {user.bio_description && <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '6px', maxWidth: '500px' }}>{user.bio_description}</div>}
-                            {user.profile_deep_link && <a href={user.profile_deep_link} target="_blank" style={{ color: '#69C9D0', fontSize: '12px', marginTop: '4px', display: 'block' }}>View Profile on TikTok →</a>}
+                            <div style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)' }}>{tiktokData.displayName || tiktokUsername}</div>
+                            <div style={{ color: 'var(--text-muted)', fontSize: '13px' }}>@{tiktokData.username || tiktokUsername}</div>
+                            {tiktokData.bio && <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '6px', maxWidth: '500px' }}>{tiktokData.bio}</div>}
                         </div>
                     </div>
 
-                    {/* Stats Grid */}
+                    {/* Stats */}
                     <div className="kpi-grid" style={{ marginBottom: '28px' }}>
-                        <StatCard label="Followers" value={formatNum(user.follower_count || 0)} icon="👥" trend="Live Sync" />
-                        <StatCard label="Following" value={formatNum(user.following_count || 0)} icon="👤" trend="Live" />
-                        <StatCard label="Total Likes" value={formatNum(user.likes_count || 0)} icon="❤️" trend="Lifetime" />
-                        <StatCard label="Videos" value={formatNum(user.video_count || 0)} icon="🎬" trend="All Time" />
+                        <StatCard label="Followers" value={formatNum(tiktokData.followers || 0)} icon="👥" trend="Public Data" />
+                        <StatCard label="Following" value={formatNum(tiktokData.following || 0)} icon="👤" trend="Public Data" />
+                        <StatCard label="Total Likes" value={formatNum(tiktokData.metrics?.totalViews || 0)} icon="❤️" trend="Lifetime" />
+                        <StatCard label="Videos" value={formatNum(tiktokData.metrics?.totalPosts || 0)} icon="🎬" trend="All Time" />
                     </div>
 
-                    {/* Recent Videos */}
-                    {videos.length > 0 && (
-                        <div className="card" style={{ marginBottom: '24px' }}>
-                            <div className="card-header">
-                                <h2 className="card-title">📹 Recent Videos</h2>
-                            </div>
-                            <table className="data-table">
-                                <thead>
-                                    <tr><th>Video</th><th>Views</th><th>Likes</th><th>Comments</th><th>Shares</th><th>Duration</th></tr>
-                                </thead>
-                                <tbody>
-                                    {videos.slice(0, 10).map((v: any, i: number) => (
-                                        <tr key={i}>
-                                            <td>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                                    {v.cover_image_url && <img src={v.cover_image_url} alt="" style={{ width: '45px', height: '60px', borderRadius: '6px', objectFit: 'cover' }} />}
-                                                    <div>
-                                                        <span style={{ fontWeight: 500, maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
-                                                            {v.title || v.video_description || 'Untitled'}
-                                                        </span>
-                                                        {v.share_url && <a href={v.share_url} target="_blank" style={{ fontSize: '11px', color: '#69C9D0' }}>Open →</a>}
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{formatNum(v.view_count || 0)}</td>
-                                            <td>{formatNum(v.like_count || 0)}</td>
-                                            <td>{formatNum(v.comment_count || 0)}</td>
-                                            <td>{formatNum(v.share_count || 0)}</td>
-                                            <td style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{v.duration ? `${v.duration}s` : 'N/A'}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
+                    {/* Engagement & Grade */}
+                    <div className="kpi-grid" style={{ marginBottom: '28px' }}>
+                        <StatCard label="Engagement Rate" value={`${tiktokData.engagementRate || 0}%`} icon="📊" trend="Calculated" />
+                        <StatCard label="Grade" value={tiktokData.grade || 'N/A'} icon="🏆" trend="VikDash Rating" />
+                        <StatCard label="Rank" value={`#${formatNum(tiktokData.rank || 0)}`} icon="📈" trend="Global" />
+                    </div>
                 </div>
             );
         }
 
-        // Not connected state — show connect button
+        // Not connected — show username input
         return (
             <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', textAlign: 'center' }}>
                 <div style={{ width: '100px', height: '100px', borderRadius: '24px', background: 'linear-gradient(135deg, rgba(105, 201, 208, 0.15), rgba(238, 29, 82, 0.1))', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px', fontSize: '42px' }}>
                     🎵
                 </div>
-                <h2 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>TikTok Analytics</h2>
-                <span style={{ display: 'inline-block', padding: '4px 12px', borderRadius: '20px', background: 'rgba(0, 230, 118, 0.15)', color: '#00E676', fontSize: '12px', fontWeight: 600, marginBottom: '16px' }}>
-                    ✅ Ready to Connect
-                </span>
+                <h2 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>Connect Your TikTok</h2>
                 <p style={{ color: 'var(--text-muted)', marginBottom: '24px', maxWidth: '480px', lineHeight: 1.7, fontSize: '14px' }}>
-                    Connect your TikTok account to view your video performance, follower analytics, and engagement metrics in real-time.
+                    Enter your TikTok username to view your public profile analytics, engagement metrics, and growth trends.
                 </p>
 
                 {tiktokError && (
@@ -609,36 +592,44 @@ export default function InsightsPage() {
                     </div>
                 )}
 
-                {tiktokAuthUrl ? (
-                    <a
-                        href={tiktokAuthUrl}
+                <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', width: '100%', maxWidth: '400px' }}>
+                    <input
+                        type="text"
+                        placeholder="@username"
+                        value={tiktokUsername}
+                        onChange={(e) => setTiktokUsername(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && connectTikTok()}
                         style={{
-                            display: 'inline-flex', alignItems: 'center', gap: '10px',
-                            padding: '14px 28px', borderRadius: '12px', fontSize: '15px', fontWeight: 600,
-                            background: 'linear-gradient(135deg, #25F4EE, #FE2C55)', color: 'white',
-                            textDecoration: 'none', transition: 'all 0.2s', boxShadow: '0 4px 15px rgba(254, 44, 85, 0.3)',
+                            flex: 1, padding: '12px 16px', borderRadius: '10px', fontSize: '15px',
+                            background: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
+                            color: 'var(--text-primary)', outline: 'none',
+                        }}
+                    />
+                    <button
+                        onClick={connectTikTok}
+                        disabled={!tiktokUsername.trim()}
+                        style={{
+                            padding: '12px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600,
+                            background: tiktokUsername.trim() ? 'linear-gradient(135deg, #25F4EE, #FE2C55)' : 'rgba(255,255,255,0.06)',
+                            color: 'white', border: 'none', cursor: tiktokUsername.trim() ? 'pointer' : 'not-allowed',
+                            opacity: tiktokUsername.trim() ? 1 : 0.5,
                         }}
                     >
-                        🎵 Connect TikTok Account
-                    </a>
-                ) : (
-                    <div style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Loading TikTok configuration...</div>
-                )}
-
-                <div style={{ marginTop: '24px', display: 'flex', gap: '12px' }}>
-                    <button
-                        className="btn btn-secondary"
-                        onClick={() => router.push('/public/analyzer')}
-                        style={{ padding: '10px 20px' }}
-                    >
-                        🔍 Try Public Analyzer Instead
+                        Connect
                     </button>
                 </div>
+
+                <p style={{ fontSize: '12px', color: 'var(--text-muted)', maxWidth: '400px' }}>
+                    No login required — we fetch your public profile data. Your username is saved so data loads automatically on return visits.
+                </p>
             </div>
         );
     };
 
     const renderFacebook = () => {
+        const platformId = 'facebook';
+        if (manualData[platformId]) return renderPublicProfile(platformId, 'Facebook');
+
         const pages = liveData?.meta?.pages;
         const userProfile = liveData?.meta?.userProfile;
         if (!pages && !userProfile) return renderNotAvailable('Facebook', 'meta');
@@ -715,6 +706,9 @@ export default function InsightsPage() {
     };
 
     const renderInstagram = () => {
+        const platformId = 'instagram';
+        if (manualData[platformId]) return renderPublicProfile(platformId, 'Instagram');
+
         const ig = liveData?.meta?.instagram;
         if (!ig) return renderNotAvailable('Instagram', 'meta');
         if (ig.error) return renderAPIError('Instagram', ig.error);
@@ -771,38 +765,118 @@ export default function InsightsPage() {
         );
     };
 
-    const renderNotAvailable = (name: string, loginProvider: string) => (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', textAlign: 'center' }}>
-            <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'rgba(255,255,255,0.04)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '20px', fontSize: '32px' }}>
-                {loginProvider === 'google' ? '🔵' : '🔵'}
-            </div>
-            <h2 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '8px', color: 'var(--text-primary)' }}>
-                {provider ? `${name} data not available` : `Connect ${loginProvider === 'google' ? 'Google' : 'Meta'} to view ${name}`}
-            </h2>
-            <p style={{ color: 'var(--text-muted)', marginBottom: '24px', maxWidth: '400px', lineHeight: 1.6 }}>
-                {provider
-                    ? `The ${name} API may not be enabled in your ${loginProvider === 'google' ? 'GCP' : 'Meta Developer'} console, or you may not have access. Check the setup guide below.`
-                    : `Sign in with ${loginProvider === 'google' ? 'Google' : 'Meta'} to automatically connect and view live ${name} data.`}
-            </p>
-            {!provider && (
-                <button
-                    className="btn btn-primary"
-                    onClick={() => signIn(loginProvider === 'google' ? 'google' : 'facebook', { callbackUrl: '/insights' })}
-                >
-                    Connect with {loginProvider === 'google' ? 'Google' : 'Meta'}
-                </button>
-            )}
-            {provider && (
-                <div style={{ background: 'var(--bg-elevated)', padding: '16px 20px', borderRadius: '12px', border: '1px solid var(--border-default)', maxWidth: '500px', textAlign: 'left', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
-                    <strong style={{ color: 'var(--text-primary)' }}>🔧 How to enable {name}:</strong><br />
-                    1. Go to <a href="https://console.cloud.google.com/apis/library" target="_blank" style={{ color: 'var(--accent-primary)' }}>GCP API Library</a><br />
-                    2. Search for &quot;{name}&quot;<br />
-                    3. Click &quot;Enable&quot;<br />
-                    4. Re-login to VikDash to refresh scopes
+    const renderPublicProfile = (platformId: string, name: string) => {
+        const data = manualData[platformId];
+        if (!data) return null;
+
+        const themeColor = platformId === 'youtube' ? '#FF0000' : platformId === 'instagram' ? '#E1306C' : '#1877F2';
+
+        return (
+            <div className="animate-fade-in">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
+                    <span style={{ color: '#00E676', fontSize: '18px' }}>⚡</span>
+                    <h1 style={{ fontSize: '24px', fontWeight: 600, color: 'var(--text-primary)' }}>{name} Analytics</h1>
+                    <span className="nav-badge new" style={{ fontSize: '10px', background: 'rgba(105, 201, 208, 0.15)', color: '#69C9D0' }}>PUBLIC API</span>
+                    <button onClick={() => disconnectManualAccount(platformId)} style={{ marginLeft: 'auto', padding: '6px 14px', borderRadius: '8px', border: '1px solid rgba(255,82,82,0.3)', background: 'rgba(255,82,82,0.08)', color: '#FF5252', fontSize: '12px', cursor: 'pointer' }}>
+                        Disconnect
+                    </button>
                 </div>
-            )}
-        </div>
-    );
+                <p style={{ color: 'var(--text-muted)', marginBottom: '28px', fontSize: '14px' }}>
+                    Connected as <strong>{data.handle || data.displayName}</strong> — Public profile data
+                </p>
+
+                {/* Profile Card */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '20px', padding: '20px', background: 'var(--bg-elevated)', borderRadius: '16px', border: '1px solid var(--border-default)', marginBottom: '28px' }}>
+                    {data.avatar && !data.avatar.startsWith('👤') && !data.avatar.startsWith('▶️') && !data.avatar.startsWith('📸') && !data.avatar.startsWith('📘') ? (
+                        <img src={data.avatar} alt={data.displayName} style={{ width: '72px', height: '72px', borderRadius: '50%', border: `3px solid ${themeColor}` }} />
+                    ) : (
+                        <div style={{ width: '72px', height: '72px', borderRadius: '50%', background: themeColor, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px', color: 'white' }}>{name.charAt(0)}</div>
+                    )}
+                    <div>
+                        <div style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)' }}>{data.displayName || data.handle}</div>
+                        <div style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{data.handle}</div>
+                        {data.bio && <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '6px', maxWidth: '500px', whiteSpace: 'pre-wrap' }}>{data.bio}</div>}
+                    </div>
+                </div>
+
+                {/* Stats */}
+                <div className="kpi-grid" style={{ marginBottom: '28px' }}>
+                    <StatCard label="Followers/Subs" value={formatNum(data.followers || 0)} icon="👥" trend="Public Data" />
+                    <StatCard label="Following" value={formatNum(data.following || 0)} icon="👤" trend="Public Data" />
+                    <StatCard label="Total Views/Likes" value={formatNum(data.totalViews || data.metrics?.totalViews || 0)} icon="👁️" trend="Lifetime" />
+                    <StatCard label="Posts/Videos" value={formatNum(data.totalPosts || data.metrics?.totalPosts || 0)} icon="🎬" trend="All Time" />
+                </div>
+
+                {/* Engagement & Grade */}
+                <div className="kpi-grid" style={{ marginBottom: '28px' }}>
+                    <StatCard label="Engagement Rate" value={typeof data.engagementRate === 'string' && data.engagementRate.includes('%') ? data.engagementRate : `${data.engagementRate || 0}%`} icon="📊" trend="Calculated" />
+                    <StatCard label="Grade" value={data.grade || 'N/A'} icon="🏆" trend="VikDash Rating" />
+                    <StatCard label="Rank" value={`#${formatNum(data.rank || 0)}`} icon="📈" trend="Global" />
+                </div>
+            </div>
+        );
+    };
+
+    const renderNotAvailable = (name: string, loginProvider: string) => {
+        const platformId = name.toLowerCase().replace(/ /g, '-');
+        const isConnected = loginProvider === 'google' ? !!liveData?.providers?.google : !!liveData?.providers?.meta;
+
+        return (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', textAlign: 'center' }}>
+                <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'rgba(255,255,255,0.04)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '20px', fontSize: '32px' }}>
+                    {loginProvider === 'google' ? '🔵' : '🔵'}
+                </div>
+                <h2 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '8px', color: 'var(--text-primary)' }}>
+                    {isConnected ? `We couldn't detect your ${name} account automatically` : `Connect ${loginProvider === 'google' ? 'Google' : 'Meta'} to view ${name}`}
+                </h2>
+                <p style={{ color: 'var(--text-muted)', marginBottom: '24px', maxWidth: '400px', lineHeight: 1.6 }}>
+                    {isConnected
+                        ? `You linked your ${loginProvider === 'google' ? 'Google' : 'Meta'} email, but no ${name} account was found. You can enter your account username or URL manually below to pull your insights.`
+                        : `Sign in with ${loginProvider === 'google' ? 'Google' : 'Meta'} to automatically connect and view live ${name} data.`}
+                </p>
+
+                {!isConnected ? (
+                    <button
+                        className="btn btn-primary"
+                        onClick={() => signIn(loginProvider === 'google' ? 'google' : 'facebook', { callbackUrl: '/insights' })}
+                    >
+                        Connect with {loginProvider === 'google' ? 'Google' : 'Meta'}
+                    </button>
+                ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', maxWidth: '400px' }}>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                            <input
+                                type="text"
+                                placeholder={`Enter ${name} username or URL`}
+                                value={manualInput}
+                                onChange={(e) => setManualInput(e.target.value)}
+                                style={{
+                                    flex: 1, padding: '12px 16px', borderRadius: '10px', fontSize: '15px',
+                                    background: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
+                                    color: 'var(--text-primary)', outline: 'none',
+                                }}
+                            />
+                            <button
+                                onClick={() => connectManualAccount(platformId)}
+                                disabled={!manualInput.trim() || manualLoading === platformId}
+                                style={{
+                                    padding: '12px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600,
+                                    background: manualInput.trim() ? 'var(--accent-primary)' : 'rgba(255,255,255,0.06)',
+                                    color: 'white', border: 'none', cursor: manualInput.trim() ? 'pointer' : 'not-allowed',
+                                    opacity: manualInput.trim() ? (manualLoading === platformId ? 0.7 : 1) : 0.5,
+                                }}
+                            >
+                                {manualLoading === platformId ? 'Loading...' : 'Connect'}
+                            </button>
+                        </div>
+                        <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                            We'll save this and auto-fetch it for you next time.
+                        </p>
+                    </div>
+                )}
+            </div>
+        );
+    };
 
     const renderAPIError = (name: string, errorMsg: string) => (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '40vh', textAlign: 'center' }}>
@@ -880,14 +954,62 @@ export default function InsightsPage() {
                         flexShrink: 0,
                     }}>
                         <div style={{ padding: '0 16px 16px', borderBottom: '1px solid var(--border-default)' }}>
-                            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>
-                                {provider ? `Connected: ${provider === 'google' ? '🔵 Google' : '🔵 Meta'}` : '⚪ Not connected'}
+                            {/* Google Connection */}
+                            <div style={{ marginBottom: '12px' }}>
+                                <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '6px' }}>
+                                    Google Account
+                                </div>
+                                {provider === 'google' ? (
+                                    <div>
+                                        <div style={{ fontSize: '12px', color: '#00E676', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#00E676' }}></span>
+                                            Connected: {liveData?.google?.userInfo?.email || 'Google Account'}
+                                        </div>
+                                        <button
+                                            onClick={() => signIn('google', { callbackUrl: '/insights' })}
+                                            style={{ fontSize: '10px', color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 0', textDecoration: 'underline' }}
+                                        >
+                                            Switch Google Account
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <button
+                                        className="btn btn-primary"
+                                        style={{ width: '100%', fontSize: '11px', padding: '8px 12px' }}
+                                        onClick={() => signIn('google', { callbackUrl: '/insights' })}
+                                    >
+                                        🔗 Connect Google
+                                    </button>
+                                )}
                             </div>
-                            {!session && (
-                                <button className="btn btn-primary" style={{ width: '100%', fontSize: '12px' }} onClick={() => signIn('google', { callbackUrl: '/insights' })}>
-                                    🔗 Connect Account
-                                </button>
-                            )}
+                            {/* Meta Connection */}
+                            <div>
+                                <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '6px' }}>
+                                    Meta Account
+                                </div>
+                                {provider === 'facebook' ? (
+                                    <div>
+                                        <div style={{ fontSize: '12px', color: '#00E676', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#00E676' }}></span>
+                                            Connected: {liveData?.meta?.userProfile?.name || 'Meta Account'}
+                                        </div>
+                                        <button
+                                            onClick={() => signIn('facebook', { callbackUrl: '/insights' })}
+                                            style={{ fontSize: '10px', color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 0', textDecoration: 'underline' }}
+                                        >
+                                            Switch Meta Account
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <button
+                                        className="btn btn-secondary"
+                                        style={{ width: '100%', fontSize: '11px', padding: '8px 12px' }}
+                                        onClick={() => signIn('facebook', { callbackUrl: '/insights' })}
+                                    >
+                                        🔗 Connect Meta
+                                    </button>
+                                )}
+                            </div>
                         </div>
 
                         {/* Google Sources */}

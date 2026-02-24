@@ -40,10 +40,10 @@ export const authOptions = {
                     // Meta scopes — basic ones work immediately
                     // Advanced ones (pages, instagram, ads) need Meta App Review
                     scope: [
+                        "email",
                         "public_profile",
-                        // Uncomment these after Meta App Review approval:
                         // "pages_show_list",
-                        // "pages_read_engagement", 
+                        // "pages_read_engagement",
                         // "read_insights",
                         // "instagram_basic",
                         // "instagram_manage_insights",
@@ -115,13 +115,21 @@ export const authOptions = {
             return true; // Allow the sign-in to complete
         },
         async jwt({ token, account, profile }: any) {
-            // On first sign-in, persist the OAuth tokens
-            // This happens automatically for EVERY user who connects
+            // DUAL-PROVIDER SUPPORT: Store tokens PER provider
+            // so Google + Meta can coexist without disconnecting each other
             if (account) {
+                if (account.provider === 'google') {
+                    token.googleAccessToken = account.access_token;
+                    token.googleRefreshToken = account.refresh_token;
+                    token.googleExpiresAt = account.expires_at;
+                } else if (account.provider === 'facebook') {
+                    token.metaAccessToken = account.access_token;
+                }
+                // Track last-used provider for backwards compat
+                token.provider = account.provider;
+                // Keep single accessToken pointing to latest for legacy code
                 token.accessToken = account.access_token;
                 token.refreshToken = account.refresh_token;
-                token.provider = account.provider;
-                token.expiresAt = account.expires_at;
             }
             if (profile) {
                 token.profileData = {
@@ -133,14 +141,22 @@ export const authOptions = {
             return token;
         },
         async session({ session, token }: any) {
-            // Expose everything needed to the frontend/API routes
-            // No double auth needed — user's OAuth token is all we need
             return {
                 ...session,
+                // Per-provider tokens (for dual connections)
+                googleAccessToken: token.googleAccessToken,
+                googleRefreshToken: token.googleRefreshToken,
+                metaAccessToken: token.metaAccessToken,
+                // Legacy fields
                 accessToken: token.accessToken,
                 refreshToken: token.refreshToken,
                 provider: token.provider,
                 profileData: token.profileData,
+                // Quick check: which providers are connected
+                providers: {
+                    google: !!token.googleAccessToken,
+                    meta: !!token.metaAccessToken,
+                },
             };
         },
     },
