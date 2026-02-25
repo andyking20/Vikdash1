@@ -176,6 +176,13 @@ export default function PricingPage() {
                     ))}
                 </div>
 
+                {/* Payment Terms Disclaimer */}
+                <div style={{ textAlign: 'center', marginTop: '32px', marginBottom: '16px', fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.6' }}>
+                    By upgrading to a paid plan, you agree to our <Link href="/terms-of-service" style={{ color: 'var(--accent-primary)', textDecoration: 'none' }}>Terms of Service</Link>. <br />
+                    Secure payments are processed by Stripe and RevenueCat. We proudly follow and enforce the same terms and conditions as our payment processors. <br />
+                    Users on paid plans are also subject to the <a href="https://stripe.com/legal/end-users" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>Stripe Terms</a> and <a href="https://www.revenuecat.com/terms/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>RevenueCat Terms</a>.
+                </div>
+
                 {/* FAQ Section */}
                 <div className="pricing-faq">
                     <h2>Frequently Asked Questions</h2>
