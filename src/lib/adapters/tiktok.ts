@@ -90,7 +90,7 @@ export class TikTokAdapter implements PlatformAdapter {
             const ogImg = html.match(/property="og:image"\s+content="([^"]+)"/i)
                 || html.match(/content="([^"]+)"\s+property="og:image"/i);
             if (ogImg && !ogImg[1].includes('tiktok-logo') && !ogImg[1].includes('share-icon')) {
-                avatar_url = ogImg[1];
+                avatar_url = ogImg[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
             }
 
             // __UNIVERSAL_DATA JSON (most reliable for real follower data)

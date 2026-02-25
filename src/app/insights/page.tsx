@@ -59,6 +59,31 @@ export default function InsightsPage() {
 
     const userPlan = getUserPlan();
     const accountLimit = PLAN_LIMITS[userPlan] || 2;
+    const [autoRefreshTick, setAutoRefreshTick] = useState(0); // incremented every 5 min
+    const [liveRefreshing, setLiveRefreshing] = useState(false); // silent background refresh indicator
+
+    // ─── Helper: proxy external avatar URLs through our server ───
+    const proxyAvatar = (url: string | undefined): string => {
+        if (!url || !url.startsWith('http')) return '';
+        // Already proxied or local
+        if (url.startsWith('/')) return url;
+        return `/api/proxy-avatar?url=${encodeURIComponent(url)}`;
+    };
+
+    // ─── Build profile URL for clickable links ───
+    const getProfileUrl = (platformId: string, username: string, data: any): string => {
+        const handle = (data?.handle || username).replace(/^@/, '');
+        const rawUrl = data?.profileURL || data?.profile_url || '';
+        if (rawUrl && rawUrl.startsWith('http')) return rawUrl;
+        const map: Record<string, string> = {
+            instagram: `https://instagram.com/${handle}`,
+            facebook: `https://facebook.com/${handle}`,
+            twitter: `https://twitter.com/${handle}`,
+            tiktok: `https://tiktok.com/@${handle}`,
+            youtube: `https://youtube.com/@${handle}`,
+        };
+        return map[platformId] || `https://${platformId}.com/${handle}`;
+    };
 
     // ─── Fetch Google live data ───
     useEffect(() => {
@@ -98,16 +123,40 @@ export default function InsightsPage() {
 
         setPlatformAccounts(allAccounts);
 
-        // Auto-refresh each saved account's data (staggered to avoid hammering APIs)
-        // Using setTimeout so state is set before refresh runs
+        // Auto-refresh each saved account's data (staggered)
         Object.entries(allAccounts).forEach(([platform, accounts], pi) => {
             accounts.forEach((acc, idx) => {
                 setTimeout(() => {
                     refreshAccountData(platform, acc.username, idx);
-                }, (pi * accounts.length + idx) * 1500); // Stagger by 1.5s each
+                }, (pi * accounts.length + idx) * 1500);
             });
         });
     }, []);
+
+    // ─── Live Auto-Refresh: silently refresh active account every 5 minutes ───
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setAutoRefreshTick(t => t + 1);
+        }, 5 * 60 * 1000); // 5 minutes
+        return () => clearInterval(interval);
+    }, []);
+
+    useEffect(() => {
+        if (autoRefreshTick === 0) return; // skip on mount
+        // Refresh ALL accounts for ALL platforms silently
+        setLiveRefreshing(true);
+        const entries = Object.entries(platformAccounts);
+        let pending = entries.reduce((sum, [, accs]) => sum + accs.length, 0);
+        if (pending === 0) { setLiveRefreshing(false); return; }
+        entries.forEach(([platform, accounts]) => {
+            accounts.forEach((acc, idx) => {
+                refreshAccountData(platform, acc.username, idx).finally(() => {
+                    pending--;
+                    if (pending === 0) setLiveRefreshing(false);
+                });
+            });
+        });
+    }, [autoRefreshTick]);
 
     // ─── Refresh a single account's data via public analyzer ───
     const refreshAccountData = async (platform: string, username: string, idx: number, _unused?: any) => {
@@ -325,14 +374,14 @@ export default function InsightsPage() {
                         {/* Profile Card */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: '20px', padding: '20px', background: 'var(--bg-elevated)', borderRadius: '16px', border: '1px solid var(--border-default)', marginBottom: '24px' }}>
                             {(() => {
-                                const avatarSrc = activeAccount.data?.avatar;
-                                const isUrl = typeof avatarSrc === 'string' && avatarSrc.startsWith('http');
-                                if (isUrl) {
+                                const avatarSrc = proxyAvatar(activeAccount.data?.avatar);
+                                if (avatarSrc) {
                                     return (
                                         <img
                                             src={avatarSrc}
                                             alt={activeAccount.username}
                                             referrerPolicy="no-referrer"
+                                            onError={(e: any) => { e.target.style.display = 'none'; if (e.target.nextElementSibling) e.target.nextElementSibling.style.display = 'flex'; }}
                                             style={{ width: '72px', height: '72px', borderRadius: '50%', objectFit: 'cover', border: '3px solid rgba(255,255,255,0.15)', flexShrink: 0 }}
                                         />
                                     );
@@ -344,8 +393,28 @@ export default function InsightsPage() {
                                 );
                             })()}
                             <div style={{ flex: 1 }}>
-                                <div style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)' }}>{activeAccount.data?.displayName || activeAccount.data?.name || activeAccount.username}</div>
-                                <div style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{activeAccount.data?.handle || `@${activeAccount.username}`}</div>
+                                {/* Clickable name — opens profile in new tab */}
+                                <a
+                                    href={getProfileUrl(platformId, activeAccount.username, activeAccount.data)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', textDecoration: 'none', display: 'block' }}
+                                    onMouseEnter={(e: any) => e.currentTarget.style.textDecoration = 'underline'}
+                                    onMouseLeave={(e: any) => e.currentTarget.style.textDecoration = 'none'}
+                                >
+                                    {activeAccount.data?.displayName || activeAccount.data?.name || activeAccount.username}
+                                </a>
+                                {/* Clickable handle — opens profile in new tab */}
+                                <a
+                                    href={getProfileUrl(platformId, activeAccount.username, activeAccount.data)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{ color: 'var(--accent-primary)', fontSize: '13px', textDecoration: 'none', fontWeight: 500 }}
+                                    onMouseEnter={(e: any) => e.currentTarget.style.textDecoration = 'underline'}
+                                    onMouseLeave={(e: any) => e.currentTarget.style.textDecoration = 'none'}
+                                >
+                                    {activeAccount.data?.handle || `@${activeAccount.username}`} ↗
+                                </a>
                                 {activeAccount.data?.bio && <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '4px', maxWidth: '500px' }}>{activeAccount.data.bio}</div>}
                             </div>
                             {(() => {

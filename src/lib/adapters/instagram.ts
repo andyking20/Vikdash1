@@ -81,7 +81,9 @@ export class InstagramAdapter implements PlatformAdapter {
 
                 const imgMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i)
                     || html.match(/<meta\s+content="([^"]+)"\s+property="og:image"/i);
-                if (imgMatch && !imgMatch[1].includes('rsrc.php')) avatar_url = imgMatch[1];
+                if (imgMatch && !imgMatch[1].includes('rsrc.php')) {
+                    avatar_url = decodeHTMLEntities(imgMatch[1]);
+                }
 
             } catch { /* try next UA */ }
         }

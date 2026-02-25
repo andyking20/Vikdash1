@@ -53,6 +53,16 @@ export default function PublicAnalyzerPage() {
     const [showSuggestions, setShowSuggestions] = useState(false);
     const router = useRouter();
     const { data: session } = useSession();
+    const [liveRefreshTick, setLiveRefreshTick] = useState(0);
+    const [isAutoRefreshing, setIsAutoRefreshing] = useState(false);
+    const currentHandleRef = React.useRef<string>('');
+    const currentPlatformRef = React.useRef<string>('');
+
+    // Proxy external avatars through our server (bypasses CDN hotlink protection)
+    const proxyAvatar = (url: string | undefined): string => {
+        if (!url || !url.startsWith('http')) return '';
+        return `/api/proxy-avatar?url=${encodeURIComponent(url)}`;
+    };
 
     const platforms = [
         { value: 'youtube', label: 'YouTube', color: '#FF0000' },
@@ -83,21 +93,27 @@ export default function PublicAnalyzerPage() {
         return () => clearTimeout(timer);
     }, [handle, platform]);
 
-    const handleAnalyze = async (overrideHandle?: string) => {
+    const handleAnalyze = async (overrideHandle?: string, silent = false) => {
         const searchHandle = overrideHandle || handle.trim();
         if (!searchHandle) return;
-        setIsAnalyzing(true);
-        setResults(null);
-        setIsLive(false);
-        setErrorMsg('');
-        setShowSuggestions(false);
-        setHandle(searchHandle);
+        currentHandleRef.current = searchHandle;
+        currentPlatformRef.current = platform;
+        if (!silent) {
+            setIsAnalyzing(true);
+            setResults(null);
+            setIsLive(false);
+            setErrorMsg('');
+            setShowSuggestions(false);
+            setHandle(searchHandle);
+        } else {
+            setIsAutoRefreshing(true);
+        }
 
         try {
             const response = await fetch('/api/public/analyze', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ platform, handle: searchHandle }),
+                body: JSON.stringify({ platform: currentPlatformRef.current, handle: searchHandle }),
             });
 
             const data = await response.json();
@@ -105,17 +121,31 @@ export default function PublicAnalyzerPage() {
             if (data.success || data.data) {
                 setResults(data.data);
                 setIsLive(data.source === 'live');
-            } else {
+            } else if (!silent) {
                 setResults(null);
                 setErrorMsg(data.message || data.error || 'Failed to analyze profile. Please check the handle and platform format.');
             }
         } catch (error) {
             console.error("Analyzer error:", error);
-            setErrorMsg('Network error linking to aggregator.');
+            if (!silent) setErrorMsg('Network error linking to aggregator.');
         } finally {
             setIsAnalyzing(false);
+            setIsAutoRefreshing(false);
         }
     };
+
+    // ─── Live auto-refresh every 3 minutes when a result is showing ───
+    React.useEffect(() => {
+        const interval = setInterval(() => {
+            setLiveRefreshTick(t => t + 1);
+        }, 3 * 60 * 1000); // 3 minutes
+        return () => clearInterval(interval);
+    }, []);
+
+    React.useEffect(() => {
+        if (liveRefreshTick === 0 || !currentHandleRef.current) return;
+        handleAnalyze(currentHandleRef.current, true); // silent refresh
+    }, [liveRefreshTick]);
 
     const formatNumber = (num: number) => {
         if (!num) return '0';
@@ -389,10 +419,10 @@ export default function PublicAnalyzerPage() {
                                             <div className="profile-card-header">
                                                 <div className="profile-avatar-wrapper">
                                                     <div className="profile-avatar" style={{ borderColor: resultColor, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                                                        {results.avatar && results.avatar.startsWith('http') ? (
+                                                        {results.avatar ? (
                                                             <>
                                                                 <img
-                                                                    src={results.avatar}
+                                                                    src={proxyAvatar(results.avatar)}
                                                                     alt={results.name}
                                                                     style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
                                                                     onError={(e) => {
@@ -415,7 +445,18 @@ export default function PublicAnalyzerPage() {
                                                     </div>
                                                 </div>
                                                 <div className="profile-info">
-                                                    <h3 className="profile-name">{results.name}</h3>
+                                                    <a
+                                                        href={results.profileURL || '#'}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        style={{ textDecoration: 'none', color: 'inherit' }}
+                                                        onMouseEnter={(e) => (e.currentTarget.querySelector('h3') as any)?.style && ((e.currentTarget.querySelector('h3') as any).style.textDecoration = 'underline')}
+                                                        onMouseLeave={(e) => (e.currentTarget.querySelector('h3') as any)?.style && ((e.currentTarget.querySelector('h3') as any).style.textDecoration = 'none')}
+                                                    >
+                                                        <h3 className="profile-name" style={{ cursor: 'pointer' }}>
+                                                            {results.name} ↗
+                                                        </h3>
+                                                    </a>
                                                     <p className="profile-handle">
                                                         <a
                                                             href={results.profileURL || '#'}
@@ -425,10 +466,17 @@ export default function PublicAnalyzerPage() {
                                                             onMouseEnter={(e) => e.currentTarget.style.textDecoration = 'underline'}
                                                             onMouseLeave={(e) => e.currentTarget.style.textDecoration = 'none'}
                                                         >
-                                                            @{results.handle.replace('@', '')}
+                                                            @{results.handle?.replace('@', '')}
                                                         </a>
                                                     </p>
                                                     <p className="profile-bio">{results.bio}</p>
+                                                    {/* Live auto-refresh indicator */}
+                                                    {isAutoRefreshing && (
+                                                        <span style={{ fontSize: '10px', color: '#00E676', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
+                                                            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#00E676', display: 'inline-block', animation: 'pulse 1s infinite' }} />
+                                                            Live updating...
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </div>
 
