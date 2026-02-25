@@ -28,116 +28,68 @@ export class InstagramAdapter implements PlatformAdapter {
         let following = 0;
         let totalPosts = 0;
 
-        // ── Strategy 1: Direct OG fetch & Proxy Fallbacks ──
-        const fetchEndpoints = [
-            { type: 'direct', url: url },
-            { type: 'allorigins', url: `https://api.allorigins.win/get?url=${encodeURIComponent(url)}` },
-            { type: 'microlink_html', url: `https://api.microlink.io/?url=${encodeURIComponent(url)}&force=true&meta=false` } // sometimes returns HTML in description
-        ];
+        // ── Strategy 1: Concurrent Fast-Fetch ──
+        // We race multiple endpoints. First to return valid followers wins. Short timeouts to prevent Vercel 504.
+        const fetchInstagramInfo = async (strategy: string) => {
+            const timeout = 6000;
+            const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
+            let html = '';
 
-        const uaList = [
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-            'Googlebot/2.1 (+http://www.google.com/bot.html)'
-        ];
-
-        for (const ep of fetchEndpoints) {
-            if (followers > 0) break;
-            for (const ua of uaList) {
-                if (followers > 0) break;
-                try {
-                    const res = await axios.get(ep.url, {
-                        headers: {
-                            'User-Agent': ua,
-                            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                            'Cache-Control': 'no-cache',
-                        },
-                        timeout: 10000,
-                        maxRedirects: 3,
-                    });
-
-                    let html = '';
-                    if (ep.type === 'allorigins') {
-                        html = String(res.data?.contents || '');
-                    } else if (ep.type === 'microlink_html') {
-                        html = String(res.data?.data?.description || '');
-                        if (!html.includes('<meta')) {
-                            const nums = html.match(/([\d.,KMBkmb]+)\s+Followers?,\s+([\d.,KMBkmb]+)\s+Following,\s+([\d.,KMBkmb]+)\s+Posts?/i);
-                            if (nums) {
-                                followers = parseKMB(nums[1]);
-                                following = parseKMB(nums[2]);
-                                totalPosts = parseKMB(nums[3]);
-                                break;
-                            }
-                        }
-                    } else {
-                        html = String(res.data);
-                    }
-
-                    if (!html) continue;
-                    // Skip if login page
-                    if (html.includes('login') && html.includes('loginForm') && !html.includes('og:description')) continue;
-
-                    const titleMatch = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i)
-                        || html.match(/<meta\s+content="([^"]+)"\s+property="og:title"/i);
-                    if (titleMatch) {
-                        display_name = decodeHTMLEntities(titleMatch[1])
-                            .replace(/\s*\(@[^)]*\)\s*/g, '')
-                            .replace(/Instagram photos and videos/gi, '')
-                            .replace(/[•·|]/g, '').trim();
-                        if (!display_name) display_name = username;
-                    }
-
-                    const descMatch = html.match(/<meta\s+property="og:description"\s+content="([^"]+)"/i)
-                        || html.match(/<meta\s+content="([^"]+)"\s+property="og:description"/i);
-                    if (descMatch) {
-                        const desc = decodeHTMLEntities(descMatch[1]);
-                        const nums = desc.match(/([\d.,KMBkmb]+)\s+Followers?,\s+([\d.,KMBkmb]+)\s+Following,\s+([\d.,KMBkmb]+)\s+Posts?/i);
-                        if (nums) {
-                            followers = parseKMB(nums[1]);
-                            following = parseKMB(nums[2]);
-                            totalPosts = parseKMB(nums[3]);
-                        }
-                        const bioM = desc.match(/Posts?\s*[-–—:]\s*(.*)/i);
-                        if (bioM) bio = bioM[1].trim().substring(0, 300);
-                    }
-
-                    const imgMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i)
-                        || html.match(/<meta\s+content="([^"]+)"\s+property="og:image"/i);
-                    if (imgMatch && !imgMatch[1].includes('rsrc.php')) {
-                        avatar_url = decodeHTMLEntities(imgMatch[1]);
-                    }
-                } catch { /* Try next endpoint/UA */ }
-            }
-        }
-
-        // ── Strategy 2: Microlink ──
-        if (followers === 0) {
-            try {
-                const mRes = await axios.get(`https://api.microlink.io/?url=${encodeURIComponent(url)}&force=true`, {
-                    timeout: 12000,
-                    headers: { 'Accept': 'application/json' },
-                });
-                const d = mRes.data?.data;
-                if (d) {
-                    if (d.title && !d.title.toLowerCase().includes('instagram'))
-                        display_name = d.title.split('(@')[0].split('•')[0].split('|')[0].trim() || display_name;
+            if (strategy === 'microlink') {
+                const res = await axios.get(`https://api.microlink.io/?url=${encodeURIComponent(url)}&force=true`, { timeout });
+                const d = res.data?.data;
+                if (!d || !d.description) throw new Error('No microlink data');
+                const desc = decodeHTMLEntities(d.description);
+                const nums = desc.match(/([\d.,KMBkmb]+)\s+Followers?,\s+([\d.,KMBkmb]+)\s+Following,\s+([\d.,KMBkmb]+)\s+Posts?/i);
+                if (nums) {
+                    if (d.title && !d.title.toLowerCase().includes('instagram')) display_name = d.title.split('(@')[0].split('•')[0].split('|')[0].trim() || username;
                     if (d.image?.url && !d.image.url.includes('rsrc.php')) avatar_url = d.image.url;
-                    if (d.description) {
-                        const desc = decodeHTMLEntities(d.description);
-                        const nums = desc.match(/([\d.,KMBkmb]+)\s+Followers?,\s+([\d.,KMBkmb]+)\s+Following,\s+([\d.,KMBkmb]+)\s+Posts?/i);
-                        if (nums) {
-                            followers = parseKMB(nums[1]);
-                            following = parseKMB(nums[2]);
-                            totalPosts = parseKMB(nums[3]);
-                        }
-                        if (!bio) {
-                            const bioM = d.description.match(/Posts?\s*[-–—:]\s*(.*)/i);
-                            if (bioM) bio = bioM[1].trim().substring(0, 300);
-                        }
-                    }
+                    const bioM = desc.match(/Posts?\s*[-–—:]\s*(.*)/i);
+                    return { success: true, followers: parseKMB(nums[1]), following: parseKMB(nums[2]), totalPosts: parseKMB(nums[3]), display_name, avatar_url, bio: bioM ? bioM[1].trim().substring(0, 300) : '' };
                 }
-            } catch { }
+                html = desc;
+            } else if (strategy === 'direct') {
+                const res = await axios.get(url, { headers: { 'User-Agent': ua }, timeout, maxRedirects: 2 });
+                html = String(res.data);
+            }
+
+            if (!html || html.includes('loginForm')) throw new Error('Login wall or empty');
+
+            let f = 0, fl = 0, p = 0, dn = username, av = '', b = '';
+            const tMatch = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i) || html.match(/<meta\s+content="([^"]+)"\s+property="og:title"/i);
+            if (tMatch) dn = decodeHTMLEntities(tMatch[1]).replace(/\s*\(@[^)]*\)\s*/g, '').replace(/Instagram photos and videos/gi, '').replace(/[•·|]/g, '').trim();
+
+            const iMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i) || html.match(/<meta\s+content="([^"]+)"\s+property="og:image"/i);
+            if (iMatch && !iMatch[1].includes('rsrc.php')) av = decodeHTMLEntities(iMatch[1]);
+
+            const dMatch = html.match(/<meta\s+property="og:description"\s+content="([^"]+)"/i) || html.match(/<meta\s+content="([^"]+)"\s+property="og:description"/i);
+            if (dMatch) {
+                const desc = decodeHTMLEntities(dMatch[1]);
+                const nums = desc.match(/([\d.,KMBkmb]+)\s+Followers?,\s+([\d.,KMBkmb]+)\s+Following,\s+([\d.,KMBkmb]+)\s+Posts?/i);
+                if (nums) { f = parseKMB(nums[1]); fl = parseKMB(nums[2]); p = parseKMB(nums[3]); }
+                const bioM = desc.match(/Posts?\s*[-–—:]\s*(.*)/i);
+                if (bioM) b = bioM[1].trim().substring(0, 300);
+            }
+            if (f === 0) throw new Error('0 followers parsed');
+            return { success: true, followers: f, following: fl, totalPosts: p, display_name: dn, avatar_url: av, bio: b };
+        };
+
+        try {
+            const result = await Promise.any([fetchInstagramInfo('microlink'), fetchInstagramInfo('direct')]);
+            if (result.success) {
+                display_name = result.display_name || display_name;
+                avatar_url = result.avatar_url || avatar_url;
+                bio = result.bio || bio;
+                followers = result.followers;
+                following = result.following;
+                totalPosts = result.totalPosts;
+            }
+        } catch (e) {
+            console.error(`[Instagram] Fast fetches failed`);
         }
+
+        // ── Block End ──
+
 
         // ── Strategy 3: Instagram i.instagram.com UserInfo API ──
         if (followers === 0) {
