@@ -13,7 +13,9 @@ import path from 'path';
 export async function GET(req: NextRequest, { params }: { params: Promise<{ fileId: string }> }) {
     try {
         const { fileId } = await params;
-        const reportsDir = path.join(process.cwd(), 'data', 'generated-reports');
+        const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+        const baseDir = isProd ? require('os').tmpdir() : process.cwd();
+        const reportsDir = path.join(baseDir, isProd ? 'generated-reports' : 'data/generated-reports');
 
         // ── 1. Load metadata ──
         const metaPath = path.join(reportsDir, `${fileId}.meta.json`);

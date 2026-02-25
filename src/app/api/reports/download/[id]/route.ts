@@ -10,7 +10,9 @@ const gunzip = promisify(zlib.gunzip);
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
         const { id } = await params;
-        const reportsDir = path.join(process.cwd(), 'data', 'reports');
+        const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+        const baseDir = isProd ? require('os').tmpdir() : process.cwd();
+        const reportsDir = path.join(baseDir, isProd ? 'reports' : 'data/reports');
 
         // ── 1. Load metadata ──────────────────────────────────────────
         let metadata: {

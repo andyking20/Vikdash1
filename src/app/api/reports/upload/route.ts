@@ -49,7 +49,10 @@ export async function POST(req: NextRequest) {
             mimeType = MIME_MAP[ext] || 'application/octet-stream';
         }
 
-        const reportsDir = path.join(process.cwd(), 'data', 'reports');
+        const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+        const baseDir = isProd ? require('os').tmpdir() : process.cwd();
+        const reportsDir = path.join(baseDir, isProd ? 'reports' : 'data/reports');
+
         await fs.mkdir(reportsDir, { recursive: true });
 
         // Store compressed file as .gz

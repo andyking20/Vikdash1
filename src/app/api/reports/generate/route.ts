@@ -264,7 +264,9 @@ export async function POST(req: NextRequest) {
         // STEP 6: Build the file on server
         // ══════════════════════════════════════════════════════════
         const fileId = `rpt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-        const reportsDir = path.join(process.cwd(), 'data', 'generated-reports');
+        const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+        const baseDir = isProd ? require('os').tmpdir() : process.cwd();
+        const reportsDir = path.join(baseDir, isProd ? 'generated-reports' : 'data/generated-reports');
         await fs.mkdir(reportsDir, { recursive: true });
 
         const safeName = (reportTitle || `${platform}_${cleanHandle}_report`)
@@ -301,7 +303,7 @@ export async function POST(req: NextRequest) {
         }));
 
         // Save user activity log
-        const activityDir = path.join(process.cwd(), 'data', 'user-activity');
+        const activityDir = path.join(baseDir, isProd ? 'user-activity' : 'data/user-activity');
         await fs.mkdir(activityDir, { recursive: true });
         const userActivityFile = path.join(activityDir, `${(userId || 'guest').replace(/[^a-z0-9@._-]/gi, '_')}.json`);
 
