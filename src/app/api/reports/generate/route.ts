@@ -36,7 +36,7 @@ function buildCSV(report: any): string {
     const mt = report.metrics;
     const lines: string[] = [];
 
-    lines.push('WeDash Marketing - Analytics Report');
+    lines.push('VikDash Marketing - Analytics Report');
     lines.push('');
     lines.push('Report Information');
     lines.push(`Field,Value`);
@@ -118,7 +118,7 @@ th{background:#2d2d2d;color:white;font-weight:bold;text-align:left}
 </head>
 <body>
 <table>
-<tr><td class="header" colspan="2">WeDash Marketing — ${esc(m.title)}</td></tr>
+<tr><td class="header" colspan="2">VikDash Marketing — ${esc(m.title)}</td></tr>
 <tr><td colspan="2">&nbsp;</td></tr>
 
 <tr><td class="section" colspan="2">📋 Report Information</td></tr>
@@ -230,7 +230,7 @@ export async function POST(req: NextRequest) {
                 dateFrom: dateFrom || now.toISOString().split('T')[0],
                 dateTo: dateTo || now.toISOString().split('T')[0],
                 generatedAt: now.toISOString(),
-                source: 'WeDash Public Analyzer',
+                source: 'VikDash Public Analyzer',
             },
             profile: {
                 displayName: profileData.display_name || cleanHandle,

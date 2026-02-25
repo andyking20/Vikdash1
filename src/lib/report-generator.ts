@@ -49,7 +49,7 @@ export async function generateXLSXReport(
 
     const labels = PLATFORM_LABELS[profile.platform] || PLATFORM_LABELS.youtube;
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = 'WeDash Marketing';
+    workbook.creator = 'VikDash Marketing';
     workbook.created = new Date();
 
     // ═══════════════════════════════════════════════
@@ -62,7 +62,7 @@ export async function generateXLSXReport(
     // Title row
     overviewSheet.mergeCells('A1:B1');
     const titleCell = overviewSheet.getCell('A1');
-    titleCell.value = `WeDash Marketing — ${profile.platform} Report`;
+    titleCell.value = `VikDash Marketing — ${profile.platform} Report`;
     titleCell.font = { size: 16, bold: true, color: { argb: 'FF00E676' } };
     titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0A0A1A' } };
     titleCell.alignment = { horizontal: 'center' };
@@ -93,7 +93,7 @@ export async function generateXLSXReport(
         ['Total Snapshots', String(snapshots.length)],
         ['Date Range', `${from || 'All'} → ${to || 'Now'}`],
         ['Generated', new Date().toISOString()],
-        ['Source', 'WeDash Marketing Analytics'],
+        ['Source', 'VikDash Marketing Analytics'],
     ];
     profileRows.forEach(row => overviewSheet.addRow(row));
 
@@ -242,7 +242,7 @@ export async function generateCSVReport(
     const BOM = '\uFEFF';
 
     // ── Header ──
-    lines.push('WeDash Marketing - Analytics Report');
+    lines.push('VikDash Marketing - Analytics Report');
     lines.push('');
     lines.push('Report Information');
     lines.push('Field,Value');

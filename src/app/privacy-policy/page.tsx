@@ -41,7 +41,7 @@ export default function PrivacyPolicyPage() {
                     <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--chart-positive)' }}>3. Google API Services User Data Policy Compliance</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
                         VikDash strictly complies with the Google API Services User Data Policy, including the Limited Use requirements.
-                        <strong> WeDash's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer" style={{ color: 'var(--accent-primary)' }}>Google API Services User Data Policy</a>, including the Limited Use requirements.</strong>
+                        <strong> VikDash's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer" style={{ color: 'var(--accent-primary)' }}>Google API Services User Data Policy</a>, including the Limited Use requirements.</strong>
                         <br /><br />
                         We request read-only access to YouTube Analytics and Google Ads strictly to present visualizations and reports within your requested dashboard. We do not sell this data, nor do we transfer it to third parties out of scope of your direct usage of our application.
                     </p>

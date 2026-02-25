@@ -13,7 +13,7 @@ import { useSession, signIn } from 'next-auth/react';
 const PLAN_LIMITS: Record<string, number> = { free: 1, basic: 2, pro: 5, max: 999999 };
 const getUserPlan = (): string => {
     if (typeof window !== 'undefined') {
-        const hasMax = Object.keys(localStorage).some(k => k.startsWith('wedash_uid_') && localStorage.getItem(k) === 'WD-MM2I96XE-8GWX');
+        const hasMax = Object.keys(localStorage).some(k => k.startsWith('vikdash_uid_') && localStorage.getItem(k) === 'WD-MM2I96XE-8GWX');
         if (hasMax) return 'max';
         return localStorage.getItem('vikdash_plan') || 'basic';
     }

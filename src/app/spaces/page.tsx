@@ -6,7 +6,7 @@ import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
-import { getOrCreateWeDashId, lookupUserByWeDashId, sendNotification } from '@/lib/wedashId';
+import { getOrCreateVikDashId, lookupUserByVikDashId, sendNotification } from '@/lib/vikdashId';
 
 // ─── Types ───────────────────────────────────────────────────────
 interface SpaceMember {
@@ -183,9 +183,9 @@ function MarkoSpaceChat({ space }: { space: Space }) {
 }
 
 // ─── Space Detail View ────────────────────────────────────────────
-function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserWeDashId, currentUserName }: {
+function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, currentUserName }: {
     space: Space; onBack: () => void; onUpdate: (s: Space) => void;
-    userPlan: 'basic' | 'pro'; currentUserWeDashId: string; currentUserName: string;
+    userPlan: 'basic' | 'pro'; currentUserVikDashId: string; currentUserName: string;
 }) {
     const [tab, setTab] = useState<'overview' | 'members' | 'reports' | 'activity'>('overview');
     const [showSettings, setShowSettings] = useState(false);
@@ -223,9 +223,9 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserWeDashId, c
     ];
 
     const handleInvite = () => {
-        if (!inviteId.trim()) { setInviteMsg('Please enter a WeDash ID.'); return; }
+        if (!inviteId.trim()) { setInviteMsg('Please enter a VikDash ID.'); return; }
         if (!canInvite) { setInviteMsg(`Plan limit reached (${PLAN_LIMIT} members on ${userPlan} plan). Upgrade to Pro for more.`); return; }
-        const found = lookupUserByWeDashId(inviteId.trim());
+        const found = lookupUserByVikDashId(inviteId.trim());
         // Add member optimistically (in real app, wait for acceptance)
         const newMember: SpaceMember = {
             id: `m-${Date.now()}`, name: found?.name || inviteId.trim(), email: found?.email || '',
@@ -235,7 +235,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserWeDashId, c
         const updated = { ...space, members: [...space.members, newMember], activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'invited', target: newMember.name, time: 'Just now', icon: '✉️' }, ...space.activity] };
         onUpdate(updated);
         // Send notification to invitee
-        sendNotification({ type: 'space_invite', title: `You've been invited to "${space.name}"`, body: `${currentUserName} (${currentUserWeDashId}) invited you as ${inviteRole}`, spaceName: space.name, spaceId: space.id, fromName: currentUserName, fromWeDashId: currentUserWeDashId, toWeDashId: inviteId.trim().toUpperCase() });
+        sendNotification({ type: 'space_invite', title: `You've been invited to "${space.name}"`, body: `${currentUserName} (${currentUserVikDashId}) invited you as ${inviteRole}`, spaceName: space.name, spaceId: space.id, fromName: currentUserName, fromVikDashId: currentUserVikDashId, toVikDashId: inviteId.trim().toUpperCase() });
         setInviteMsg(`✅ Invitation sent to ${inviteId.trim()}! They will see it in their notification bell.`);
         setInviteId('');
         setTimeout(() => { setInviteMsg(''); setShowInvite(false); }, 2500);
@@ -560,10 +560,10 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserWeDashId, c
                         ) : (
                             <>
                                 <div style={{ marginBottom: '14px' }}>
-                                    <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>WeDash ID</label>
+                                    <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>VikDash ID</label>
                                     <input value={inviteId} onChange={e => setInviteId(e.target.value.toUpperCase())} placeholder="WD-XXXX" onKeyDown={e => e.key === 'Enter' && handleInvite()}
                                         style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1.5px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', fontSize: '16px', outline: 'none', boxSizing: 'border-box', fontFamily: 'monospace', letterSpacing: '2px' }} />
-                                    <p style={{ fontSize: '11px', color: 'var(--text-muted)', margin: '6px 0 0' }}>Find WeDash ID in top-right profile dropdown.</p>
+                                    <p style={{ fontSize: '11px', color: 'var(--text-muted)', margin: '6px 0 0' }}>Find VikDash ID in top-right profile dropdown.</p>
                                 </div>
                                 <div style={{ marginBottom: '18px' }}>
                                     <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '8px' }}>Role</label>
@@ -681,13 +681,13 @@ export default function SpacesPage() {
     const [newSpaceName, setNewSpaceName] = useState('');
     const [newSpaceDesc, setNewSpaceDesc] = useState('');
 
-    // WeDash ID for current user
-    const [myWeDashId, setMyWeDashId] = useState('');
+    // VikDash ID for current user
+    const [myVikDashId, setMyVikDashId] = useState('');
     useEffect(() => {
-        if (session?.user?.email) setMyWeDashId(getOrCreateWeDashId(session.user.email));
+        if (session?.user?.email) setMyVikDashId(getOrCreateVikDashId(session.user.email));
     }, [session?.user?.email]);
 
-    const userPlan: 'basic' | 'pro' = myWeDashId === 'WD-MM2I96XE-8GWX' ? 'pro' : 'basic'; // bypass for developer
+    const userPlan: 'basic' | 'pro' = myVikDashId === 'WD-MM2I96XE-8GWX' ? 'pro' : 'basic'; // bypass for developer
     const [newSpaceIcon, setNewSpaceIcon] = useState('🎯');
     const [newSpaceColor, setNewSpaceColor] = useState('#FF0000');
     const [activeSpaceId, setActiveSpaceId] = useState<string | null>(null);
@@ -745,7 +745,7 @@ export default function SpacesPage() {
                             onBack={() => setActiveSpaceId(null)}
                             onUpdate={updated => setSpaces(spaces.map(s => s.id === updated.id ? updated : s))}
                             userPlan={userPlan}
-                            currentUserWeDashId={myWeDashId}
+                            currentUserVikDashId={myVikDashId}
                             currentUserName={session?.user?.name || 'You'}
                         />
                     ) : (

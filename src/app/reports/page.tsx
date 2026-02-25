@@ -65,7 +65,7 @@ function fmtShort(n: number) {
 
 // Generate a persistent User ID per user
 function getUserId(email: string): string {
-    const key = `wedash_uid_${email}`;
+    const key = `vikdash_uid_${email}`;
     if (typeof window === 'undefined') return 'srv-' + email;
     let uid = localStorage.getItem(key);
     if (!uid) {
@@ -78,14 +78,14 @@ function getUserId(email: string): string {
 // Get download count for current month (keyed per user)
 function getMonthlyDownloads(email: string): number {
     const month = new Date().toISOString().slice(0, 7); // YYYY-MM
-    const key = `wedash_dl_${email}_${month}`;
+    const key = `vikdash_dl_${email}_${month}`;
     if (typeof window === 'undefined') return 0;
     return parseInt(localStorage.getItem(key) || '0');
 }
 
 function incrementMonthlyDownloads(email: string): number {
     const month = new Date().toISOString().slice(0, 7);
-    const key = `wedash_dl_${email}_${month}`;
+    const key = `vikdash_dl_${email}_${month}`;
     const current = parseInt(localStorage.getItem(key) || '0') + 1;
     localStorage.setItem(key, String(current));
     return current;
@@ -99,7 +99,7 @@ export default function ReportsPage() {
     const userId = getUserId(userKey);
     const userPlan: 'free' | 'basic' | 'pro' | 'max' = userId === 'WD-MM2I96XE-8GWX' ? 'max' : 'free';
     const limits = PLAN_LIMITS[userPlan];
-    const storageKey = `wedash_reports_v3_${userKey}`;
+    const storageKey = `vikdash_reports_v3_${userKey}`;
 
     const [reports, setReports] = useState<GeneratedReport[]>([]);
     const [automatedReports, setAutomatedReports] = useState<AutomatedReport[]>([]);

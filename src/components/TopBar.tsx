@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
-import { getOrCreateWeDashId, getNotifications, markNotificationsRead, type WeDashNotification } from '@/lib/wedashId';
+import { getOrCreateVikDashId, getNotifications, markNotificationsRead, type VikDashNotification } from '@/lib/vikdashId';
 
 interface TopBarProps {
     children?: React.ReactNode;
@@ -14,22 +14,22 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isSupportOpen, setIsSupportOpen] = useState(false);
     const [isNotifOpen, setIsNotifOpen] = useState(false);
-    const [notifications, setNotifications] = useState<WeDashNotification[]>([]);
+    const [notifications, setNotifications] = useState<VikDashNotification[]>([]);
     const [supportMessage, setSupportMessage] = useState('');
     const [supportMessages, setSupportMessages] = useState<{ from: string; text: string }[]>([
         { from: 'marko', text: 'Hi there! 👋 I\'m Marko, your VikDash AI assistant. How can I help you today?' },
     ]);
-    const [wedashId, setWedashId] = useState('');
+    const [vikdashId, setWedashId] = useState('');
     const createRef = useRef<HTMLDivElement>(null);
     const profileRef = useRef<HTMLDivElement>(null);
     const notifRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
     const { user, isAuthenticated, logout } = useAuth();
 
-    // Generate/load WeDash ID on mount
+    // Generate/load VikDash ID on mount
     useEffect(() => {
         if (isAuthenticated && user?.email) {
-            const id = getOrCreateWeDashId(user.email);
+            const id = getOrCreateVikDashId(user.email);
             setWedashId(id);
             // Poll notifications every 5 seconds
             const load = () => setNotifications(getNotifications(id));
@@ -170,7 +170,7 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                             style={{ padding: '8px', position: 'relative' }}
                             onClick={() => {
                                 setIsNotifOpen(o => !o);
-                                if (!isNotifOpen && wedashId) markNotificationsRead(wedashId);
+                                if (!isNotifOpen && vikdashId) markNotificationsRead(vikdashId);
                             }}
                         >
                             <NotificationIcon />
@@ -182,7 +182,7 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                             <div style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, width: '340px', background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '14px', zIndex: 200, boxShadow: '0 16px 48px rgba(0,0,0,0.5)', overflow: 'hidden', animation: 'fadeIn 0.2s ease' }}>
                                 <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-default)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                     <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>🔔 Notifications</span>
-                                    {notifications.length > 0 && <button onClick={() => { if (wedashId) { markNotificationsRead(wedashId); setNotifications(getNotifications(wedashId)); } }} style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}>Mark all read</button>}
+                                    {notifications.length > 0 && <button onClick={() => { if (vikdashId) { markNotificationsRead(vikdashId); setNotifications(getNotifications(vikdashId)); } }} style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}>Mark all read</button>}
                                 </div>
                                 <div style={{ maxHeight: '320px', overflowY: 'auto' }}>
                                     {notifications.length === 0 ? (
@@ -258,10 +258,10 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                                         <div style={{ fontSize: '12px', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                             {isAuthenticated && user ? user.email : 'user@VikDash.io'}
                                         </div>
-                                        {wedashId && (
+                                        {vikdashId && (
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
-                                                <span style={{ fontSize: '11px', background: 'rgba(255,0,0,0.12)', color: '#FF0000', padding: '2px 8px', borderRadius: '99px', fontWeight: 700, letterSpacing: '0.5px' }}>{wedashId}</span>
-                                                <button onClick={() => navigator.clipboard.writeText(wedashId)} style={{ fontSize: '10px', color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>Copy</button>
+                                                <span style={{ fontSize: '11px', background: 'rgba(255,0,0,0.12)', color: '#FF0000', padding: '2px 8px', borderRadius: '99px', fontWeight: 700, letterSpacing: '0.5px' }}>{vikdashId}</span>
+                                                <button onClick={() => navigator.clipboard.writeText(vikdashId)} style={{ fontSize: '10px', color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>Copy</button>
                                             </div>
                                         )}
                                     </div>

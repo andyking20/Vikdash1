@@ -391,7 +391,7 @@ export default function PublicAnalyzerPage() {
                                         {results.grade || 'C'}
                                     </div>
                                     <div>
-                                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>WeDash Grade</div>
+                                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>VikDash Grade</div>
                                         <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>Estimated Rating</div>
                                     </div>
                                 </div>
@@ -638,7 +638,7 @@ export default function PublicAnalyzerPage() {
                                                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
                                                             <h3 style={{ fontSize: '20px', fontWeight: 700, margin: 0 }}>Advanced Profile Analytics</h3>
                                                             <div style={{ background: 'rgba(131, 58, 180, 0.15)', border: '1px solid rgba(131, 58, 180, 0.3)', color: '#FFF', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                                                WeDash Pro View Active
+                                                                VikDash Pro View Active
                                                             </div>
                                                         </div>
 

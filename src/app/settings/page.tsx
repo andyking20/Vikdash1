@@ -12,7 +12,7 @@ import { useSession, signIn } from 'next-auth/react';
 
 // Generate a persistent User ID per user (matches the logic in Reports)
 function getUserId(email: string): string {
-    const key = `wedash_uid_${email}`;
+    const key = `vikdash_uid_${email}`;
     if (typeof window === 'undefined') return 'srv-' + email;
     let uid = localStorage.getItem(key);
     if (!uid) {

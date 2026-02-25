@@ -124,7 +124,7 @@ export default function GrowthPlanPage() {
         setSelectedPlan(planId);
         // In production: redirect to Stripe checkout or internal payment flow
         if (planId === 'enterprise') {
-            alert('Our sales team will contact you within 24 hours. Email: sales@wedash.marketing');
+            alert('Our sales team will contact you within 24 hours. Email: sales@vikdash.marketing');
         } else if (planId !== 'free') {
             alert(`You selected the ${PLANS.find(p => p.id === planId)?.name} plan. Payment integration coming soon!`);
         }
