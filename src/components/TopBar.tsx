@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
+import { getOrCreateWeDashId, getNotifications, markNotificationsRead, type WeDashNotification } from '@/lib/wedashId';
 
 interface TopBarProps {
     children?: React.ReactNode;
@@ -12,23 +13,39 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isSupportOpen, setIsSupportOpen] = useState(false);
+    const [isNotifOpen, setIsNotifOpen] = useState(false);
+    const [notifications, setNotifications] = useState<WeDashNotification[]>([]);
     const [supportMessage, setSupportMessage] = useState('');
     const [supportMessages, setSupportMessages] = useState<{ from: string; text: string }[]>([
         { from: 'marko', text: 'Hi there! 👋 I\'m Marko, your VikDash AI assistant. How can I help you today?' },
     ]);
+    const [wedashId, setWedashId] = useState('');
     const createRef = useRef<HTMLDivElement>(null);
     const profileRef = useRef<HTMLDivElement>(null);
+    const notifRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
     const { user, isAuthenticated, logout } = useAuth();
 
+    // Generate/load WeDash ID on mount
+    useEffect(() => {
+        if (isAuthenticated && user?.email) {
+            const id = getOrCreateWeDashId(user.email);
+            setWedashId(id);
+            // Poll notifications every 5 seconds
+            const load = () => setNotifications(getNotifications(id));
+            load();
+            const t = setInterval(load, 5000);
+            return () => clearInterval(t);
+        }
+    }, [isAuthenticated, user?.email]);
+
+    const unreadCount = notifications.filter(n => !n.read).length;
+
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
-            if (createRef.current && !createRef.current.contains(e.target as Node)) {
-                setIsCreateOpen(false);
-            }
-            if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
-                setIsProfileOpen(false);
-            }
+            if (createRef.current && !createRef.current.contains(e.target as Node)) setIsCreateOpen(false);
+            if (profileRef.current && !profileRef.current.contains(e.target as Node)) setIsProfileOpen(false);
+            if (notifRef.current && !notifRef.current.contains(e.target as Node)) setIsNotifOpen(false);
         };
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -146,9 +163,45 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                         <HelpIcon />
                     </button>
 
-                    <button className="top-bar-btn" style={{ padding: '8px' }}>
-                        <NotificationIcon />
-                    </button>
+                    {/* Notification Bell */}
+                    <div ref={notifRef} style={{ position: 'relative' }}>
+                        <button
+                            className="top-bar-btn"
+                            style={{ padding: '8px', position: 'relative' }}
+                            onClick={() => {
+                                setIsNotifOpen(o => !o);
+                                if (!isNotifOpen && wedashId) markNotificationsRead(wedashId);
+                            }}
+                        >
+                            <NotificationIcon />
+                            {unreadCount > 0 && (
+                                <span style={{ position: 'absolute', top: '4px', right: '4px', width: '16px', height: '16px', borderRadius: '50%', background: '#FF0000', color: 'white', fontSize: '9px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px var(--bg-main)' }}>{unreadCount}</span>
+                            )}
+                        </button>
+                        {isNotifOpen && (
+                            <div style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, width: '340px', background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '14px', zIndex: 200, boxShadow: '0 16px 48px rgba(0,0,0,0.5)', overflow: 'hidden', animation: 'fadeIn 0.2s ease' }}>
+                                <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-default)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>🔔 Notifications</span>
+                                    {notifications.length > 0 && <button onClick={() => { if (wedashId) { markNotificationsRead(wedashId); setNotifications(getNotifications(wedashId)); } }} style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}>Mark all read</button>}
+                                </div>
+                                <div style={{ maxHeight: '320px', overflowY: 'auto' }}>
+                                    {notifications.length === 0 ? (
+                                        <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>No notifications yet.<br /><span style={{ fontSize: '11px' }}>Space invitations will appear here.</span></div>
+                                    ) : notifications.map(n => (
+                                        <div key={n.id} onClick={() => n.spaceId && router.push('/spaces')} style={{ padding: '12px 18px', borderBottom: '1px solid var(--border-default)', cursor: n.spaceId ? 'pointer' : 'default', background: n.read ? 'transparent' : 'rgba(255,0,0,0.04)', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                                            <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(255,0,0,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', flexShrink: 0 }}>{n.type === 'space_invite' ? '🏠' : '📊'}</div>
+                                            <div style={{ flex: 1 }}>
+                                                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{n.title}</div>
+                                                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{n.body}</div>
+                                                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>{new Date(n.createdAt).toLocaleString()}</div>
+                                            </div>
+                                            {!n.read && <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#FF0000', flexShrink: 0, marginTop: '4px' }} />}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
 
                     {/* Profile Avatar & Dropdown */}
                     <div ref={profileRef} style={{ position: 'relative' }}>
@@ -202,15 +255,15 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                                         <div style={{ fontWeight: 600, fontSize: '14px', color: 'var(--text-primary)' }}>
                                             {isAuthenticated && user ? user.name : 'VikDash User'}
                                         </div>
-                                        <div style={{
-                                            fontSize: '12px',
-                                            color: 'var(--text-muted)',
-                                            overflow: 'hidden',
-                                            textOverflow: 'ellipsis',
-                                            whiteSpace: 'nowrap',
-                                        }}>
+                                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                             {isAuthenticated && user ? user.email : 'user@VikDash.io'}
                                         </div>
+                                        {wedashId && (
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
+                                                <span style={{ fontSize: '11px', background: 'rgba(255,0,0,0.12)', color: '#FF0000', padding: '2px 8px', borderRadius: '99px', fontWeight: 700, letterSpacing: '0.5px' }}>{wedashId}</span>
+                                                <button onClick={() => navigator.clipboard.writeText(wedashId)} style={{ fontSize: '10px', color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>Copy</button>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
@@ -6,6 +6,7 @@ import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
+import { getOrCreateWeDashId, lookupUserByWeDashId, sendNotification } from '@/lib/wedashId';
 
 // ─── Types ───────────────────────────────────────────────────────
 interface SpaceMember {
@@ -257,20 +258,81 @@ function MarkoSpaceChat({ space }: { space: Space }) {
 }
 
 // ─── Space Detail View ────────────────────────────────────────────
-function SpaceDetail({ space, onBack, onUpdate }: { space: Space; onBack: () => void; onUpdate: (s: Space) => void }) {
+function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserWeDashId, currentUserName }: {
+    space: Space; onBack: () => void; onUpdate: (s: Space) => void;
+    userPlan: 'basic' | 'pro'; currentUserWeDashId: string; currentUserName: string;
+}) {
     const [tab, setTab] = useState<'overview' | 'members' | 'reports' | 'activity'>('overview');
+    const [showSettings, setShowSettings] = useState(false);
+    const [showInvite, setShowInvite] = useState(false);
+    const [showUpload, setShowUpload] = useState(false);
+
+    // Invite state
+    const [inviteId, setInviteId] = useState('');
+    const [inviteRole, setInviteRole] = useState<'Member' | 'Viewer'>('Member');
+    const [inviteMsg, setInviteMsg] = useState('');
+
+    // Upload state
+    const [uploadTitle, setUploadTitle] = useState('');
+    const [uploadPlatform, setUploadPlatform] = useState('Instagram');
+    const [uploadType, setUploadType] = useState<'PDF' | 'CSV' | 'Dashboard' | 'Chart'>('PDF');
+    const [uploadFile, setUploadFile] = useState<File | null>(null);
+    const fileRef = React.useRef<HTMLInputElement>(null);
+
+    const PLAN_LIMIT = userPlan === 'pro' ? 6 : 3;
+    const canInvite = space.members.length < PLAN_LIMIT;
+    const currentUserRole = space.members.find(m => m.name === currentUserName)?.role || 'Viewer';
+    const isAdmin = currentUserRole === 'Owner' || currentUserRole === 'Admin';
 
     const totalDownloads = space.reports.reduce((a, r) => a + r.downloads, 0);
-    const totalReports = space.reports.length;
     const platforms = [...new Set(space.members.flatMap(m => m.platforms))];
     const topMember = [...space.members].sort((a, b) => b.reportsAdded - a.reportsAdded)[0];
 
     const kpis = [
         { label: 'Members', value: space.members.length, icon: '👥', color: '#1E88E5' },
-        { label: 'Total Reports', value: totalReports, icon: '📊', color: '#FF6B35' },
+        { label: 'Total Reports', value: space.reports.length, icon: '📊', color: '#FF6B35' },
         { label: 'Total Downloads', value: totalDownloads, icon: '📥', color: '#00E676' },
         { label: 'Platforms', value: platforms.length, icon: '🌐', color: '#833AB4' },
     ];
+
+    const handleInvite = () => {
+        if (!inviteId.trim()) { setInviteMsg('Please enter a WeDash ID.'); return; }
+        if (!canInvite) { setInviteMsg(`Plan limit reached (${PLAN_LIMIT} members on ${userPlan} plan). Upgrade to Pro for more.`); return; }
+        const found = lookupUserByWeDashId(inviteId.trim());
+        // Add member optimistically (in real app, wait for acceptance)
+        const newMember: SpaceMember = {
+            id: `m-${Date.now()}`, name: found?.name || inviteId.trim(), email: found?.email || '',
+            avatar: (found?.name || inviteId.trim())[0]?.toUpperCase() || '?', role: inviteRole,
+            reportsAdded: 0, lastActive: 'Invited', platforms: [],
+        };
+        const updated = { ...space, members: [...space.members, newMember], activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'invited', target: newMember.name, time: 'Just now', icon: '✉️' }, ...space.activity] };
+        onUpdate(updated);
+        // Send notification to invitee
+        sendNotification({ type: 'space_invite', title: `You've been invited to "${space.name}"`, body: `${currentUserName} (${currentUserWeDashId}) invited you as ${inviteRole}`, spaceName: space.name, spaceId: space.id, fromName: currentUserName, fromWeDashId: currentUserWeDashId, toWeDashId: inviteId.trim().toUpperCase() });
+        setInviteMsg(`✅ Invitation sent to ${inviteId.trim()}! They will see it in their notification bell.`);
+        setInviteId('');
+        setTimeout(() => { setInviteMsg(''); setShowInvite(false); }, 2500);
+    };
+
+    const handleRemoveMember = (memberId: string) => {
+        const m = space.members.find(m => m.id === memberId);
+        if (!m || m.role === 'Owner') return;
+        onUpdate({ ...space, members: space.members.filter(m => m.id !== memberId), activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'removed', target: m.name, time: 'Just now', icon: '🚫' }, ...space.activity] });
+    };
+
+    const handleUpload = () => {
+        if (!uploadTitle.trim()) return;
+        const newReport: SpaceReport = {
+            id: `r-${Date.now()}`, title: uploadTitle, platform: uploadPlatform,
+            addedBy: currentUserName, addedAt: new Date().toISOString().split('T')[0],
+            type: uploadType, size: uploadFile ? `${(uploadFile.size / 1048576).toFixed(1)} MB` : '0.1 MB', downloads: 0,
+        };
+        onUpdate({ ...space, reports: [newReport, ...space.reports], activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'uploaded', target: uploadTitle, time: 'Just now', icon: '📤' }, ...space.activity] });
+        setUploadTitle(''); setUploadFile(null); setShowUpload(false);
+    };
+
+    const MODAL_STYLE: React.CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' };
+    const PANEL: React.CSSProperties = { background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '18px', padding: '28px', maxWidth: '480px', width: '92%', boxShadow: '0 24px 64px rgba(0,0,0,0.6)', animation: 'fadeIn 0.2s ease' };
 
     return (
         <div>
@@ -284,13 +346,18 @@ function SpaceDetail({ space, onBack, onUpdate }: { space: Space; onBack: () => 
                 </div>
                 <div style={{ flex: 1 }}>
                     <h1 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>{space.name}</h1>
-                    <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>{space.description} · Created {space.createdAt} by {space.createdBy}</p>
+                    <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>{space.description} · Created {space.createdAt} by {space.createdBy}
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '10px', padding: '1px 8px', borderRadius: '99px', background: userPlan === 'pro' ? 'rgba(255,214,0,0.12)' : 'rgba(255,0,0,0.08)', color: userPlan === 'pro' ? '#FFD600' : '#FF0000', fontSize: '10px', fontWeight: 700 }}>
+                            {userPlan.toUpperCase()} · {space.members.length}/{PLAN_LIMIT} members
+                        </span>
+                    </p>
                 </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                    <button style={{ padding: '8px 16px', borderRadius: '10px', background: space.color, color: 'white', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}>+ Invite</button>
-                    <button style={{ padding: '8px 16px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px' }}>⚙ Settings</button>
+                    {isAdmin && <button onClick={() => setShowInvite(true)} style={{ padding: '8px 16px', borderRadius: '10px', background: space.color, color: 'white', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}>+ Invite</button>}
+                    {isAdmin && <button onClick={() => setShowSettings(true)} style={{ padding: '8px 16px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px' }}>⚙ Settings</button>}
                 </div>
             </div>
+
 
             {/* Marko AI Chat */}
             <MarkoSpaceChat space={space} />
@@ -334,7 +401,7 @@ function SpaceDetail({ space, onBack, onUpdate }: { space: Space; onBack: () => 
                     <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', overflow: 'hidden' }}>
                         <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>📊 Recent Reports</span>
-                            <button style={{ padding: '5px 12px', borderRadius: '8px', background: `${space.color}18`, color: space.color, border: `1px solid ${space.color}30`, fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}>+ Upload Report</button>
+                            <button onClick={() => setShowUpload(true)} style={{ padding: '5px 12px', borderRadius: '8px', background: `${space.color}18`, color: space.color, border: `1px solid ${space.color}30`, fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}>+ Upload Report</button>
                         </div>
                         {space.reports.slice(0, 4).map(r => (
                             <div key={r.id} style={{ padding: '14px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -416,7 +483,7 @@ function SpaceDetail({ space, onBack, onUpdate }: { space: Space; onBack: () => 
                 <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', overflow: 'hidden' }}>
                     <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-default)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>All Reports ({space.reports.length})</span>
-                        <button style={{ padding: '7px 16px', borderRadius: '9px', background: space.color, color: 'white', border: 'none', fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}>+ Upload Report</button>
+                        <button onClick={() => setShowUpload(true)} style={{ padding: '7px 16px', borderRadius: '9px', background: space.color, color: 'white', border: 'none', fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}>+ Upload Report</button>
                     </div>
                     {/* Header row */}
                     <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 80px', gap: '12px', padding: '10px 24px', background: 'var(--bg-main)' }}>
@@ -464,9 +531,136 @@ function SpaceDetail({ space, onBack, onUpdate }: { space: Space; onBack: () => 
                     ))}
                 </div>
             )}
+
+            {/* == INVITE MODAL == */}
+            {showInvite && (
+                <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' }} onClick={() => setShowInvite(false)}>
+                    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '18px', padding: '28px', maxWidth: '460px', width: '92%', boxShadow: '0 24px 64px rgba(0,0,0,0.6)' }} onClick={e => e.stopPropagation()}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                            <div>
+                                <h3 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>Invite to {space.name}</h3>
+                                <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '4px 0 0' }}>{space.members.length}/{PLAN_LIMIT} members used</p>
+                            </div>
+                            <button onClick={() => setShowInvite(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '20px' }}>x</button>
+                        </div>
+                        {!canInvite ? (
+                            <div style={{ padding: '20px', background: 'rgba(255,0,0,0.06)', borderRadius: '12px', textAlign: 'center' }}>
+                                <div style={{ fontSize: '14px', fontWeight: 700, color: '#FF0000', marginBottom: '6px' }}>Member Limit Reached ({PLAN_LIMIT} max on {userPlan} plan)</div>
+                                <button style={{ marginTop: '10px', padding: '8px 20px', borderRadius: '9px', background: '#FFD600', color: '#000', border: 'none', fontWeight: 700, cursor: 'pointer' }}>Upgrade to Pro</button>
+                            </div>
+                        ) : (
+                            <>
+                                <div style={{ marginBottom: '14px' }}>
+                                    <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>WeDash ID</label>
+                                    <input value={inviteId} onChange={e => setInviteId(e.target.value.toUpperCase())} placeholder="WD-XXXX" onKeyDown={e => e.key === 'Enter' && handleInvite()}
+                                        style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1.5px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', fontSize: '16px', outline: 'none', boxSizing: 'border-box', fontFamily: 'monospace', letterSpacing: '2px' }} />
+                                    <p style={{ fontSize: '11px', color: 'var(--text-muted)', margin: '6px 0 0' }}>Find WeDash ID in top-right profile dropdown.</p>
+                                </div>
+                                <div style={{ marginBottom: '18px' }}>
+                                    <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '8px' }}>Role</label>
+                                    <div style={{ display: 'flex', gap: '8px' }}>
+                                        {(['Member', 'Viewer'] as const).map(r => (
+                                            <button key={r} onClick={() => setInviteRole(r)}
+                                                style={{ flex: 1, padding: '9px', borderRadius: '9px', border: `1.5px solid ${inviteRole === r ? space.color : 'var(--border-default)'}`, background: inviteRole === r ? `${space.color}15` : 'var(--bg-elevated)', color: inviteRole === r ? space.color : 'var(--text-muted)', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}>{r}</button>
+                                        ))}
+                                    </div>
+                                </div>
+                                {inviteMsg && <div style={{ padding: '10px 14px', borderRadius: '9px', background: inviteMsg.startsWith('OK') ? 'rgba(0,230,118,0.1)' : 'rgba(255,0,0,0.08)', color: inviteMsg.startsWith('OK') ? '#00E676' : '#FF5252', fontSize: '13px', marginBottom: '14px' }}>{inviteMsg}</div>}
+                                <div style={{ display: 'flex', gap: '10px' }}>
+                                    <button onClick={() => setShowInvite(false)} style={{ flex: 1, padding: '11px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600 }}>Cancel</button>
+                                    <button onClick={handleInvite} disabled={!inviteId.trim()} style={{ flex: 2, padding: '11px', borderRadius: '10px', background: inviteId.trim() ? space.color : 'var(--bg-elevated)', color: inviteId.trim() ? 'white' : 'var(--text-muted)', border: 'none', cursor: inviteId.trim() ? 'pointer' : 'not-allowed', fontWeight: 700, fontSize: '14px' }}>Send Invitation</button>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* == SETTINGS MODAL == */}
+            {showSettings && (
+                <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' }} onClick={() => setShowSettings(false)}>
+                    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '18px', padding: '28px', maxWidth: '520px', width: '92%', boxShadow: '0 24px 64px rgba(0,0,0,0.6)', maxHeight: '80vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+                            <h3 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>Space Settings</h3>
+                            <button onClick={() => setShowSettings(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '20px' }}>x</button>
+                        </div>
+                        <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '12px' }}>Manage Members</div>
+                        {space.members.map(m => (
+                            <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', borderRadius: '12px', background: 'var(--bg-elevated)', marginBottom: '8px', border: '1px solid var(--border-default)' }}>
+                                <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: `${space.color}20`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, color: space.color, fontSize: '17px', flexShrink: 0 }}>{m.avatar}</div>
+                                <div style={{ flex: 1 }}>
+                                    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{m.name}</div>
+                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{m.role} - {m.reportsAdded} reports</div>
+                                </div>
+                                <span style={{ padding: '2px 9px', borderRadius: '99px', background: `${ROLE_COLORS[m.role]}18`, color: ROLE_COLORS[m.role], fontSize: '11px', fontWeight: 700 }}>{m.role}</span>
+                                {m.role !== 'Owner' && (
+                                    <button onClick={() => handleRemoveMember(m.id)} style={{ padding: '5px 11px', borderRadius: '7px', background: 'rgba(255,0,0,0.08)', color: '#FF5252', border: '1px solid rgba(255,0,0,0.15)', fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}>Remove</button>
+                                )}
+                            </div>
+                        ))}
+                        <div style={{ marginTop: '20px', padding: '14px', background: 'rgba(255,0,0,0.04)', borderRadius: '12px', border: '1px solid rgba(255,0,0,0.1)' }}>
+                            <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                                <b>{userPlan === 'pro' ? 'Pro Plan' : 'Basic Plan'}</b> - {space.members.length}/{PLAN_LIMIT} member slots used
+                                {userPlan === 'basic' && <span style={{ display: 'block', color: '#FFD600', marginTop: '4px', fontSize: '12px' }}>Upgrade to Pro for 6 members per space</span>}
+                            </div>
+                        </div>
+                        <button onClick={() => setShowSettings(false)} style={{ marginTop: '16px', width: '100%', padding: '11px', borderRadius: '11px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600 }}>Close</button>
+                    </div>
+                </div>
+            )}
+
+            {/* == UPLOAD MODAL == */}
+            {showUpload && (
+                <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' }} onClick={() => setShowUpload(false)}>
+                    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '18px', padding: '28px', maxWidth: '460px', width: '92%', boxShadow: '0 24px 64px rgba(0,0,0,0.6)' }} onClick={e => e.stopPropagation()}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                            <h3 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>Upload Report</h3>
+                            <button onClick={() => setShowUpload(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '20px' }}>x</button>
+                        </div>
+                        <div style={{ marginBottom: '14px' }}>
+                            <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>Report Title *</label>
+                            <input value={uploadTitle} onChange={e => setUploadTitle(e.target.value)} placeholder="e.g. Q2 Instagram Campaign"
+                                style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: `1.5px solid ${uploadTitle ? space.color : 'var(--border-default)'}`, background: 'var(--bg-elevated)', color: 'var(--text-primary)', fontSize: '13px', outline: 'none', boxSizing: 'border-box' }} />
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
+                            <div>
+                                <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>Platform</label>
+                                <select value={uploadPlatform} onChange={e => setUploadPlatform(e.target.value)}
+                                    style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', fontSize: '13px', outline: 'none' }}>
+                                    {['Instagram', 'YouTube', 'TikTok', 'Facebook', 'Twitter', 'Multi-Platform'].map(p => <option key={p}>{p}</option>)}
+                                </select>
+                            </div>
+                            <div>
+                                <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>File Type</label>
+                                <select value={uploadType} onChange={e => setUploadType(e.target.value as 'PDF' | 'CSV' | 'Dashboard' | 'Chart')}
+                                    style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', fontSize: '13px', outline: 'none' }}>
+                                    {['PDF', 'CSV', 'Dashboard', 'Chart'].map(t => <option key={t}>{t}</option>)}
+                                </select>
+                            </div>
+                        </div>
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>File (optional)</label>
+                            <input ref={fileRef} type="file" accept=".pdf,.csv,.xlsx,.png,.jpg,.pptx" onChange={e => setUploadFile(e.target.files?.[0] || null)} style={{ display: 'none' }} />
+                            <div onClick={() => fileRef.current?.click()}
+                                style={{ border: `2px dashed ${uploadFile ? '#00E676' : 'var(--border-default)'}`, borderRadius: '12px', padding: '22px', textAlign: 'center', cursor: 'pointer', background: uploadFile ? 'rgba(0,230,118,0.04)' : 'transparent', transition: 'all 0.2s' }}>
+                                {uploadFile ? (
+                                    <><div style={{ fontSize: '13px', fontWeight: 600, color: '#00E676' }}>{uploadFile.name}</div><div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{(uploadFile.size / 1048576).toFixed(2)} MB</div></>
+                                ) : (
+                                    <><div style={{ fontSize: '26px', marginBottom: '8px' }}>📂</div><div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Click to browse · PDF CSV Excel PNG PPTX</div></>
+                                )}
+                            </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: '10px' }}>
+                            <button onClick={() => { setShowUpload(false); setUploadTitle(''); setUploadFile(null); }} style={{ flex: 1, padding: '11px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600 }}>Cancel</button>
+                            <button onClick={handleUpload} disabled={!uploadTitle.trim()} style={{ flex: 2, padding: '11px', borderRadius: '10px', background: uploadTitle.trim() ? space.color : 'var(--bg-elevated)', color: uploadTitle.trim() ? 'white' : 'var(--text-muted)', border: 'none', cursor: uploadTitle.trim() ? 'pointer' : 'not-allowed', fontWeight: 700, fontSize: '14px' }}>Upload Report</button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
+
 
 // ─── Main Page ────────────────────────────────────────────────────
 export default function SpacesPage() {
@@ -475,6 +669,15 @@ export default function SpacesPage() {
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [newSpaceName, setNewSpaceName] = useState('');
     const [newSpaceDesc, setNewSpaceDesc] = useState('');
+
+    // WeDash ID for current user
+    const [myWeDashId, setMyWeDashId] = useState('');
+    useEffect(() => {
+        if (session?.user?.email) setMyWeDashId(getOrCreateWeDashId(session.user.email));
+    }, [session?.user?.email]);
+
+    // Plan detection (in production read from DB/subscription)
+    const userPlan: 'basic' | 'pro' = 'basic'; // change to 'pro' for pro users
     const [newSpaceIcon, setNewSpaceIcon] = useState('🎯');
     const [newSpaceColor, setNewSpaceColor] = useState('#FF0000');
     const [activeSpaceId, setActiveSpaceId] = useState<string | null>(null);
@@ -531,6 +734,9 @@ export default function SpacesPage() {
                             space={activeSpace}
                             onBack={() => setActiveSpaceId(null)}
                             onUpdate={updated => setSpaces(spaces.map(s => s.id === updated.id ? updated : s))}
+                            userPlan={userPlan}
+                            currentUserWeDashId={myWeDashId}
+                            currentUserName={session?.user?.name || 'You'}
                         />
                     ) : (
                         <>
