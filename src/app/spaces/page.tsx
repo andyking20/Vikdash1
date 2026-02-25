@@ -687,8 +687,7 @@ export default function SpacesPage() {
         if (session?.user?.email) setMyWeDashId(getOrCreateWeDashId(session.user.email));
     }, [session?.user?.email]);
 
-    // Plan detection (in production read from DB/subscription)
-    const userPlan: 'basic' | 'pro' = 'basic'; // change to 'pro' for pro users
+    const userPlan: 'basic' | 'pro' = myWeDashId === 'WD-MM2I96XE-8GWX' ? 'pro' : 'basic'; // bypass for developer
     const [newSpaceIcon, setNewSpaceIcon] = useState('🎯');
     const [newSpaceColor, setNewSpaceColor] = useState('#FF0000');
     const [activeSpaceId, setActiveSpaceId] = useState<string | null>(null);

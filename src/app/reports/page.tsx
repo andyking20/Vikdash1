@@ -95,11 +95,10 @@ export default function ReportsPage() {
     const { data: session } = useSession();
     const [isMarkoModalOpen, setisMarkoModalOpen] = useState(false);
     const [activeTab, setActiveTab] = useState('my-reports');
-
-    const userPlan: 'free' | 'basic' | 'pro' | 'max' = 'free';
-    const limits = PLAN_LIMITS[userPlan];
     const userKey = session?.user?.email || 'guest';
     const userId = getUserId(userKey);
+    const userPlan: 'free' | 'basic' | 'pro' | 'max' = userId === 'WD-MM2I96XE-8GWX' ? 'max' : 'free';
+    const limits = PLAN_LIMITS[userPlan];
     const storageKey = `wedash_reports_v3_${userKey}`;
 
     const [reports, setReports] = useState<GeneratedReport[]>([]);
