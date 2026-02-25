@@ -1,129 +1,568 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useSession } from 'next-auth/react';
 import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
 
+// ═══════════════════════════════════════════════════════════════
+// TYPES
+// ═══════════════════════════════════════════════════════════════
+interface GeneratedReport {
+    id: string;
+    title: string;
+    platform: string;
+    handle: string;
+    dateFrom: string;
+    dateTo: string;
+    generatedAt: string;
+    status: 'ready' | 'generating' | 'error';
+    fileId?: string;
+    downloadUrl?: string;
+    data: any;
+    errorMsg?: string;
+}
+
+interface AutomatedReport {
+    id: string;
+    title: string;
+    platform: string;
+    handle: string;
+    frequency: 'daily' | 'weekly' | 'monthly';
+    nextRun: string;
+    active: boolean;
+}
+
+// Plan limits
+const PLAN_LIMITS: Record<string, { maxReports: number; label: string }> = {
+    free: { maxReports: 3, label: 'Free' },
+    basic: { maxReports: 10, label: 'Basic' },
+    pro: { maxReports: 999999, label: 'Pro (Unlimited)' },
+    max: { maxReports: 999999, label: 'Max (3 Years)' },
+};
+
+const PLATFORMS = [
+    { id: 'youtube', label: 'YouTube', icon: '🔴', color: '#FF0000' },
+    { id: 'instagram', label: 'Instagram', icon: '📸', color: '#E1306C' },
+    { id: 'tiktok', label: 'TikTok', icon: '🎵', color: '#25F4EE' },
+    { id: 'twitter', label: 'Twitter / X', icon: '🐦', color: '#1DA1F2' },
+    { id: 'facebook', label: 'Facebook', icon: '📘', color: '#1877F2' },
+];
+
+function fmtShort(n: number) {
+    if (!n) return '0';
+    if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+    return n.toLocaleString();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MAIN PAGE
+// ═══════════════════════════════════════════════════════════════
 export default function ReportsPage() {
+    const { data: session } = useSession();
     const [isMarkoModalOpen, setisMarkoModalOpen] = useState(false);
-    const [activeTab, setActiveTab] = useState('regular');
+    const [activeTab, setActiveTab] = useState('my-reports');
+
+    const userPlan: 'free' | 'basic' | 'pro' | 'max' = 'free';
+    const limits = PLAN_LIMITS[userPlan];
+    const userKey = session?.user?.email || 'guest';
+    const storageKey = `wedash_reports_v3_${userKey}`;
+
+    const [reports, setReports] = useState<GeneratedReport[]>([]);
+    const [automatedReports, setAutomatedReports] = useState<AutomatedReport[]>([]);
+
+    // Persist report history
+    useEffect(() => {
+        try {
+            const saved = localStorage.getItem(storageKey);
+            if (saved) setReports(JSON.parse(saved).filter((r: GeneratedReport) => r.status !== 'generating'));
+        } catch { }
+    }, [storageKey]);
+
+    useEffect(() => {
+        try {
+            const toSave = reports.filter(r => r.status !== 'generating');
+            if (toSave.length > 0) localStorage.setItem(storageKey, JSON.stringify(toSave));
+            else localStorage.removeItem(storageKey);
+        } catch { }
+    }, [reports, storageKey]);
+
+    // Create modal state
+    const [showCreate, setShowCreate] = useState(false);
+    const [createPlatform, setCreatePlatform] = useState('youtube');
+    const [createHandle, setCreateHandle] = useState('');
+    const [createTitle, setCreateTitle] = useState('');
+    const [createDateFrom, setCreateDateFrom] = useState(() => {
+        const d = new Date(); d.setMonth(d.getMonth() - 2);
+        return d.toISOString().split('T')[0];
+    });
+    const [createDateTo, setCreateDateTo] = useState(() => new Date().toISOString().split('T')[0]);
+    const [createFormat, setCreateFormat] = useState<'csv' | 'xls'>('csv');
+    const [isGenerating, setIsGenerating] = useState(false);
+
+    // Download format modal
+    const [downloadReport, setDownloadReport] = useState<GeneratedReport | null>(null);
+    const [isDownloading, setIsDownloading] = useState(false);
+
+    // Upgrade modal
+    const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+
+    // Auto report modal
+    const [showAutoCreate, setShowAutoCreate] = useState(false);
+    const [autoPlatform, setAutoPlatform] = useState('youtube');
+    const [autoHandle, setAutoHandle] = useState('');
+    const [autoTitle, setAutoTitle] = useState('');
+    const [autoFreq, setAutoFreq] = useState<'daily' | 'weekly' | 'monthly'>('weekly');
+
+    const totalGenerated = reports.filter(r => r.status === 'ready').length;
+    const canGenerate = totalGenerated < limits.maxReports;
+
+    // ── Generate Report: fetch live → server builds file → returns download URL ──
+    const handleGenerate = async () => {
+        if (!createHandle.trim() || isGenerating) return;
+        if (!canGenerate) { setShowUpgradeModal(true); setShowCreate(false); return; }
+
+        setIsGenerating(true);
+        const reportId = `rpt_${Date.now()}`;
+        const platObj = PLATFORMS.find(p => p.id === createPlatform) || PLATFORMS[0];
+        const title = createTitle || `${platObj.label} Report — @${createHandle}`;
+
+        const placeholder: GeneratedReport = {
+            id: reportId, title, platform: createPlatform, handle: createHandle,
+            dateFrom: createDateFrom, dateTo: createDateTo,
+            generatedAt: new Date().toISOString(), status: 'generating', data: null,
+        };
+        setReports(prev => [placeholder, ...prev]);
+        setShowCreate(false);
+
+        try {
+            const res = await fetch('/api/reports/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    platform: createPlatform, handle: createHandle,
+                    dateFrom: createDateFrom, dateTo: createDateTo,
+                    reportTitle: title, format: createFormat,
+                    userId: userKey,
+                }),
+            });
+            const json = await res.json();
+
+            if (!res.ok || !json.success) {
+                setReports(prev => prev.map(r => r.id === reportId ? { ...r, status: 'error', errorMsg: json.error || 'Failed' } : r));
+            } else {
+                setReports(prev => prev.map(r => r.id === reportId ? {
+                    ...r, status: 'ready', data: json.report,
+                    fileId: json.fileId, downloadUrl: json.downloadUrl,
+                } : r));
+            }
+        } catch (err: any) {
+            setReports(prev => prev.map(r => r.id === reportId ? { ...r, status: 'error', errorMsg: err.message } : r));
+        }
+
+        setIsGenerating(false);
+        setCreateHandle('');
+        setCreateTitle('');
+    };
+
+    // ── Download: fetch live data → server builds file → reliable Blob download ──
+    const handleDownload = async (report: GeneratedReport, format: 'csv' | 'xls') => {
+        setIsDownloading(true);
+
+        try {
+            // Generate the file on server (live fetch + build CSV/XLS)
+            const genRes = await fetch('/api/reports/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    platform: report.platform, handle: report.handle,
+                    dateFrom: report.dateFrom, dateTo: report.dateTo,
+                    reportTitle: report.title, format,
+                    userId: userKey,
+                }),
+            });
+            const genJson = await genRes.json();
+
+            if (!genRes.ok || !genJson.success) {
+                alert(`Failed to generate report: ${genJson.error}`);
+                setIsDownloading(false);
+                return;
+            }
+
+            // Update report data with latest metrics
+            setReports(prev => prev.map(r => r.id === report.id ? { ...r, data: genJson.report } : r));
+
+            // Fetch the actual bytes of the generated file
+            const fileRes = await fetch(genJson.downloadUrl);
+            if (!fileRes.ok) {
+                alert('Failed to download file from server');
+                setIsDownloading(false);
+                return;
+            }
+
+            const rawBuffer = await fileRes.arrayBuffer();
+
+            // Validate that we didn't accidentally get an HTML error page or JSON encoded error
+            const contentType = fileRes.headers.get('content-type') || '';
+            if (contentType.includes('text/html') || contentType.includes('application/json')) {
+                const textStr = new TextDecoder().decode(rawBuffer);
+                if (textStr.includes('<html') || textStr.includes('{"error"')) {
+                    console.error("Server returned an error page instead of a file:", textStr);
+                    alert("Download failed: Server returned an invalid file format or error page.");
+                    setIsDownloading(false);
+                    return;
+                }
+            }
+
+            // Strictly enforce the correct MIME type on Blob construction
+            const mimeType = format === 'xls'
+                ? 'application/vnd.ms-excel'
+                : 'text/csv;charset=utf-8;';
+
+            const blob = new Blob([rawBuffer], { type: mimeType });
+
+            // Ensure filename is solid
+            const serverFilename = fileRes.headers.get('x-original-filename') || genJson.filename;
+            const filename = serverFilename || `${report.platform}_${report.handle}_report.${format}`;
+
+            // Create object URL and dynamically click
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', filename); // Permanent bulletproof solution for enforcing filename
+            document.body.appendChild(link);
+            link.click();
+
+            // Clean up reliably
+            setTimeout(() => {
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+            }, 5000);
+
+        } catch (err: any) {
+            alert(`Download error: ${err.message}`);
+        }
+
+        setIsDownloading(false);
+        setDownloadReport(null);
+    };
+
+    // ── Retry failed report ──
+    const handleRetry = async (report: GeneratedReport) => {
+        setReports(prev => prev.map(r => r.id === report.id ? { ...r, status: 'generating', errorMsg: undefined } : r));
+        try {
+            const res = await fetch('/api/reports/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    platform: report.platform, handle: report.handle,
+                    dateFrom: report.dateFrom, dateTo: report.dateTo,
+                    reportTitle: report.title, format: 'csv', userId: userKey,
+                }),
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+                setReports(prev => prev.map(r => r.id === report.id ? { ...r, status: 'error', errorMsg: json.error } : r));
+            } else {
+                setReports(prev => prev.map(r => r.id === report.id ? {
+                    ...r, status: 'ready', data: json.report,
+                    fileId: json.fileId, downloadUrl: json.downloadUrl,
+                    generatedAt: new Date().toISOString(),
+                } : r));
+            }
+        } catch (err: any) {
+            setReports(prev => prev.map(r => r.id === report.id ? { ...r, status: 'error', errorMsg: err.message } : r));
+        }
+    };
+
+    const handleDelete = (id: string) => setReports(prev => prev.filter(r => r.id !== id));
+
+    const handleCreateAuto = () => {
+        if (!autoHandle.trim()) return;
+        const next = new Date();
+        if (autoFreq === 'daily') next.setDate(next.getDate() + 1);
+        else if (autoFreq === 'weekly') next.setDate(next.getDate() + 7);
+        else next.setMonth(next.getMonth() + 1);
+        setAutomatedReports(prev => [{ id: `auto_${Date.now()}`, title: autoTitle || `${PLATFORMS.find(p => p.id === autoPlatform)?.label} — @${autoHandle}`, platform: autoPlatform, handle: autoHandle, frequency: autoFreq, nextRun: next.toISOString().split('T')[0], active: true }, ...prev]);
+        setShowAutoCreate(false); setAutoHandle(''); setAutoTitle('');
+    };
 
     const tabs = [
-        { id: 'regular', label: 'Regular reports', count: 0 },
-        { id: 'automated', label: 'Automated reports', count: 1 },
-        { id: 'templates', label: 'Team templates', count: 0 },
+        { id: 'my-reports', label: 'My Reports', count: reports.length },
+        { id: 'automated', label: 'Automated Reports', count: automatedReports.length },
+        { id: 'templates', label: 'Team Templates', count: 0 },
         { id: 'archived', label: 'Archived', count: 0 },
     ];
 
-    const filters = [
-        { id: 'space', label: 'Space' },
-        { id: 'channel', label: 'Channel' },
-        { id: 'source', label: 'Source' },
-        { id: 'edited', label: 'Edited by' },
-        { id: 'date', label: 'All data' },
-        { id: 'view', label: 'List view' },
-    ];
+    const pi = (id: string) => PLATFORMS.find(p => p.id === id) || PLATFORMS[0];
+
+    // Styles
+    const MODAL: React.CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(6px)' };
+    const PANEL: React.CSSProperties = { background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '20px', padding: '32px', maxWidth: '520px', width: '94%', boxShadow: '0 32px 80px rgba(0,0,0,0.7)', animation: 'fadeIn 0.2s ease' };
+    const INPUT: React.CSSProperties = { width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', fontSize: '13px', outline: 'none' };
+    const LABEL: React.CSSProperties = { fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' };
+    const BTN_P: React.CSSProperties = { padding: '12px 24px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #FF0000, #e00)', color: 'white', fontWeight: 700, fontSize: '14px', cursor: 'pointer' };
+    const BTN_S: React.CSSProperties = { padding: '10px 20px', borderRadius: '10px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600 };
 
     return (
         <div className="app-container">
             <Sidebar />
-
             <main className="main-content">
-                <TopBar>
-                    <MarkoSearch onOpenModal={() => setisMarkoModalOpen(true)} />
-                </TopBar>
+                <TopBar><MarkoSearch onOpenModal={() => setisMarkoModalOpen(true)} /></TopBar>
 
                 <div className="page-content">
-                    {/* Page Header */}
                     <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <div>
                             <h1 className="page-title">Reports</h1>
-                            <p className="page-subtitle">A centralized, filterable list of all team reports, including report automations and templates.</p>
+                            <p className="page-subtitle">Generate & download analytics reports for any platform. Data is fetched live each time.</p>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '6px', display: 'flex', gap: '16px' }}>
+                                <span>Plan: <b style={{ color: '#FFD600' }}>{limits.label}</b></span>
+                                <span>Reports: <b style={{ color: canGenerate ? '#00E676' : '#FF5252' }}>{totalGenerated}/{limits.maxReports === 999999 ? '∞' : limits.maxReports}</b></span>
+                            </div>
                         </div>
-                        <button className="btn btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{
-                                width: '20px',
-                                height: '20px',
-                                background: 'white',
-                                borderRadius: '50%',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                color: 'var(--accent-primary)',
-                                fontSize: '14px',
-                                fontWeight: 'bold',
-                            }}>
-                                ✨
-                            </span>
-                            Create Report with IQ
+                        <button onClick={() => canGenerate ? setShowCreate(true) : setShowUpgradeModal(true)} style={{ ...BTN_P, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '16px' }}>🤖</span>Create Report with Marko
                         </button>
                     </div>
 
-                    {/* Tabs */}
                     <div className="tabs">
-                        {tabs.map((tab) => (
-                            <button
-                                key={tab.id}
-                                className={`tab ${activeTab === tab.id ? 'active' : ''}`}
-                                onClick={() => setActiveTab(tab.id)}
-                            >
-                                {tab.label}
-                                <span className="tab-count">{tab.count}</span>
+                        {tabs.map(tab => (
+                            <button key={tab.id} className={`tab ${activeTab === tab.id ? 'active' : ''}`} onClick={() => setActiveTab(tab.id)}>
+                                {tab.label}<span className="tab-count">{tab.count}</span>
                             </button>
                         ))}
                     </div>
 
-                    {/* Filters */}
-                    <div className="filters-row">
-                        {filters.map((filter) => (
-                            <button key={filter.id} className="filter-btn">
-                                {filter.label}
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                                    <path d="M6 9L12 15L18 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                                </svg>
-                            </button>
-                        ))}
-                        <div style={{ marginLeft: 'auto' }}>
-                            <button className="filter-btn">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                                    <path d="M4 6H20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                                    <path d="M4 12H20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                                    <path d="M4 18H20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                                </svg>
-                            </button>
+                    {/* ═══ MY REPORTS ═══ */}
+                    {activeTab === 'my-reports' && (
+                        <div>
+                            {reports.length === 0 ? (
+                                <div className="card"><div className="empty-state">
+                                    <div className="empty-state-icon">📊</div>
+                                    <h3 className="empty-state-title">No reports yet</h3>
+                                    <p className="empty-state-text">Create a report to fetch live analytics. Files are downloaded directly to your computer.</p>
+                                    <button onClick={() => setShowCreate(true)} className="btn btn-secondary">+ Create Your First Report</button>
+                                </div></div>
+                            ) : (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                                    {reports.map(r => {
+                                        const p = pi(r.platform);
+                                        return (
+                                            <div key={r.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '14px', padding: '18px 22px', display: 'flex', alignItems: 'center', gap: '16px' }}>
+                                                <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: `${p.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '22px', flexShrink: 0 }}>{p.icon}</div>
+                                                <div style={{ flex: 1, minWidth: 0 }}>
+                                                    <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</div>
+                                                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px' }}>
+                                                        <span style={{ color: p.color, fontWeight: 600 }}>{p.label}</span> · @{r.handle} · {r.dateFrom} → {r.dateTo}
+                                                    </div>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                                                    {r.status === 'generating' && <span style={{ fontSize: '12px', color: '#FFD600', fontWeight: 600, padding: '4px 12px', borderRadius: '20px', background: 'rgba(255,214,0,0.1)', border: '1px solid rgba(255,214,0,0.2)' }}>⏳ Fetching...</span>}
+                                                    {r.status === 'error' && (
+                                                        <>
+                                                            <span style={{ fontSize: '12px', color: '#FF5252', fontWeight: 600, padding: '4px 12px', borderRadius: '20px', background: 'rgba(255,82,82,0.1)', border: '1px solid rgba(255,82,82,0.2)' }} title={r.errorMsg}>❌ Error</span>
+                                                            <button onClick={() => handleRetry(r)} style={{ padding: '5px 12px', borderRadius: '8px', background: 'rgba(255,214,0,0.1)', color: '#FFD600', border: '1px solid rgba(255,214,0,0.2)', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>🔄 Retry</button>
+                                                        </>
+                                                    )}
+                                                    {r.status === 'ready' && (
+                                                        <>
+                                                            <div style={{ display: 'flex', gap: '6px', marginRight: '8px' }}>
+                                                                <span style={{ fontSize: '11px', color: '#00E676', fontWeight: 600, padding: '3px 8px', borderRadius: '6px', background: 'rgba(0,230,118,0.08)', border: '1px solid rgba(0,230,118,0.15)' }}>{fmtShort(r.data?.metrics?.followers || 0)} {r.data?.metrics?.followersLabel || 'followers'}</span>
+                                                                {r.data?.metrics?.grade && <span style={{ fontSize: '11px', color: '#FFD600', fontWeight: 600, padding: '3px 8px', borderRadius: '6px', background: 'rgba(255,214,0,0.08)', border: '1px solid rgba(255,214,0,0.15)' }}>Grade {r.data.metrics.grade}</span>}
+                                                            </div>
+                                                            <button onClick={() => setDownloadReport(r)} style={{ padding: '6px 14px', borderRadius: '8px', background: `${p.color}18`, color: p.color, border: `1px solid ${p.color}30`, fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>↓ Download</button>
+                                                        </>
+                                                    )}
+                                                    <button onClick={() => handleDelete(r.id)} style={{ padding: '6px 10px', borderRadius: '8px', background: 'transparent', color: 'var(--text-muted)', border: '1px solid var(--border-default)', fontSize: '12px', cursor: 'pointer' }}>✕</button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                    <div style={{ textAlign: 'center', padding: '16px' }}>
+                                        <button onClick={() => canGenerate ? setShowCreate(true) : setShowUpgradeModal(true)} style={{ ...BTN_S, fontSize: '13px' }}>+ Create Another Report</button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
-                    </div>
+                    )}
 
-                    {/* Empty State */}
-                    <div className="card">
-                        <div className="empty-state">
-                            <div className="empty-state-icon">📊</div>
-                            <h3 className="empty-state-title">No reports created yet</h3>
-                            <p className="empty-state-text">All reports will appear here</p>
-                            <button className="btn btn-secondary">
-                                Start with Blank Report
-                            </button>
+                    {/* ═══ AUTOMATED ═══ */}
+                    {activeTab === 'automated' && (
+                        <div>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
+                                <button onClick={() => setShowAutoCreate(true)} style={{ ...BTN_S, fontSize: '13px' }}>+ New Automation</button>
+                            </div>
+                            {automatedReports.length === 0 ? (
+                                <div className="card"><div className="empty-state">
+                                    <div className="empty-state-icon">⏰</div>
+                                    <h3 className="empty-state-title">No automated reports</h3>
+                                    <p className="empty-state-text">Set up recurring reports for any platform.</p>
+                                    <button onClick={() => setShowAutoCreate(true)} className="btn btn-secondary">+ Create Automation</button>
+                                </div></div>
+                            ) : (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                    {automatedReports.map(ar => {
+                                        const p = pi(ar.platform);
+                                        return (
+                                            <div key={ar.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '14px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+                                                <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: `${p.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>{p.icon}</div>
+                                                <div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>{ar.title}</div><div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>@{ar.handle} · Every {ar.frequency} · Next: {ar.nextRun}</div></div>
+                                                <span style={{ fontSize: '11px', fontWeight: 700, padding: '4px 12px', borderRadius: '20px', background: ar.active ? 'rgba(0,230,118,0.1)' : 'rgba(255,82,82,0.1)', color: ar.active ? '#00E676' : '#FF5252', border: `1px solid ${ar.active ? 'rgba(0,230,118,0.2)' : 'rgba(255,82,82,0.2)'}` }}>{ar.active ? '● Active' : '○ Paused'}</span>
+                                                <button onClick={() => setAutomatedReports(prev => prev.map(a => a.id === ar.id ? { ...a, active: !a.active } : a))} style={{ ...BTN_S, padding: '6px 12px', fontSize: '11px' }}>{ar.active ? 'Pause' : 'Resume'}</button>
+                                                <button onClick={() => setAutomatedReports(prev => prev.filter(a => a.id !== ar.id))} style={{ padding: '6px 10px', borderRadius: '8px', background: 'transparent', color: 'var(--text-muted)', border: '1px solid var(--border-default)', fontSize: '12px', cursor: 'pointer' }}>✕</button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
                         </div>
-                        <div style={{
-                            display: 'flex',
-                            justifyContent: 'flex-end',
-                            padding: '16px 20px',
-                            borderTop: '1px solid var(--border-default)',
-                            color: 'var(--text-muted)',
-                            fontSize: '13px',
-                        }}>
-                            Showing 0 Regular reports
-                        </div>
-                    </div>
+                    )}
+
+                    {activeTab === 'templates' && <div className="card"><div className="empty-state"><div className="empty-state-icon">📋</div><h3 className="empty-state-title">Team Templates</h3><p className="empty-state-text">Save report configs as reusable templates.</p><button className="btn btn-secondary" disabled style={{ opacity: 0.5 }}>Coming Soon</button></div></div>}
+                    {activeTab === 'archived' && <div className="card"><div className="empty-state"><div className="empty-state-icon">🗄️</div><h3 className="empty-state-title">Archived Reports</h3><p className="empty-state-text">Archived reports appear here.</p></div></div>}
                 </div>
             </main>
 
-            <MarkoModal
-                isOpen={isMarkoModalOpen}
-                onClose={() => setisMarkoModalOpen(false)}
-            />
+            {/* ═══ CREATE REPORT MODAL ═══ */}
+            {showCreate && (
+                <div style={MODAL} onClick={() => !isGenerating && setShowCreate(false)}>
+                    <div style={PANEL} onClick={e => e.stopPropagation()}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+                            <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>🤖 Create Report with Marko</h2>
+                            <button onClick={() => setShowCreate(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '18px' }}>✕</button>
+                        </div>
+
+                        <div style={{ marginBottom: '18px' }}>
+                            <label style={LABEL}>Platform</label>
+                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                {PLATFORMS.map(p => (
+                                    <button key={p.id} onClick={() => setCreatePlatform(p.id)} style={{ padding: '8px 14px', borderRadius: '10px', border: `1px solid ${createPlatform === p.id ? p.color : 'var(--border-default)'}`, background: createPlatform === p.id ? `${p.color}18` : 'var(--bg-elevated)', color: createPlatform === p.id ? p.color : 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                        {p.icon} {p.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div style={{ marginBottom: '18px' }}>
+                            <label style={LABEL}>Username / Handle</label>
+                            <input value={createHandle} onChange={e => setCreateHandle(e.target.value)} placeholder="e.g. MrBeast or https://youtube.com/@MrBeast" style={INPUT} />
+                        </div>
+
+                        <div style={{ marginBottom: '18px' }}>
+                            <label style={LABEL}>Report Title (optional)</label>
+                            <input value={createTitle} onChange={e => setCreateTitle(e.target.value)} placeholder="Auto-generated if empty" style={INPUT} />
+                        </div>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '18px' }}>
+                            <div><label style={LABEL}>From</label><input type="date" value={createDateFrom} onChange={e => setCreateDateFrom(e.target.value)} style={INPUT} /></div>
+                            <div><label style={LABEL}>To</label><input type="date" value={createDateTo} onChange={e => setCreateDateTo(e.target.value)} style={INPUT} /></div>
+                        </div>
+
+                        <div style={{ marginBottom: '22px' }}>
+                            <label style={LABEL}>File Format</label>
+                            <div style={{ display: 'flex', gap: '10px' }}>
+                                <button onClick={() => setCreateFormat('csv')} style={{ flex: 1, padding: '10px 16px', borderRadius: '10px', border: `1px solid ${createFormat === 'csv' ? '#00E676' : 'var(--border-default)'}`, background: createFormat === 'csv' ? 'rgba(0,230,118,0.08)' : 'var(--bg-elevated)', color: createFormat === 'csv' ? '#00E676' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, fontSize: '13px' }}>
+                                    📊 CSV
+                                </button>
+                                <button onClick={() => setCreateFormat('xls')} style={{ flex: 1, padding: '10px 16px', borderRadius: '10px', border: `1px solid ${createFormat === 'xls' ? '#00E676' : 'var(--border-default)'}`, background: createFormat === 'xls' ? 'rgba(0,230,118,0.08)' : 'var(--bg-elevated)', color: createFormat === 'xls' ? '#00E676' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, fontSize: '13px' }}>
+                                    📗 Excel (XLS)
+                                </button>
+                            </div>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '10px' }}>
+                            <button onClick={() => setShowCreate(false)} disabled={isGenerating} style={{ ...BTN_S, flex: 1, opacity: isGenerating ? 0.5 : 1 }}>Cancel</button>
+                            <button onClick={handleGenerate} disabled={!createHandle.trim() || isGenerating} style={{ ...BTN_P, flex: 2, opacity: !createHandle.trim() || isGenerating ? 0.5 : 1, cursor: !createHandle.trim() || isGenerating ? 'not-allowed' : 'pointer' }}>
+                                {isGenerating ? '⏳ Fetching Live Data...' : '🚀 Generate Report'}
+                            </button>
+                        </div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '14px', textAlign: 'center' }}>
+                            <span style={{ color: '#FFD600' }}>Plan: {limits.label} · {totalGenerated}/{limits.maxReports === 999999 ? '∞' : limits.maxReports} reports used</span>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* ═══ DOWNLOAD FORMAT MODAL ═══ */}
+            {downloadReport && (
+                <div style={MODAL} onClick={() => !isDownloading && setDownloadReport(null)}>
+                    <div style={{ ...PANEL, maxWidth: '420px' }} onClick={e => e.stopPropagation()}>
+                        <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 8px 0' }}>↓ Download Report</h2>
+                        <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 16px 0' }}>{downloadReport.title}</p>
+
+                        {downloadReport.data && (
+                            <div style={{ background: 'var(--bg-elevated)', borderRadius: '12px', padding: '14px', marginBottom: '20px', border: '1px solid var(--border-default)' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px', fontSize: '12px' }}>
+                                    <div><span style={{ color: 'var(--text-muted)' }}>{downloadReport.data.metrics?.followersLabel || 'Followers'}</span><br /><span style={{ fontWeight: 700, color: '#00E676' }}>{fmtShort(downloadReport.data.metrics?.followers || 0)}</span></div>
+                                    <div><span style={{ color: 'var(--text-muted)' }}>Grade</span><br /><span style={{ fontWeight: 700, color: '#FFD600', fontSize: '16px' }}>{downloadReport.data.metrics?.grade || 'N/A'}</span></div>
+                                    <div><span style={{ color: 'var(--text-muted)' }}>Rank</span><br /><span style={{ fontWeight: 700, color: '#448AFF' }}>{downloadReport.data.metrics?.rank || 'N/A'}</span></div>
+                                </div>
+                            </div>
+                        )}
+
+                        <p style={{ fontSize: '11px', color: 'var(--text-muted)', margin: '0 0 12px 0' }}>
+                            {isDownloading ? '⏳ Fetching fresh data and building file...' : 'Choose format — data will be fetched live from the platform:'}
+                        </p>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                            <button onClick={() => handleDownload(downloadReport, 'csv')} disabled={isDownloading}
+                                style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 18px', borderRadius: '12px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', cursor: isDownloading ? 'not-allowed' : 'pointer', fontSize: '14px', fontWeight: 600, opacity: isDownloading ? 0.5 : 1, textAlign: 'left' as const }}>
+                                <span style={{ fontSize: '22px' }}>📊</span>
+                                <div><div>CSV File</div><div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 400 }}>Opens in Excel, Google Sheets, Numbers</div></div>
+                            </button>
+                            <button onClick={() => handleDownload(downloadReport, 'xls')} disabled={isDownloading}
+                                style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 18px', borderRadius: '12px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', cursor: isDownloading ? 'not-allowed' : 'pointer', fontSize: '14px', fontWeight: 600, opacity: isDownloading ? 0.5 : 1, textAlign: 'left' as const }}>
+                                <span style={{ fontSize: '22px' }}>📗</span>
+                                <div><div>Excel File (XLS)</div><div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 400 }}>Styled table for Microsoft Excel</div></div>
+                            </button>
+                        </div>
+                        <button onClick={() => setDownloadReport(null)} disabled={isDownloading} style={{ ...BTN_S, width: '100%', marginTop: '14px', opacity: isDownloading ? 0.5 : 1 }}>Cancel</button>
+                    </div>
+                </div>
+            )}
+
+            {/* ═══ UPGRADE MODAL ═══ */}
+            {showUpgradeModal && (
+                <div style={MODAL} onClick={() => setShowUpgradeModal(false)}>
+                    <div style={{ ...PANEL, maxWidth: '440px', textAlign: 'center' as const }} onClick={e => e.stopPropagation()}>
+                        <div style={{ fontSize: '48px', marginBottom: '12px' }}>🔒</div>
+                        <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 10px 0' }}>Report Limit Reached</h2>
+                        <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 24px 0' }}>
+                            You've used <b style={{ color: '#FF5252' }}>{totalGenerated}/{limits.maxReports}</b> reports on your <b style={{ color: '#FFD600' }}>{limits.label}</b> plan. Upgrade for more.
+                        </p>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', textAlign: 'left' as const, marginBottom: '24px' }}>
+                            <div style={{ padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(255,214,0,0.2)', background: 'rgba(255,214,0,0.04)' }}><div style={{ fontWeight: 700, color: '#FFD600' }}>Basic — $49/mo</div><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>10 reports · 1-year range · CSV/Excel</div></div>
+                            <div style={{ padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(255,0,0,0.3)', background: 'rgba(255,0,0,0.04)' }}><div style={{ fontWeight: 700, color: '#FF0000' }}>Pro — $200/mo ⭐</div><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Unlimited reports · 2-year range</div></div>
+                            <div style={{ padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(0,230,118,0.2)', background: 'rgba(0,230,118,0.04)' }}><div style={{ fontWeight: 700, color: '#00E676' }}>Max — Custom</div><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Unlimited · 3-year range · Enterprise SLA</div></div>
+                        </div>
+                        <a href="/pricing" style={{ ...BTN_P, display: 'block', textDecoration: 'none', textAlign: 'center' as const }}>View Plans & Upgrade</a>
+                        <button onClick={() => setShowUpgradeModal(false)} style={{ ...BTN_S, width: '100%', marginTop: '10px' }}>Maybe Later</button>
+                    </div>
+                </div>
+            )}
+
+            {/* ═══ AUTO REPORT MODAL ═══ */}
+            {showAutoCreate && (
+                <div style={MODAL} onClick={() => setShowAutoCreate(false)}>
+                    <div style={PANEL} onClick={e => e.stopPropagation()}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+                            <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>⏰ New Automation</h2>
+                            <button onClick={() => setShowAutoCreate(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '18px' }}>✕</button>
+                        </div>
+                        <div style={{ marginBottom: '16px' }}><label style={LABEL}>Platform</label><div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>{PLATFORMS.map(p => (<button key={p.id} onClick={() => setAutoPlatform(p.id)} style={{ padding: '7px 12px', borderRadius: '10px', border: `1px solid ${autoPlatform === p.id ? p.color : 'var(--border-default)'}`, background: autoPlatform === p.id ? `${p.color}18` : 'var(--bg-elevated)', color: autoPlatform === p.id ? p.color : 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, fontSize: '12px' }}>{p.icon} {p.label}</button>))}</div></div>
+                        <div style={{ marginBottom: '16px' }}><label style={LABEL}>Username</label><input value={autoHandle} onChange={e => setAutoHandle(e.target.value)} placeholder="e.g. MrBeast" style={INPUT} /></div>
+                        <div style={{ marginBottom: '16px' }}><label style={LABEL}>Title (optional)</label><input value={autoTitle} onChange={e => setAutoTitle(e.target.value)} placeholder="Auto-generated" style={INPUT} /></div>
+                        <div style={{ marginBottom: '22px' }}><label style={LABEL}>Frequency</label><div style={{ display: 'flex', gap: '8px' }}>{(['daily', 'weekly', 'monthly'] as const).map(f => (<button key={f} onClick={() => setAutoFreq(f)} style={{ flex: 1, padding: '10px', borderRadius: '10px', border: `1px solid ${autoFreq === f ? '#FF0000' : 'var(--border-default)'}`, background: autoFreq === f ? 'rgba(255,0,0,0.08)' : 'var(--bg-elevated)', color: autoFreq === f ? '#FF0000' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, fontSize: '13px', textTransform: 'capitalize' }}>{f}</button>))}</div></div>
+                        <div style={{ display: 'flex', gap: '10px' }}><button onClick={() => setShowAutoCreate(false)} style={{ ...BTN_S, flex: 1 }}>Cancel</button><button onClick={handleCreateAuto} disabled={!autoHandle.trim()} style={{ ...BTN_P, flex: 2, opacity: !autoHandle.trim() ? 0.5 : 1 }}>Create</button></div>
+                    </div>
+                </div>
+            )}
+
+            <MarkoModal isOpen={isMarkoModalOpen} onClose={() => setisMarkoModalOpen(false)} />
         </div>
     );
 }

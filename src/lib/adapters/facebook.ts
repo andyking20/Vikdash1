@@ -23,7 +23,7 @@ export class FacebookAdapter implements PlatformAdapter {
             const match = handle.match(regex);
             if (match) { handle = match[1]; break; }
         }
-        return handle.replace(/^@/, '').replace(/[?#].*/, '').trim();
+        return handle.replace(/^@/, '').replace(/\?.*/, '').replace(/\s+/g, '').trim();
     }
 
     async fetchProfile(username: string): Promise<ProfileData> {

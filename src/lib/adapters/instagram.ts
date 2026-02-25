@@ -16,7 +16,7 @@ export class InstagramAdapter implements PlatformAdapter {
         let handle = input.trim();
         const match = handle.match(/(?:https?:\/\/)?(?:www\.)?instagram\.com\/([^\/\?\s]+)/i);
         if (match) handle = match[1];
-        return handle.replace(/^@/, '').replace(/\?.*/, '').replace(/\/$/, '').trim();
+        return handle.replace(/^@/, '').replace(/\?.*/, '').replace(/\/$/, '').replace(/\s+/g, '').trim();
     }
 
     async fetchProfile(username: string): Promise<ProfileData> {

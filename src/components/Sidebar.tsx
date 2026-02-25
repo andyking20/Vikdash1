@@ -15,7 +15,7 @@ interface NavItem {
 const Sidebar: React.FC = () => {
     const pathname = usePathname();
     const [collapsed, setCollapsed] = useState(false);
-    const [expandedSections, setExpandedSections] = useState<string[]>(['organize', 'data']);
+    const [expandedSections, setExpandedSections] = useState<string[]>(['ads', 'data']);
 
     const toggleSection = (section: string) => {
         setExpandedSections(prev =>
@@ -49,11 +49,6 @@ const Sidebar: React.FC = () => {
             href: '/reports',
         },
         {
-            icon: <OverviewIcon />,
-            label: 'Overview',
-            href: '/overview',
-        },
-        {
             icon: <AnalyzerIcon />,
             label: 'Public Analyzer',
             href: '/public/analyzer',
@@ -61,7 +56,12 @@ const Sidebar: React.FC = () => {
         },
     ];
 
-    const organizeItems: NavItem[] = [
+    const adsItems: NavItem[] = [
+        {
+            icon: <OverviewIcon />,
+            label: 'Overview',
+            href: '/overview',
+        },
         {
             icon: <DimensionsIcon />,
             label: 'Dimensions',
@@ -71,11 +71,6 @@ const Sidebar: React.FC = () => {
             icon: <MetricsIcon />,
             label: 'Metrics',
             href: '/metrics',
-        },
-        {
-            icon: <AggregationsIcon />,
-            label: 'Rollups',
-            href: '/aggregations',
         },
     ];
 
@@ -131,17 +126,17 @@ const Sidebar: React.FC = () => {
                     ))}
                 </div>
 
-                {/* Organize Section */}
+                {/* Ads Section */}
                 <div className="nav-section">
                     <div
                         className="nav-section-title"
-                        onClick={() => toggleSection('organize')}
+                        onClick={() => toggleSection('ads')}
                         style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
                     >
-                        <span>Organize</span>
-                        <ChevronIcon expanded={expandedSections.includes('organize')} />
+                        <span>Ads</span>
+                        <ChevronIcon expanded={expandedSections.includes('ads')} />
                     </div>
-                    {expandedSections.includes('organize') && organizeItems.map((item) => (
+                    {expandedSections.includes('ads') && adsItems.map((item) => (
                         <Link
                             key={item.href}
                             href={item.href}

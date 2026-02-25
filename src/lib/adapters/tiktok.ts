@@ -35,7 +35,7 @@ export class TikTokAdapter implements PlatformAdapter {
         let handle = input.trim();
         const match = handle.match(/(?:https?:\/\/)?(?:www\.)?(?:vm\.)?tiktok\.com\/@?([^\/\?\s]+)/i);
         if (match) handle = match[1];
-        return handle.replace(/^@/, '').replace(/\?.*/, '').trim();
+        return handle.replace(/^@/, '').replace(/\?.*/, '').replace(/\s+/g, '').trim();
     }
 
     async fetchProfile(username: string): Promise<ProfileData> {

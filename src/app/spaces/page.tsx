@@ -25,7 +25,7 @@ interface SpaceReport {
     platform: string;
     addedBy: string;
     addedAt: string;
-    type: 'PDF' | 'CSV' | 'Dashboard' | 'Chart';
+    type: 'PDF' | 'CSV' | 'Dashboard' | 'Chart' | 'PPT' | 'Image';
     size: string;
     downloads: number;
 }
@@ -51,88 +51,13 @@ interface Space {
 }
 
 // ─── Default Demo Data ────────────────────────────────────────────
-const DEFAULT_SPACES: Space[] = [
-    {
-        id: 'marketing',
-        name: 'Marketing Team',
-        description: 'Central hub for all marketing campaigns, reports, and analytics',
-        icon: '🎯',
-        color: '#FF0000',
-        createdAt: '2026-01-15',
-        createdBy: 'You',
-        members: [
-            { id: 'm1', name: 'You', email: 'you@brand.com', avatar: 'Y', role: 'Owner', reportsAdded: 5, lastActive: '2 min ago', platforms: ['Instagram', 'YouTube', 'TikTok'] },
-            { id: 'm2', name: 'Priya Sharma', email: 'priya@brand.com', avatar: 'P', role: 'Admin', reportsAdded: 4, lastActive: '1 hr ago', platforms: ['Facebook', 'Instagram'] },
-            { id: 'm3', name: 'Alex Chen', email: 'alex@brand.com', avatar: 'A', role: 'Member', reportsAdded: 2, lastActive: '3 hr ago', platforms: ['YouTube', 'TikTok'] },
-            { id: 'm4', name: 'Sarah K.', email: 'sarah@brand.com', avatar: 'S', role: 'Viewer', reportsAdded: 1, lastActive: 'Yesterday', platforms: ['Instagram'] },
-        ],
-        reports: [
-            { id: 'r1', title: 'Q1 Instagram Campaign Report', platform: 'Instagram', addedBy: 'You', addedAt: '2026-02-20', type: 'PDF', size: '2.4 MB', downloads: 8 },
-            { id: 'r2', title: 'YouTube Channel Performance Feb', platform: 'YouTube', addedBy: 'Alex Chen', addedAt: '2026-02-18', type: 'Dashboard', size: '1.1 MB', downloads: 5 },
-            { id: 'r3', title: 'TikTok Engagement Analysis', platform: 'TikTok', addedBy: 'Alex Chen', addedAt: '2026-02-15', type: 'CSV', size: '0.8 MB', downloads: 3 },
-            { id: 'r4', title: 'Facebook Ad ROAS Breakdown', platform: 'Facebook', addedBy: 'Priya Sharma', addedAt: '2026-02-12', type: 'Chart', size: '1.6 MB', downloads: 11 },
-            { id: 'r5', title: 'Competitor Benchmarking Report', platform: 'Multi-Platform', addedBy: 'Priya Sharma', addedAt: '2026-02-10', type: 'PDF', size: '4.2 MB', downloads: 14 },
-        ],
-        activity: [
-            { id: 'a1', user: 'You', action: 'uploaded', target: 'Q1 Instagram Campaign Report', time: '2 min ago', icon: '📤' },
-            { id: 'a2', user: 'Priya Sharma', action: 'commented on', target: 'Facebook Ad ROAS Breakdown', time: '1 hr ago', icon: '💬' },
-            { id: 'a3', user: 'Alex Chen', action: 'downloaded', target: 'TikTok Engagement Analysis', time: '3 hr ago', icon: '📥' },
-            { id: 'a4', user: 'Sarah K.', action: 'viewed', target: 'Q1 Instagram Campaign Report', time: 'Yesterday', icon: '👁️' },
-            { id: 'a5', user: 'Priya Sharma', action: 'uploaded', target: 'Competitor Benchmarking Report', time: '3 days ago', icon: '📤' },
-        ],
-    },
-    {
-        id: 'sales',
-        name: 'Sales Dashboard',
-        description: 'Revenue tracking, conversion analytics, and pipeline reports',
-        icon: '💰',
-        color: '#00E676',
-        createdAt: '2026-01-20',
-        createdBy: 'You',
-        members: [
-            { id: 's1', name: 'You', email: 'you@brand.com', avatar: 'Y', role: 'Owner', reportsAdded: 3, lastActive: 'Just now', platforms: ['YouTube', 'Instagram'] },
-            { id: 's2', name: 'Raj Patel', email: 'raj@brand.com', avatar: 'R', role: 'Admin', reportsAdded: 3, lastActive: '30 min ago', platforms: ['Facebook'] },
-            { id: 's3', name: 'Emma Wilson', email: 'emma@brand.com', avatar: 'E', role: 'Member', reportsAdded: 2, lastActive: '2 hr ago', platforms: ['TikTok', 'YouTube'] },
-        ],
-        reports: [
-            { id: 'sr1', title: 'Monthly Revenue Report Feb 2026', platform: 'Multi-Platform', addedBy: 'Raj Patel', addedAt: '2026-02-22', type: 'PDF', size: '3.1 MB', downloads: 9 },
-            { id: 'sr2', title: 'Conversion Funnel Q1 Analysis', platform: 'Facebook', addedBy: 'Emma Wilson', addedAt: '2026-02-19', type: 'Chart', size: '1.8 MB', downloads: 6 },
-            { id: 'sr3', title: 'YouTube Ad Conversion Tracking', platform: 'YouTube', addedBy: 'You', addedAt: '2026-02-16', type: 'Dashboard', size: '2.2 MB', downloads: 4 },
-        ],
-        activity: [
-            { id: 'sa1', user: 'Raj Patel', action: 'uploaded', target: 'Monthly Revenue Report Feb 2026', time: '30 min ago', icon: '📤' },
-            { id: 'sa2', user: 'Emma Wilson', action: 'downloaded', target: 'Conversion Funnel Q1 Analysis', time: '2 hr ago', icon: '📥' },
-            { id: 'sa3', user: 'You', action: 'uploaded', target: 'YouTube Ad Conversion Tracking', time: 'Yesterday', icon: '📤' },
-        ],
-    },
-    {
-        id: 'social',
-        name: 'Social Media',
-        description: 'Instagram, TikTok, and YouTube performance tracking',
-        icon: '📱',
-        color: '#833AB4',
-        createdAt: '2026-02-01',
-        createdBy: 'You',
-        members: [
-            { id: 'sm1', name: 'You', email: 'you@brand.com', avatar: 'Y', role: 'Owner', reportsAdded: 4, lastActive: 'Now', platforms: ['Instagram', 'TikTok', 'YouTube'] },
-            { id: 'sm2', name: 'Mia Lee', email: 'mia@brand.com', avatar: 'M', role: 'Member', reportsAdded: 2, lastActive: '4 hr ago', platforms: ['Instagram', 'TikTok'] },
-        ],
-        reports: [
-            { id: 'smr1', title: 'Social Media Growth Summary', platform: 'Multi-Platform', addedBy: 'You', addedAt: '2026-02-24', type: 'Dashboard', size: '2.9 MB', downloads: 7 },
-            { id: 'smr2', title: 'TikTok Viral Content Analysis', platform: 'TikTok', addedBy: 'Mia Lee', addedAt: '2026-02-21', type: 'PDF', size: '1.4 MB', downloads: 5 },
-        ],
-        activity: [
-            { id: 'sma1', user: 'You', action: 'uploaded', target: 'Social Media Growth Summary', time: 'Yesterday', icon: '📤' },
-            { id: 'sma2', user: 'Mia Lee', action: 'viewed', target: 'TikTok Viral Content Analysis', time: '4 hr ago', icon: '👁️' },
-        ],
-    },
-];
+const DEFAULT_SPACES: Space[] = [];
 
 const PLATFORM_COLORS: Record<string, string> = {
     Instagram: '#E1306C', YouTube: '#FF0000', TikTok: '#25F4EE',
     Facebook: '#1877F2', Twitter: '#1DA1F2', 'Multi-Platform': '#FF6B35',
 };
-const TYPE_ICONS: Record<string, string> = { PDF: '📄', CSV: '📊', Dashboard: '🖥️', Chart: '📈' };
+const TYPE_ICONS: Record<string, string> = { PDF: '📄', CSV: '📊', PPT: '📑', Image: '🖼️', Dashboard: '🖥️', Chart: '📈' };
 const ROLE_COLORS: Record<string, string> = { Owner: '#FF0000', Admin: '#FFD600', Member: '#00E676', Viewer: '#888' };
 
 // ─── Marko Inline Chat Component ─────────────────────────────────
@@ -272,10 +197,12 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserWeDashId, c
     const [inviteRole, setInviteRole] = useState<'Member' | 'Viewer'>('Member');
     const [inviteMsg, setInviteMsg] = useState('');
 
+    const [isUploading, setIsUploading] = useState(false);
+
     // Upload state
     const [uploadTitle, setUploadTitle] = useState('');
     const [uploadPlatform, setUploadPlatform] = useState('Instagram');
-    const [uploadType, setUploadType] = useState<'PDF' | 'CSV' | 'Dashboard' | 'Chart'>('PDF');
+    const [uploadType, setUploadType] = useState<'PDF' | 'CSV' | 'Dashboard' | 'Chart' | 'PPT' | 'Image'>('PDF');
     const [uploadFile, setUploadFile] = useState<File | null>(null);
     const fileRef = React.useRef<HTMLInputElement>(null);
 
@@ -320,15 +247,97 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserWeDashId, c
         onUpdate({ ...space, members: space.members.filter(m => m.id !== memberId), activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'removed', target: m.name, time: 'Just now', icon: '🚫' }, ...space.activity] });
     };
 
-    const handleUpload = () => {
-        if (!uploadTitle.trim()) return;
+    const handleUpload = async () => {
+        if (!uploadTitle.trim() || isUploading) return;
+
+        setIsUploading(true);
+        let reportId = `r-${Date.now()}`;
+        let actualSize = uploadFile ? `${(uploadFile.size / 1048576).toFixed(1)} MB` : '0.1 MB';
+
+        if (uploadFile) {
+            const formData = new FormData();
+            formData.append('file', uploadFile);
+            formData.append('uploader', currentUserName);
+            try {
+                const res = await fetch('/api/reports/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    reportId = data.id;
+                    actualSize = `${(data.metadata.compressedSize / 1048576).toFixed(2)} MB (Compressed)`;
+                }
+            } catch (err) {
+                console.error('Upload failed', err);
+            }
+        }
+
         const newReport: SpaceReport = {
-            id: `r-${Date.now()}`, title: uploadTitle, platform: uploadPlatform,
+            id: reportId, title: uploadTitle, platform: uploadPlatform,
             addedBy: currentUserName, addedAt: new Date().toISOString().split('T')[0],
-            type: uploadType, size: uploadFile ? `${(uploadFile.size / 1048576).toFixed(1)} MB` : '0.1 MB', downloads: 0,
+            type: uploadType, size: actualSize, downloads: 0,
         };
         onUpdate({ ...space, reports: [newReport, ...space.reports], activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'uploaded', target: uploadTitle, time: 'Just now', icon: '📤' }, ...space.activity] });
         setUploadTitle(''); setUploadFile(null); setShowUpload(false);
+        setIsUploading(false);
+    };
+
+    const handleDownload = async (report: SpaceReport) => {
+        if (report.id.startsWith('report_')) {
+            try {
+                const response = await fetch(`/api/reports/download/${report.id}`);
+                if (!response.ok) throw new Error('Download failed');
+
+                const rawBuffer = await response.arrayBuffer();
+
+                // Validate that we didn't accidentally get an HTML error page or JSON encoded error
+                const contentType = response.headers.get('content-type') || '';
+                if (contentType.includes('text/html') || contentType.includes('application/json')) {
+                    const textStr = new TextDecoder().decode(rawBuffer);
+                    if (textStr.includes('<html') || textStr.includes('{"error"')) {
+                        console.error("Server returned an error page instead of a file:", textStr);
+                        throw new Error("Server returned an an invalid file format or error page.");
+                    }
+                }
+
+                let filename = report.title;
+
+                // Get exact filename from custom header or fallback
+                const xOrig = response.headers.get('x-original-filename');
+                if (xOrig) {
+                    filename = xOrig;
+                } else {
+                    const ext = report.type === 'PDF' ? '.pdf' : report.type === 'CSV' ? '.csv' : report.type === 'PPT' ? '.pptx' : report.type === 'Image' ? '.png' : '.file';
+                    filename = `${report.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}${ext}`;
+                }
+
+                // Create strictly-typed blob using inferred type
+                const blob = new Blob([rawBuffer], { type: contentType || 'application/octet-stream' });
+
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.setAttribute('download', filename); // Force name
+                document.body.appendChild(a);
+                a.click();
+
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                }, 5000);
+
+            } catch (err) {
+                console.error("Failed to download", err);
+                alert("Failed to download report data.");
+                return;
+            }
+        } else {
+            alert(`Simulated download for demo report: ${report.title}`);
+        }
+
+        const updatedReports = space.reports.map(r => r.id === report.id ? { ...r, downloads: r.downloads + 1 } : r);
+        onUpdate({ ...space, reports: updatedReports, activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'downloaded', target: report.title, time: 'Just now', icon: '📥' }, ...space.activity] });
     };
 
     const MODAL_STYLE: React.CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' };
@@ -505,7 +514,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserWeDashId, c
                             <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{r.addedAt}</span>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>{r.downloads}</span>
-                                <button style={{ padding: '4px 8px', borderRadius: '7px', background: `${space.color}18`, color: space.color, border: `1px solid ${space.color}30`, fontSize: '11px', cursor: 'pointer' }}>↓</button>
+                                <button onClick={() => handleDownload(r)} style={{ padding: '4px 8px', borderRadius: '7px', background: `${space.color}18`, color: space.color, border: `1px solid ${space.color}30`, fontSize: '11px', cursor: 'pointer' }}>↓</button>
                             </div>
                         </div>
                     ))}
@@ -632,9 +641,9 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserWeDashId, c
                             </div>
                             <div>
                                 <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>File Type</label>
-                                <select value={uploadType} onChange={e => setUploadType(e.target.value as 'PDF' | 'CSV' | 'Dashboard' | 'Chart')}
+                                <select value={uploadType} onChange={e => setUploadType(e.target.value as 'PDF' | 'CSV' | 'Dashboard' | 'Chart' | 'PPT' | 'Image')}
                                     style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', fontSize: '13px', outline: 'none' }}>
-                                    {['PDF', 'CSV', 'Dashboard', 'Chart'].map(t => <option key={t}>{t}</option>)}
+                                    {['PDF', 'CSV', 'PPT', 'Image', 'Dashboard', 'Chart'].map(t => <option key={t}>{t}</option>)}
                                 </select>
                             </div>
                         </div>
@@ -651,8 +660,10 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserWeDashId, c
                             </div>
                         </div>
                         <div style={{ display: 'flex', gap: '10px' }}>
-                            <button onClick={() => { setShowUpload(false); setUploadTitle(''); setUploadFile(null); }} style={{ flex: 1, padding: '11px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600 }}>Cancel</button>
-                            <button onClick={handleUpload} disabled={!uploadTitle.trim()} style={{ flex: 2, padding: '11px', borderRadius: '10px', background: uploadTitle.trim() ? space.color : 'var(--bg-elevated)', color: uploadTitle.trim() ? 'white' : 'var(--text-muted)', border: 'none', cursor: uploadTitle.trim() ? 'pointer' : 'not-allowed', fontWeight: 700, fontSize: '14px' }}>Upload Report</button>
+                            <button onClick={() => { setShowUpload(false); setUploadTitle(''); setUploadFile(null); }} disabled={isUploading} style={{ flex: 1, padding: '11px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, opacity: isUploading ? 0.5 : 1 }}>Cancel</button>
+                            <button onClick={handleUpload} disabled={!uploadTitle.trim() || isUploading} style={{ flex: 2, padding: '11px', borderRadius: '10px', background: uploadTitle.trim() ? space.color : 'var(--bg-elevated)', color: uploadTitle.trim() ? 'white' : 'var(--text-muted)', border: 'none', cursor: uploadTitle.trim() && !isUploading ? 'pointer' : 'not-allowed', fontWeight: 700, fontSize: '14px', opacity: isUploading ? 0.5 : 1 }}>
+                                {isUploading ? 'Compressing & Uploading...' : 'Upload Report'}
+                            </button>
                         </div>
                     </div>
                 </div>
