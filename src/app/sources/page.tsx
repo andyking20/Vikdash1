@@ -202,24 +202,57 @@ export default function SourcesPage() {
         }, 2000);
     };
 
-    const handleLinkConnect = () => {
+    const handleLinkConnect = async () => {
         if (!connectingSource || !linkValue) return;
         setIsConnecting(true);
 
-        setTimeout(() => {
-            const existingCreds = JSON.parse(localStorage.getItem('vikdash_source_creds') || '{}');
-            existingCreds[connectingSource.id] = {
-                linkUrl: linkValue,
-                method: 'link',
-                connectedAt: new Date().toISOString(),
-                platform: connectingSource.name,
-            };
-            localStorage.setItem('vikdash_source_creds', JSON.stringify(existingCreds));
+        try {
+            // Extract a clean handle from URL/input
+            let handle = linkValue.replace(/^https?:\/\/(www\.)?/, '')
+                .replace(/^(tiktok\.com\/|twitter\.com\/|x\.com\/|instagram\.com\/|youtube\.com\/)/, '');
+            handle = handle.replace(/^@/, '').split('?')[0].replace(/\/$/, '');
 
-            setIsConnecting(false);
-            setConnectionSuccess(true);
-            saveConnectedSource(connectingSource.id);
-        }, 1500);
+            const platformId = connectingSource.id;
+
+            // Fetch live public data
+            const res = await fetch('/api/public/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ platform: platformId, handle }),
+            });
+            const data = await res.json();
+            const fetchedData = data.data || data;
+
+            // Save to insights accounts mapping
+            const existingAccountsRaw = localStorage.getItem(`vikdash_accounts_${platformId}`);
+            let accounts = existingAccountsRaw ? JSON.parse(existingAccountsRaw) : [];
+
+            const newAcc = {
+                username: handle,
+                data: fetchedData,
+                lastFetched: new Date().toISOString()
+            };
+
+            // Ensure no duplicates
+            accounts = accounts.filter((a: any) => a.username.toLowerCase() !== handle.toLowerCase());
+            accounts.push(newAcc);
+            localStorage.setItem(`vikdash_accounts_${platformId}`, JSON.stringify(accounts));
+        } catch (err) {
+            console.error('Failed to fetch insights data:', err);
+        }
+
+        const existingCreds = JSON.parse(localStorage.getItem('vikdash_source_creds') || '{}');
+        existingCreds[connectingSource.id] = {
+            linkUrl: linkValue,
+            method: 'link',
+            connectedAt: new Date().toISOString(),
+            platform: connectingSource.name,
+        };
+        localStorage.setItem('vikdash_source_creds', JSON.stringify(existingCreds));
+
+        setIsConnecting(false);
+        setConnectionSuccess(true);
+        saveConnectedSource(connectingSource.id);
     };
 
     const handleCloseConnectModal = () => {
