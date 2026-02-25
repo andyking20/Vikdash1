@@ -210,8 +210,8 @@ export default function Home() {
           <div>
             <h4 style={{ marginBottom: '16px', color: 'var(--text-secondary)' }}>Legal & Support</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px' }}>
-              <Link href="/privacy" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Privacy Policy</Link>
-              <Link href="/terms" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Terms of Service</Link>
+              <Link href="/privacy-policy" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Privacy Policy</Link>
+              <Link href="/terms-of-service" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Terms of Service</Link>
               <Link href="/data-deletion" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Data Deletion</Link>
               <a href="mailto:support@vikdash.com" style={{ color: 'var(--accent-primary)', textDecoration: 'none' }}>support@vikdash.com</a>
             </div>
