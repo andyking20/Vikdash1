@@ -86,11 +86,6 @@ const Sidebar: React.FC = () => {
             href: '/destinations',
         },
         {
-            icon: <ExchangeIcon />,
-            label: 'Exchange',
-            href: '/exchange',
-        },
-        {
             icon: <GrowthPlanIcon />,
             label: 'Growth Plan',
             href: '/growth-plan',

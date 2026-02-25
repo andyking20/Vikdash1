@@ -32,8 +32,9 @@ export default function SourcesPage() {
     const [credEmail, setCredEmail] = useState('');
     const [credPassword, setCredPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
-    const [authStep, setAuthStep] = useState<'config' | 'google-loading' | 'google-selector' | 'cred-auth'>('config');
+    const [authStep, setAuthStep] = useState<'config' | 'google-loading' | 'google-selector' | 'cred-auth' | 'link-auth'>('config');
     const [connectedIds, setConnectedIds] = useState<string[]>([]);
+    const [linkValue, setLinkValue] = useState('');
 
     // Persist connected sources in localStorage
     useEffect(() => {
@@ -71,7 +72,6 @@ export default function SourcesPage() {
         if (sessionAny?.provider === 'facebook' && isMetaSource(id)) return true;
         return connectedIds.includes(id);
     };
-
     const sourceCategories: SourceCategory[] = [
         {
             name: 'PPC & ADVERTISING',
@@ -95,18 +95,6 @@ export default function SourcesPage() {
                 { id: 'twitter', name: 'X (Twitter)', connected: isSourceConnected('twitter'), badge: isSourceConnected('twitter') ? 'Connected' : undefined },
             ],
         },
-        {
-            name: 'E-COMMERCE & PAYMENTS',
-            sources: [
-                { id: 'shopify', name: 'Shopify', connected: isSourceConnected('shopify'), badge: isSourceConnected('shopify') ? 'Connected' : undefined },
-            ],
-        },
-        {
-            name: 'FILES & SPREADSHEETS',
-            sources: [
-                { id: 'excel', name: 'Excel', connected: isSourceConnected('excel'), badge: isSourceConnected('excel') ? 'Connected' : undefined },
-            ],
-        },
     ];
 
     const connectedSources = sourceCategories.flatMap(cat =>
@@ -127,6 +115,13 @@ export default function SourcesPage() {
         if (!connectingSource) return;
 
         setIsConnecting(true);
+
+        // Link auth handles TikTok and Twitter specifically
+        if (connectingSource.id === 'tiktok' || connectingSource.id === 'twitter') {
+            setAuthStep('link-auth');
+            setIsConnecting(false);
+            return;
+        }
 
         // If the source is part of the Google ecosystem
         if (isGoogleSource(connectingSource.id)) {
@@ -205,6 +200,26 @@ export default function SourcesPage() {
             setConnectionSuccess(true);
             saveConnectedSource(connectingSource.id);
         }, 2000);
+    };
+
+    const handleLinkConnect = () => {
+        if (!connectingSource || !linkValue) return;
+        setIsConnecting(true);
+
+        setTimeout(() => {
+            const existingCreds = JSON.parse(localStorage.getItem('vikdash_source_creds') || '{}');
+            existingCreds[connectingSource.id] = {
+                linkUrl: linkValue,
+                method: 'link',
+                connectedAt: new Date().toISOString(),
+                platform: connectingSource.name,
+            };
+            localStorage.setItem('vikdash_source_creds', JSON.stringify(existingCreds));
+
+            setIsConnecting(false);
+            setConnectionSuccess(true);
+            saveConnectedSource(connectingSource.id);
+        }, 1500);
     };
 
     const handleCloseConnectModal = () => {
@@ -424,6 +439,25 @@ export default function SourcesPage() {
                                         </button>
                                         <div style={{ textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>OR</div>
                                         <button className="btn btn-secondary" onClick={() => setAuthStep('cred-auth')}>Connect with email &amp; password</button>
+                                    </div>
+                                </>
+                            ) : authStep === 'link-auth' ? (
+                                <>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px', padding: '14px', background: 'var(--bg-elevated)', borderRadius: '10px' }}>
+                                        <span style={{ fontSize: '20px' }}>🔗</span>
+                                        <div style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                                            Add your <strong>{connectingSource.name} Handle or Profile URL</strong>. Direct authentication is currently disabled for this provider.
+                                        </div>
+                                    </div>
+                                    <div style={{ marginBottom: '16px' }}>
+                                        <label style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)', marginBottom: '6px', display: 'block' }}>Profile URL / Username *</label>
+                                        <input className="form-input" value={linkValue} onChange={(e) => setLinkValue(e.target.value)} placeholder="e.g. https://tiktok.com/@yourusername" />
+                                    </div>
+                                    <div style={{ display: 'flex', gap: '10px', marginTop: '30px' }}>
+                                        <button className="btn btn-primary" onClick={handleLinkConnect} disabled={isConnecting || !linkValue} style={{ padding: '12px 28px', opacity: (isConnecting || !linkValue) ? 0.6 : 1 }}>
+                                            {isConnecting ? 'Testing Link...' : 'Connect Link'}
+                                        </button>
+                                        <button className="btn btn-secondary" onClick={() => setAuthStep('config')}>Back</button>
                                     </div>
                                 </>
                             ) : authStep === 'google-loading' ? (

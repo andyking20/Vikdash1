@@ -11,19 +11,19 @@ export default function DestinationsPage() {
 
     const destinations = [
         {
-            id: 'google-sheets',
-            name: 'Google Sheets',
-            description: 'Export data to Google Sheets automatically',
-            icon: '📊',
-            color: '#34A853',
+            id: 'google-drive',
+            name: 'Google Drive',
+            description: 'Export and backup your assets directly to Google Drive',
+            icon: '📁',
+            color: '#1FA463',
             status: 'connected',
         },
         {
-            id: 'slack',
-            name: 'Slack',
-            description: 'Send automated reports to Slack channels',
+            id: 'google-chat',
+            name: 'Google Chat',
+            description: 'Send alerts and automated reports to Google Chat spaces',
             icon: '💬',
-            color: '#4A154B',
+            color: '#00796B',
             status: 'available',
         },
         {
