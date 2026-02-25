@@ -111,6 +111,24 @@ export default function InsightsPage() {
 
     // ─── Load saved accounts & auto-refresh data on mount ───
     useEffect(() => {
+        // First: clean up any stale cached data with broken avatar URLs (HTML entities)
+        const platforms = [...SOCIAL_PLATFORMS.map(p => p.id), 'youtube'];
+        platforms.forEach(platform => {
+            try {
+                const raw = localStorage.getItem(`vikdash_accounts_${platform}`);
+                if (!raw) return;
+                const accounts: SavedAccount[] = JSON.parse(raw);
+                const cleaned = accounts.map(acc => {
+                    // Fix any avatar URL containing HTML entities
+                    if (acc.data?.avatar && acc.data.avatar.includes('&amp;')) {
+                        return { ...acc, data: { ...acc.data, avatar: acc.data.avatar.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"') } };
+                    }
+                    return acc;
+                });
+                localStorage.setItem(`vikdash_accounts_${platform}`, JSON.stringify(cleaned));
+            } catch { }
+        });
+
         const allAccounts: Record<string, SavedAccount[]> = {};
         // Load social platform accounts
         SOCIAL_PLATFORMS.forEach(p => {
