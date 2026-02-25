@@ -1,0 +1,142 @@
+[
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772047041714_k3qzsp",
+    "platform": "instagram",
+    "handle": "brandset___",
+    "format": "csv",
+    "dateFrom": "2024-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 27,
+      "grade": "B"
+    },
+    "timestamp": "2026-02-25T19:17:21.714Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772047043948_qfimkl",
+    "platform": "instagram",
+    "handle": "brandset___",
+    "format": "csv",
+    "dateFrom": "2024-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 27,
+      "grade": "B"
+    },
+    "timestamp": "2026-02-25T19:17:23.948Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772047071871_5lw43w",
+    "platform": "tiktok",
+    "handle": "Mrbeast",
+    "format": "csv",
+    "dateFrom": "2024-02-08",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 124700000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T19:17:51.871Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772047097405_2pqwcr",
+    "platform": "twitter",
+    "handle": "elonmusk",
+    "format": "xls",
+    "dateFrom": "2021-02-08",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 235343266,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T19:18:17.404Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772047101376_03kgze",
+    "platform": "twitter",
+    "handle": "elonmusk",
+    "format": "xls",
+    "dateFrom": "2021-02-08",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 235343256,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T19:18:21.375Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772047105309_n0cgpe",
+    "platform": "tiktok",
+    "handle": "Mrbeast",
+    "format": "xls",
+    "dateFrom": "2024-02-08",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 124700000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T19:18:25.309Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772047277095_tsg48s",
+    "platform": "youtube",
+    "handle": "mrbeast",
+    "format": "xls",
+    "dateFrom": "2021-02-08",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T19:21:17.095Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772047283461_2mserx",
+    "platform": "youtube",
+    "handle": "mrbeast",
+    "format": "xls",
+    "dateFrom": "2021-02-08",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T19:21:23.461Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772047297340_u2d4jj",
+    "platform": "youtube",
+    "handle": "mrbeast",
+    "format": "xls",
+    "dateFrom": "2021-02-08",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T19:21:37.339Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772047517060_1dzeux",
+    "platform": "facebook",
+    "handle": "nike",
+    "format": "csv",
+    "dateFrom": "2025-12-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 39619500,
+      "grade": "A"
+    },
+    "timestamp": "2026-02-25T19:25:17.059Z"
+  }
+]

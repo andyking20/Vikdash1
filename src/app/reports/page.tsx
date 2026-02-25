@@ -62,6 +62,35 @@ function fmtShort(n: number) {
 // ═══════════════════════════════════════════════════════════════
 // MAIN PAGE
 // ═══════════════════════════════════════════════════════════════
+
+// Generate a persistent User ID per user
+function getUserId(email: string): string {
+    const key = `wedash_uid_${email}`;
+    if (typeof window === 'undefined') return 'srv-' + email;
+    let uid = localStorage.getItem(key);
+    if (!uid) {
+        uid = 'WD-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+        localStorage.setItem(key, uid);
+    }
+    return uid;
+}
+
+// Get download count for current month (keyed per user)
+function getMonthlyDownloads(email: string): number {
+    const month = new Date().toISOString().slice(0, 7); // YYYY-MM
+    const key = `wedash_dl_${email}_${month}`;
+    if (typeof window === 'undefined') return 0;
+    return parseInt(localStorage.getItem(key) || '0');
+}
+
+function incrementMonthlyDownloads(email: string): number {
+    const month = new Date().toISOString().slice(0, 7);
+    const key = `wedash_dl_${email}_${month}`;
+    const current = parseInt(localStorage.getItem(key) || '0') + 1;
+    localStorage.setItem(key, String(current));
+    return current;
+}
+
 export default function ReportsPage() {
     const { data: session } = useSession();
     const [isMarkoModalOpen, setisMarkoModalOpen] = useState(false);
@@ -70,18 +99,21 @@ export default function ReportsPage() {
     const userPlan: 'free' | 'basic' | 'pro' | 'max' = 'free';
     const limits = PLAN_LIMITS[userPlan];
     const userKey = session?.user?.email || 'guest';
+    const userId = getUserId(userKey);
     const storageKey = `wedash_reports_v3_${userKey}`;
 
     const [reports, setReports] = useState<GeneratedReport[]>([]);
     const [automatedReports, setAutomatedReports] = useState<AutomatedReport[]>([]);
+    const [monthlyDLCount, setMonthlyDLCount] = useState(0);
 
-    // Persist report history
+    // Load persisted reports + monthly download count
     useEffect(() => {
         try {
             const saved = localStorage.getItem(storageKey);
             if (saved) setReports(JSON.parse(saved).filter((r: GeneratedReport) => r.status !== 'generating'));
+            setMonthlyDLCount(getMonthlyDownloads(userKey));
         } catch { }
-    }, [storageKey]);
+    }, [storageKey, userKey]);
 
     useEffect(() => {
         try {
@@ -118,8 +150,8 @@ export default function ReportsPage() {
     const [autoTitle, setAutoTitle] = useState('');
     const [autoFreq, setAutoFreq] = useState<'daily' | 'weekly' | 'monthly'>('weekly');
 
-    const totalGenerated = reports.filter(r => r.status === 'ready').length;
-    const canGenerate = totalGenerated < limits.maxReports;
+    const totalDownloads = monthlyDLCount;
+    const canGenerate = totalDownloads < limits.maxReports;
 
     // ── Generate Report: fetch live → server builds file → returns download URL ──
     const handleGenerate = async () => {
@@ -170,7 +202,15 @@ export default function ReportsPage() {
     };
 
     // ── Download: fetch live data → server builds file → reliable Blob download ──
+    // ENFORCED: Each download counts against the monthly limit
     const handleDownload = async (report: GeneratedReport, format: 'csv' | 'xls') => {
+        // ── LIMIT CHECK: block if over limit ──
+        if (!canGenerate) {
+            setDownloadReport(null);
+            setShowUpgradeModal(true);
+            return;
+        }
+
         setIsDownloading(true);
 
         try {
@@ -242,6 +282,10 @@ export default function ReportsPage() {
                 document.body.removeChild(link);
                 window.URL.revokeObjectURL(url);
             }, 5000);
+
+            // ── COUNT THIS DOWNLOAD ──
+            const newCount = incrementMonthlyDownloads(userKey);
+            setMonthlyDLCount(newCount);
 
         } catch (err: any) {
             alert(`Download error: ${err.message}`);
@@ -321,7 +365,8 @@ export default function ReportsPage() {
                             <p className="page-subtitle">Generate & download analytics reports for any platform. Data is fetched live each time.</p>
                             <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '6px', display: 'flex', gap: '16px' }}>
                                 <span>Plan: <b style={{ color: '#FFD600' }}>{limits.label}</b></span>
-                                <span>Reports: <b style={{ color: canGenerate ? '#00E676' : '#FF5252' }}>{totalGenerated}/{limits.maxReports === 999999 ? '∞' : limits.maxReports}</b></span>
+                                <span>Downloads: <b style={{ color: canGenerate ? '#00E676' : '#FF5252' }}>{totalDownloads}/{limits.maxReports === 999999 ? '∞' : limits.maxReports}</b> this month</span>
+                                <span>User ID: <b style={{ color: '#448AFF' }}>{userId}</b></span>
                             </div>
                         </div>
                         <button onClick={() => canGenerate ? setShowCreate(true) : setShowUpgradeModal(true)} style={{ ...BTN_P, display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -481,7 +526,7 @@ export default function ReportsPage() {
                             </button>
                         </div>
                         <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '14px', textAlign: 'center' }}>
-                            <span style={{ color: '#FFD600' }}>Plan: {limits.label} · {totalGenerated}/{limits.maxReports === 999999 ? '∞' : limits.maxReports} reports used</span>
+                            <span style={{ color: '#FFD600' }}>Plan: {limits.label} · {totalDownloads}/{limits.maxReports === 999999 ? '∞' : limits.maxReports} downloads this month</span>
                         </div>
                     </div>
                 </div>
@@ -532,7 +577,7 @@ export default function ReportsPage() {
                         <div style={{ fontSize: '48px', marginBottom: '12px' }}>🔒</div>
                         <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 10px 0' }}>Report Limit Reached</h2>
                         <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 24px 0' }}>
-                            You've used <b style={{ color: '#FF5252' }}>{totalGenerated}/{limits.maxReports}</b> reports on your <b style={{ color: '#FFD600' }}>{limits.label}</b> plan. Upgrade for more.
+                            You've used <b style={{ color: '#FF5252' }}>{totalDownloads}/{limits.maxReports}</b> downloads on your <b style={{ color: '#FFD600' }}>{limits.label}</b> plan this month. Upgrade for more.
                         </p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', textAlign: 'left' as const, marginBottom: '24px' }}>
                             <div style={{ padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(255,214,0,0.2)', background: 'rgba(255,214,0,0.04)' }}><div style={{ fontWeight: 700, color: '#FFD600' }}>Basic — $49/mo</div><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>10 reports · 1-year range · CSV/Excel</div></div>

@@ -10,6 +10,18 @@ import UpgradePopup from '@/components/UpgradePopup';
 import { useAuth } from '@/components/AuthProvider';
 import { useSession, signIn } from 'next-auth/react';
 
+// Generate a persistent User ID per user (matches the logic in Reports)
+function getUserId(email: string): string {
+    const key = `wedash_uid_${email}`;
+    if (typeof window === 'undefined') return 'srv-' + email;
+    let uid = localStorage.getItem(key);
+    if (!uid) {
+        uid = 'WD-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+        localStorage.setItem(key, uid);
+    }
+    return uid;
+}
+
 export default function SettingsPage() {
     const router = useRouter();
     const [isMarkoModalOpen, setIsMarkoModalOpen] = useState(false);
@@ -34,6 +46,10 @@ export default function SettingsPage() {
     });
 
     const [saved, setSaved] = useState(false);
+
+    // Compute ID safely (ensures it matches reports page logic)
+    const userEmail = session?.user?.email || profileData.email;
+    const userId = getUserId(userEmail);
 
     const handleSave = () => {
         setSaved(true);
@@ -137,6 +153,13 @@ export default function SettingsPage() {
                                     </div>
 
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                                        <div className="form-group">
+                                            <label>User ID</label>
+                                            <input className="form-input" value={userId} readOnly style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-muted)' }} />
+                                            <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>Unique identifier for your VikDash account.</div>
+                                        </div>
+                                        <div className="form-group" style={{ gridColumn: '1 / -1', height: '1px', background: 'var(--border-default)', margin: '10px 0' }}></div>
+
                                         <div className="form-group">
                                             <label>Full Name</label>
                                             <input className="form-input" value={profileData.name} onChange={(e) => setProfileData({ ...profileData, name: e.target.value })} />

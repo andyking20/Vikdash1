@@ -1,0 +1,102 @@
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Report</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+<style>
+body{font-family:Calibri,Arial,sans-serif}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid #ccc;padding:8px 12px;font-size:11pt}
+th{background:#2d2d2d;color:white;font-weight:bold;text-align:left}
+.section{background:#1a1a2e;color:#ff4444;font-weight:bold;font-size:13pt;padding:10px 12px}
+.header{background:#0a0a1a;color:#00e676;font-size:16pt;font-weight:bold;text-align:center;padding:14px}
+.label{background:#f5f5f5;font-weight:600;color:#333;width:220px}
+.value{font-weight:bold;color:#1a1a1a}
+.grade{color:#ff8800;font-weight:bold;font-size:16pt}
+.highlight{color:#00aa00;font-weight:bold}
+</style>
+</head>
+<body>
+<table>
+<tr><td class="header" colspan="2">WeDash Marketing — YouTube Report — @mrbeast</td></tr>
+<tr><td colspan="2">&nbsp;</td></tr>
+
+<tr><td class="section" colspan="2">📋 Report Information</td></tr>
+<tr><th>Field</th><th>Value</th></tr>
+<tr><td class="label">Platform</td><td class="value">youtube</td></tr>
+<tr><td class="label">Handle</td><td>@mrbeast</td></tr>
+<tr><td class="label">Date Range</td><td>2021-02-08 to 2026-02-25</td></tr>
+<tr><td class="label">Generated</td><td>2026-02-25T19:21:17.095Z</td></tr>
+<tr><td class="label">Source</td><td>WeDash Public Analyzer</td></tr>
+<tr><td colspan="2">&nbsp;</td></tr>
+
+<tr><td class="section" colspan="2">👤 Profile</td></tr>
+<tr><th>Field</th><th>Value</th></tr>
+<tr><td class="label">Display Name</td><td class="value">MrBeast</td></tr>
+<tr><td class="label">Bio</td><td>SUBSCRIBE FOR A COOKIE!
+New MrBeast or MrBeast Gaming video every single Saturday at noon eastern time!
+Accomplishments:
+- Raised $20,000,000 To Plant 20,000,000 Trees
+- Removed 30,000,000 pounds of trash from the ocean
+- Helped 2,000 people walk again
+- Helped 1,000 blind people see
+- Helped 1,000 deaf people hear
+- Built wells in Africa
+- Built and gave away 100 houses
+- Adopted every dog in a shelter (twice)
+- Given millions to charity
+- Started my own snack company Feastables
+- Started my own software company Viewstats
+- Started Lunchly, a tasty, better-for-you lunch option
+- Gave away a private island (twice)
+- Gave away 1 million meals
+- I counted to 100k
+- Ran a marathon in the world's largest shoes
+- Survived 50 hours in Antarctica
+- Recreated Squid Game in real life
+- Created the largest competition show with 1000 people (Beast Games)
+- Gave $5,000,000 to one person
+- Passed T-Series to become most subscribed YouTube channel 🥹
+you get it, I appreciate all of you so much :)
+</td></tr>
+<tr><td class="label">Verified</td><td>No</td></tr>
+<tr><td class="label">Profile URL</td><td>https://youtube.com/@mrbeast</td></tr>
+<tr><td colspan="2">&nbsp;</td></tr>
+
+<tr><td class="section" colspan="2">📊 Key Metrics</td></tr>
+<tr><th>Metric</th><th>Value</th></tr>
+<tr><td class="label">Subscribers</td><td class="highlight">468,000,000</td></tr>
+<tr><td class="label">Subscriptions</td><td class="value">0</td></tr>
+<tr><td class="label">Videos</td><td class="value">945</td></tr>
+<tr><td class="label">Total Views</td><td class="value">112,679,444,703</td></tr>
+<tr><td class="label">Avg Likes per Post</td><td class="value">2,738,386</td></tr>
+<tr><td class="label">Avg Comments per Post</td><td class="value">51,335</td></tr>
+<tr><td class="label">Engagement Rate</td><td class="highlight">1.37%</td></tr>
+<tr><td class="label">Upload Frequency</td><td class="value">Every 4.1 days</td></tr>
+<tr><td class="label">Grade</td><td class="grade">A+</td></tr>
+<tr><td class="label">Rank</td><td class="highlight">#11</td></tr>
+
+<tr><td colspan="2">&nbsp;</td></tr>
+<tr><td class="section" colspan="2">📝 Recent Posts</td></tr>
+<tr><th>Title</th><th>Views</th></tr>
+<tr><td class="label">I Built a School in Mexico</td><td class="value">8,997,356</td></tr>
+<tr><td class="label">I Built 10 Schools Around The World</td><td class="value">35,863,723</td></tr>
+<tr><td class="label">Every Step You Take, Win $1,000</td><td class="value">62,701,313</td></tr>
+<tr><td class="label">Surprising My Fiancée With A Chocolate Heart</td><td class="value">61,720,685</td></tr>
+<tr><td class="label">Guess What Age Punched You</td><td class="value">183,094,075</td></tr>
+<tr><td class="label">Ages 1 - 100 Race For $250,000!</td><td class="value">67,777,369</td></tr>
+<tr><td class="label">Flip a Coin, Win $30,000</td><td class="value">439,874,472</td></tr>
+<tr><td class="label">Wait... Was He Famous?</td><td class="value">110,569,864</td></tr>
+<tr><td class="label">$1 vs $1,000,000,000 Futuristic Tech!</td><td class="value">107,463,700</td></tr>
+<tr><td class="label">Survivor vs Beast Games</td><td class="value">27,969,736</td></tr>
+<tr><td class="label">Subscribe for an iPhone</td><td class="value">1,024,779,937</td></tr>
+<tr><td class="label">Pass the Phone</td><td class="value">69,095,446</td></tr>
+<tr><td class="label">30 Celebrities Fight For $1,000,000!</td><td class="value">106,878,266</td></tr>
+<tr><td class="label">Guess the Animal</td><td class="value">336,448,358</td></tr>
+<tr><td class="label">I Paid Everyone Stuck in Traffic</td><td class="value">88,766,208</td></tr>
+<tr><td class="label">Giving Away $1,000,000 in Gifts To My Subscribers</td><td class="value">829,847,703</td></tr>
+<tr><td class="label">Survive 30 Days Trapped In The Sky, Win $250,000</td><td class="value">151,068,001</td></tr>
+<tr><td class="label">Find The Real Celebrity, Win $10,000</td><td class="value">186,394,717</td></tr>
+<tr><td class="label">Would You Date Him for $10,000?</td><td class="value">129,315,000</td></tr>
+<tr><td class="label">How Many People to Pull a Plane?</td><td class="value">40,583,672</td></tr>
+</table>
+</body></html>
