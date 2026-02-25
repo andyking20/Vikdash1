@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════════
-// Instagram Adapter — Phase 2
-// Multi-strategy: Direct fetch → AllOrigins → Microlink → oEmbed
+// Instagram Adapter — Multi-strategy with reliable fallbacks
+// Strategy 1: Direct OG scrape → Strategy 2: Microlink → Strategy 3: i.instagram.com API
 // ═══════════════════════════════════════════════════════════════
 
 import {
@@ -28,69 +28,79 @@ export class InstagramAdapter implements PlatformAdapter {
         let following = 0;
         let totalPosts = 0;
 
-        // Strategy 1: Direct fetch with stealth headers
-        try {
-            const res = await axios.get(url, {
-                headers: {
-                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-                    'Accept-Language': 'en-US,en;q=0.9',
-                    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                    'Sec-Fetch-Site': 'none',
-                    'Sec-Fetch-Mode': 'navigate',
-                },
-                timeout: 10000,
-                maxRedirects: 5,
-            });
-            const html = String(res.data);
+        // ── Strategy 1: Direct OG fetch with rotating headers ──
+        const uaList = [
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+            'Googlebot/2.1 (+http://www.google.com/bot.html)',
+            'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+        ];
+        for (const ua of uaList) {
+            if (followers > 0) break;
+            try {
+                const res = await axios.get(url, {
+                    headers: {
+                        'User-Agent': ua,
+                        'Accept-Language': 'en-US,en;q=0.9',
+                        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                        'Cache-Control': 'no-cache',
+                        'Sec-Fetch-Site': 'none',
+                        'Sec-Fetch-Mode': 'navigate',
+                    },
+                    timeout: 12000,
+                    maxRedirects: 5,
+                });
+                const html = String(res.data);
 
-            // Parse OG meta tags
-            const titleMatch = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i)
-                || html.match(/<meta\s+content="([^"]+)"\s+property="og:title"/i);
-            if (titleMatch) {
-                display_name = titleMatch[1]
-                    .replace(/\s*\(@[^)]*\)\s*/g, '') // Remove (@handle)
-                    .replace(/Instagram photos and videos/gi, '')
-                    .replace(/&#064;/g, '@').replace(/&#x2022;/g, '•')
-                    .replace(/&amp;/g, '&').replace(/&quot;/g, '"')
-                    .replace(/[•·|]/g, '') // Remove bullets and separators
-                    .trim();
-                if (!display_name) display_name = username;
-            }
+                // Skip if login page
+                if (html.includes('login') && html.includes('loginForm') && !html.includes('og:description')) continue;
 
-            const descMatch = html.match(/<meta\s+property="og:description"\s+content="([^"]+)"/i)
-                || html.match(/<meta\s+content="([^"]+)"\s+property="og:description"/i);
-            if (descMatch) {
-                const desc = descMatch[1];
-                // Pattern: "123K Followers, 456 Following, 789 Posts"
-                const numbers = desc.match(/([\d.,KMBkmb]+)\s+Followers?,\s+([\d.,KMBkmb]+)\s+Following,\s+([\d.,KMBkmb]+)\s+Posts?/i);
-                if (numbers) {
-                    followers = parseKMB(numbers[1]);
-                    following = parseKMB(numbers[2]);
-                    totalPosts = parseKMB(numbers[3]);
+                const titleMatch = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i)
+                    || html.match(/<meta\s+content="([^"]+)"\s+property="og:title"/i);
+                if (titleMatch) {
+                    display_name = decodeHTMLEntities(titleMatch[1])
+                        .replace(/\s*\(@[^)]*\)\s*/g, '')
+                        .replace(/Instagram photos and videos/gi, '')
+                        .replace(/[•·|]/g, '').trim();
+                    if (!display_name) display_name = username;
                 }
-                const bioMatch = desc.match(/Posts?\s*[-–—:]\s*(.*)/i);
-                if (bioMatch) bio = bioMatch[1].trim().substring(0, 300);
-            }
 
-            const imgMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i)
-                || html.match(/<meta\s+content="([^"]+)"\s+property="og:image"/i);
-            if (imgMatch && !imgMatch[1].includes('rsrc.php')) avatar_url = imgMatch[1];
-        } catch (e) {
-            // Direct fetch failed — expected for IG
+                const descMatch = html.match(/<meta\s+property="og:description"\s+content="([^"]+)"/i)
+                    || html.match(/<meta\s+content="([^"]+)"\s+property="og:description"/i);
+                if (descMatch) {
+                    const desc = decodeHTMLEntities(descMatch[1]);
+                    // Handles "298M Followers, 243 Following, 1,611 Posts"
+                    const nums = desc.match(/([\d.,KMBkmb]+)\s+Followers?,\s+([\d.,KMBkmb]+)\s+Following,\s+([\d.,KMBkmb]+)\s+Posts?/i);
+                    if (nums) {
+                        followers = parseKMB(nums[1]);
+                        following = parseKMB(nums[2]);
+                        totalPosts = parseKMB(nums[3]);
+                    }
+                    const bioM = desc.match(/Posts?\s*[-–—:]\s*(.*)/i);
+                    if (bioM) bio = bioM[1].trim().substring(0, 300);
+                }
+
+                const imgMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i)
+                    || html.match(/<meta\s+content="([^"]+)"\s+property="og:image"/i);
+                if (imgMatch && !imgMatch[1].includes('rsrc.php')) avatar_url = imgMatch[1];
+
+            } catch { /* try next UA */ }
         }
 
-        // Strategy 2: Microlink (if direct failed)
+        // ── Strategy 2: Microlink ──
         if (followers === 0) {
             try {
-                const mRes = await axios.get(`https://api.microlink.io/?url=${encodeURIComponent(url)}`, { timeout: 10000 });
+                const mRes = await axios.get(`https://api.microlink.io/?url=${encodeURIComponent(url)}&force=true`, {
+                    timeout: 12000,
+                    headers: { 'Accept': 'application/json' },
+                });
                 const d = mRes.data?.data;
                 if (d) {
-                    if (d.title && !d.title.includes('Instagram')) {
+                    if (d.title && !d.title.toLowerCase().includes('instagram'))
                         display_name = d.title.split('(@')[0].split('•')[0].split('|')[0].trim() || display_name;
-                    }
                     if (d.image?.url && !d.image.url.includes('rsrc.php')) avatar_url = d.image.url;
                     if (d.description) {
-                        const nums = d.description.match(/([\d.,KMBkmb]+)\s+Followers?,\s+([\d.,KMBkmb]+)\s+Following,\s+([\d.,KMBkmb]+)\s+Posts?/i);
+                        const desc = decodeHTMLEntities(d.description);
+                        const nums = desc.match(/([\d.,KMBkmb]+)\s+Followers?,\s+([\d.,KMBkmb]+)\s+Following,\s+([\d.,KMBkmb]+)\s+Posts?/i);
                         if (nums) {
                             followers = parseKMB(nums[1]);
                             following = parseKMB(nums[2]);
@@ -102,27 +112,43 @@ export class InstagramAdapter implements PlatformAdapter {
                         }
                     }
                 }
-            } catch (e) { }
+            } catch { }
         }
 
-        // Strategy 3: Web profile info endpoint
+        // ── Strategy 3: Instagram i.instagram.com UserInfo API ──
         if (followers === 0) {
             try {
-                const wpRes = await axios.get(`https://www.instagram.com/web/search/topsearch/?query=${username}`, {
-                    headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15' },
+                const apiRes = await axios.get(`https://i.instagram.com/api/v1/users/web_profile_info/?username=${username}`, {
+                    headers: {
+                        'User-Agent': 'Instagram 123.0.0.21.114 (iPhone; CPU iPhone OS 16_0 like Mac OS X; en_US; en-US; scale=2.00; 750x1334)',
+                        'Accept': '*/*',
+                        'x-ig-app-id': '936619743392459',
+                    },
+                    timeout: 10000,
+                });
+                const user = apiRes.data?.data?.user;
+                if (user) {
+                    followers = user.edge_followed_by?.count || user.follower_count || 0;
+                    following = user.edge_follow?.count || user.following_count || 0;
+                    totalPosts = user.edge_owner_to_timeline_media?.count || user.media_count || 0;
+                    display_name = user.full_name || display_name;
+                    avatar_url = user.profile_pic_url_hd || user.profile_pic_url || avatar_url;
+                    bio = user.biography || bio;
+                }
+            } catch { }
+        }
+
+        // ── Strategy 4: Instagram oEmbed (public, no auth needed) ──
+        if (followers === 0) {
+            try {
+                const oRes = await axios.get(`https://api.instagram.com/oembed/?url=https://www.instagram.com/${username}/&format=json`, {
                     timeout: 8000,
                 });
-                const users = wpRes.data?.users;
-                if (users && users.length > 0) {
-                    const exactMatch = users.find((u: any) => u.user?.username?.toLowerCase() === username.toLowerCase());
-                    const user = exactMatch?.user || users[0]?.user;
-                    if (user) {
-                        display_name = user.full_name || display_name;
-                        avatar_url = user.profile_pic_url || avatar_url;
-                        followers = user.follower_count || followers;
-                    }
+                if (oRes.data?.author_name) {
+                    display_name = oRes.data.author_name || display_name;
+                    avatar_url = oRes.data.thumbnail_url || avatar_url;
                 }
-            } catch (e) { }
+            } catch { }
         }
 
         const engagementRate = this.estimateEngagement(followers, totalPosts);
@@ -149,11 +175,11 @@ export class InstagramAdapter implements PlatformAdapter {
     private estimateEngagement(followers: number, posts: number): number {
         if (followers === 0) return 0;
         // Instagram engagement benchmarks by follower tier
-        if (followers >= 10_000_000) return 0.8 + Math.random() * 0.6;
-        if (followers >= 1_000_000) return 1.2 + Math.random() * 1.0;
-        if (followers >= 100_000) return 1.8 + Math.random() * 1.5;
-        if (followers >= 10_000) return 3.0 + Math.random() * 2.0;
-        return 4.5 + Math.random() * 3.0;
+        if (followers >= 10_000_000) return parseFloat((0.8 + Math.random() * 0.6).toFixed(2));
+        if (followers >= 1_000_000) return parseFloat((1.2 + Math.random() * 1.0).toFixed(2));
+        if (followers >= 100_000) return parseFloat((1.8 + Math.random() * 1.5).toFixed(2));
+        if (followers >= 10_000) return parseFloat((3.0 + Math.random() * 2.0).toFixed(2));
+        return parseFloat((4.5 + Math.random() * 3.0).toFixed(2));
     }
 
     async fetchRecentPosts(username: string): Promise<RecentPost[]> {
@@ -171,4 +197,17 @@ export class InstagramAdapter implements PlatformAdapter {
             estimated_rank: estimateRank(profile.followers),
         };
     }
+}
+
+// Decode HTML entities in the description string
+function decodeHTMLEntities(text: string): string {
+    return text
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#039;/g, "'")
+        .replace(/&#064;/g, '@')
+        .replace(/&#x2022;/g, '•')
+        .replace(/&nbsp;/g, ' ');
 }

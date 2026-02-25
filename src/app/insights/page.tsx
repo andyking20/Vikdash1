@@ -98,16 +98,19 @@ export default function InsightsPage() {
 
         setPlatformAccounts(allAccounts);
 
-        // Auto-refresh each saved account's data (live fetch on each visit)
-        Object.entries(allAccounts).forEach(([platform, accounts]) => {
+        // Auto-refresh each saved account's data (staggered to avoid hammering APIs)
+        // Using setTimeout so state is set before refresh runs
+        Object.entries(allAccounts).forEach(([platform, accounts], pi) => {
             accounts.forEach((acc, idx) => {
-                refreshAccountData(platform, acc.username, idx, allAccounts);
+                setTimeout(() => {
+                    refreshAccountData(platform, acc.username, idx);
+                }, (pi * accounts.length + idx) * 1500); // Stagger by 1.5s each
             });
         });
     }, []);
 
     // ─── Refresh a single account's data via public analyzer ───
-    const refreshAccountData = async (platform: string, username: string, idx: number, currentAccounts?: Record<string, SavedAccount[]>) => {
+    const refreshAccountData = async (platform: string, username: string, idx: number, _unused?: any) => {
         const refreshKey = `${platform}-${idx}`;
         setRefreshingAccount(refreshKey);
         try {
@@ -119,15 +122,23 @@ export default function InsightsPage() {
             const data = await res.json();
             if (data.success || data.data) {
                 const newData = data.data || data;
+                // Always use functional update to get latest state
                 setPlatformAccounts(prev => {
-                    const base = currentAccounts || prev;
-                    const accs = [...(base[platform] || [])];
+                    const accs = [...(prev[platform] || [])];
                     if (accs[idx]) {
                         accs[idx] = { ...accs[idx], data: newData, lastFetched: new Date().toISOString() };
+                    } else {
+                        // Account may not exist in state yet (race condition on mount)
+                        // Re-load from localStorage and update
+                        const stored = loadPlatformAccounts(platform);
+                        if (stored[idx]) {
+                            stored[idx] = { ...stored[idx], data: newData, lastFetched: new Date().toISOString() };
+                            savePlatformAccounts(platform, stored);
+                            return { ...prev, [platform]: stored };
+                        }
                     }
-                    const updated = { ...base, [platform]: accs };
                     savePlatformAccounts(platform, accs);
-                    return updated;
+                    return { ...prev, [platform]: accs };
                 });
             }
         } catch { /* silent refresh failure */ }
