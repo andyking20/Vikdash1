@@ -1,0 +1,11 @@
+HTTP/1.1 200 OK
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+cache-control: no-store, no-cache, must-revalidate
+content-disposition: attachment; filename="next_logo.svg"; filename*=UTF-8''next_logo.svg
+content-length: 1375
+content-type: image/svg+xml
+x-original-filename: next_logo.svg
+Date: Wed, 25 Feb 2026 09:57:28 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+

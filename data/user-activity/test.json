@@ -1,0 +1,173 @@
+[
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772027539478_p0eoy3",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "csv",
+    "dateFrom": "2026-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T13:52:19.478Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772027588243_k72usz",
+    "platform": "tiktok",
+    "handle": "mrbeast",
+    "format": "csv",
+    "dateFrom": "2026-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 124742129,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T13:53:08.243Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772027650752_5u4b1l",
+    "platform": "facebook",
+    "handle": "cristiano",
+    "format": "xls",
+    "dateFrom": "2026-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 171510441,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T13:54:10.752Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772028449233_wi93qf",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "csv",
+    "dateFrom": "2026-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T14:07:29.233Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772028449760_jja6rs",
+    "platform": "youtube",
+    "handle": "PewDiePie",
+    "format": "csv",
+    "dateFrom": "2026-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 110000000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T14:07:29.760Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772028454670_unufhc",
+    "platform": "tiktok",
+    "handle": "mrbeast",
+    "format": "csv",
+    "dateFrom": "2026-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 124700000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T14:07:34.670Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772028464611_wfte59",
+    "platform": "tiktok",
+    "handle": "khaby.lame",
+    "format": "csv",
+    "dateFrom": "2026-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 162000000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T14:07:44.611Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772028725944_v8npw1",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "csv",
+    "dateFrom": "2026-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T14:12:05.943Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772028824759_ytj1hk",
+    "platform": "tiktok",
+    "handle": "mrbeast",
+    "format": "csv",
+    "dateFrom": "2026-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 124700000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T14:13:44.758Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772028840839_dfe88r",
+    "platform": "tiktok",
+    "handle": "khaby.lame",
+    "format": "csv",
+    "dateFrom": "2026-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 162000000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T14:14:00.839Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772028928482_zwnwcc",
+    "platform": "facebook",
+    "handle": "cristiano",
+    "format": "xls",
+    "dateFrom": "2026-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 171510659,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T14:15:28.481Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772046576911_a24dqu",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "csv",
+    "dateFrom": "2026-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-25T19:09:36.871Z"
+  }
+]

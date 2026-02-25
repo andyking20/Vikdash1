@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdapter } from '@/lib/adapters';
 import { ProfileData, formatNumber, calculateGrade, estimateRank } from '@/lib/platform-adapter';
 import { computeAnalytics } from '@/lib/computed-analytics';
+import { fetchProfileSnapshot } from '@/lib/snapshot-service';
 import fs from 'fs/promises';
 import path from 'path';
 

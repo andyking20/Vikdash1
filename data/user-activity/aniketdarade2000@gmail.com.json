@@ -1,0 +1,523 @@
+[
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772019791696_vp31zk",
+    "platform": "youtube",
+    "handle": "PewDiePie",
+    "format": "csv",
+    "dateFrom": "2025-12-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 110000000,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T11:43:11.696Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772019845609_9wb4fe",
+    "platform": "youtube",
+    "handle": "PewDiePie",
+    "format": "csv",
+    "dateFrom": "2025-12-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 110000000,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T11:44:05.609Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772019948256_jwmtyh",
+    "platform": "youtube",
+    "handle": "PewDiePie",
+    "format": "csv",
+    "dateFrom": "2025-12-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 110000000,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T11:45:48.256Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772019984740_tqciry",
+    "platform": "youtube",
+    "handle": "iuhuh",
+    "format": "xls",
+    "dateFrom": "2024-12-31",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 2,
+      "grade": "D",
+      "rank": "Growing"
+    },
+    "timestamp": "2026-02-25T11:46:24.740Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772019989702_455soo",
+    "platform": "youtube",
+    "handle": "iuhuh",
+    "format": "xls",
+    "dateFrom": "2024-12-31",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 2,
+      "grade": "D",
+      "rank": "Growing"
+    },
+    "timestamp": "2026-02-25T11:46:29.702Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772020218726_na5vnf",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "csv",
+    "dateFrom": "2025-12-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T11:50:18.725Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772020246907_33mbal",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "csv",
+    "dateFrom": "2025-12-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T11:50:46.907Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772020285278_p0l7m9",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "csv",
+    "dateFrom": "2025-12-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T11:51:25.278Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772020313898_s4r3nn",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "xls",
+    "dateFrom": "2025-12-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T11:51:53.898Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772020424892_vzp1x7",
+    "platform": "youtube",
+    "handle": "PewDiePie",
+    "format": "csv",
+    "dateFrom": "2025-12-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 110000000,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T11:53:44.892Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772022823344_oig38y",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "xls",
+    "dateFrom": "2025-12-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T12:33:43.344Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772023168680_6njxc3",
+    "platform": "youtube",
+    "handle": "beast ",
+    "format": "csv",
+    "dateFrom": "2023-01-04",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 1370000,
+      "grade": "A+",
+      "rank": "Top 0.1%"
+    },
+    "timestamp": "2026-02-25T12:39:28.680Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772023171200_yt3goq",
+    "platform": "youtube",
+    "handle": "beast ",
+    "format": "csv",
+    "dateFrom": "2023-01-04",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 1370000,
+      "grade": "A+",
+      "rank": "Top 0.1%"
+    },
+    "timestamp": "2026-02-25T12:39:31.200Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772023799643_4udca0",
+    "platform": "youtube",
+    "handle": "beast ",
+    "format": "csv",
+    "dateFrom": "2023-01-04",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 1370000,
+      "grade": "A+",
+      "rank": "Top 0.1%"
+    },
+    "timestamp": "2026-02-25T12:49:59.643Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772023805847_es9gkk",
+    "platform": "youtube",
+    "handle": "beast ",
+    "format": "csv",
+    "dateFrom": "2023-01-04",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 1370000,
+      "grade": "A+",
+      "rank": "Top 0.1%"
+    },
+    "timestamp": "2026-02-25T12:50:05.847Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772023885003_2hg570",
+    "platform": "youtube",
+    "handle": "mr beast ",
+    "format": "xls",
+    "dateFrom": "2025-01-28",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 0,
+      "grade": "D",
+      "rank": "Growing"
+    },
+    "timestamp": "2026-02-25T12:51:25.003Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772023887734_k63f8e",
+    "platform": "youtube",
+    "handle": "mr beast ",
+    "format": "xls",
+    "dateFrom": "2025-01-28",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 0,
+      "grade": "D",
+      "rank": "Growing"
+    },
+    "timestamp": "2026-02-25T12:51:27.734Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772023890898_pq51sm",
+    "platform": "youtube",
+    "handle": "mr beast ",
+    "format": "csv",
+    "dateFrom": "2025-01-28",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 0,
+      "grade": "D",
+      "rank": "Growing"
+    },
+    "timestamp": "2026-02-25T12:51:30.898Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772023978784_awwzjl",
+    "platform": "instagram",
+    "handle": "https://www.instagram.com/brandset___/",
+    "format": "csv",
+    "dateFrom": "2024-10-31",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 0,
+      "grade": "D",
+      "rank": "Growing"
+    },
+    "timestamp": "2026-02-25T12:52:58.784Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772023980668_9giq3b",
+    "platform": "instagram",
+    "handle": "https://www.instagram.com/brandset___/",
+    "format": "csv",
+    "dateFrom": "2024-10-31",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 0,
+      "grade": "D",
+      "rank": "Growing"
+    },
+    "timestamp": "2026-02-25T12:53:00.668Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772023982610_2a6kr3",
+    "platform": "instagram",
+    "handle": "https://www.instagram.com/brandset___/",
+    "format": "xls",
+    "dateFrom": "2024-10-31",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 0,
+      "grade": "D",
+      "rank": "Growing"
+    },
+    "timestamp": "2026-02-25T12:53:02.610Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772024013263_5hzwb4",
+    "platform": "instagram",
+    "handle": "https://www.instagram.com/brandset___/",
+    "format": "xls",
+    "dateFrom": "2024-10-31",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 0,
+      "grade": "D",
+      "rank": "Growing"
+    },
+    "timestamp": "2026-02-25T12:53:33.263Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772024594309_mpylr6",
+    "platform": "instagram",
+    "handle": "brandset___",
+    "format": "csv",
+    "dateFrom": "2025-10-21",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 0,
+      "grade": "D",
+      "rank": "Growing"
+    },
+    "timestamp": "2026-02-25T13:03:14.308Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772024597185_xqlihs",
+    "platform": "instagram",
+    "handle": "brandset___",
+    "format": "csv",
+    "dateFrom": "2025-10-21",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 0,
+      "grade": "D",
+      "rank": "Growing"
+    },
+    "timestamp": "2026-02-25T13:03:17.185Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772024599453_a5ifom",
+    "platform": "instagram",
+    "handle": "brandset___",
+    "format": "xls",
+    "dateFrom": "2025-10-21",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 0,
+      "grade": "D",
+      "rank": "Growing"
+    },
+    "timestamp": "2026-02-25T13:03:19.453Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772024638973_l7xqb1",
+    "platform": "youtube",
+    "handle": "beast",
+    "format": "csv",
+    "dateFrom": "2023-01-21",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 1370000,
+      "grade": "A+",
+      "rank": "Top 0.1%"
+    },
+    "timestamp": "2026-02-25T13:03:58.973Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772024641246_nctoy9",
+    "platform": "youtube",
+    "handle": "beast",
+    "format": "csv",
+    "dateFrom": "2023-01-21",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 1370000,
+      "grade": "A+",
+      "rank": "Top 0.1%"
+    },
+    "timestamp": "2026-02-25T13:04:01.246Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772024698028_cpcvj6",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "csv",
+    "dateFrom": "2023-01-21",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T13:04:58.028Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772024700317_uc05i1",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "csv",
+    "dateFrom": "2023-01-21",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T13:05:00.317Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772024735057_a8ee95",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "xls",
+    "dateFrom": "2023-01-21",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T13:05:35.057Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772024742465_uoqy3g",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "xls",
+    "dateFrom": "2023-01-21",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 468000000,
+      "grade": "S+",
+      "rank": "Top 0.001%"
+    },
+    "timestamp": "2026-02-25T13:05:42.465Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772031684125_nlyllq",
+    "platform": "twitter",
+    "handle": "AndycryptoCEO",
+    "format": "csv",
+    "dateFrom": "2026-02-05",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 3,
+      "grade": "B-"
+    },
+    "timestamp": "2026-02-25T15:01:24.089Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772031703378_0bdxsa",
+    "platform": "twitter",
+    "handle": "AndycryptoCEO",
+    "format": "csv",
+    "dateFrom": "2026-02-05",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 3,
+      "grade": "B-"
+    },
+    "timestamp": "2026-02-25T15:01:43.377Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772031749983_zwdkj5",
+    "platform": "instagram",
+    "handle": "brandset___",
+    "format": "csv",
+    "dateFrom": "2024-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 27,
+      "grade": "B"
+    },
+    "timestamp": "2026-02-25T15:02:29.983Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772031752460_otwgnk",
+    "platform": "instagram",
+    "handle": "brandset___",
+    "format": "csv",
+    "dateFrom": "2024-02-25",
+    "dateTo": "2026-02-25",
+    "metrics": {
+      "followers": 27,
+      "grade": "B"
+    },
+    "timestamp": "2026-02-25T15:02:32.460Z"
+  }
+]

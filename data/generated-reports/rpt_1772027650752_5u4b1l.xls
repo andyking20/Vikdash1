@@ -1,0 +1,53 @@
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Report</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+<style>
+body{font-family:Calibri,Arial,sans-serif}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid #ccc;padding:8px 12px;font-size:11pt}
+th{background:#2d2d2d;color:white;font-weight:bold;text-align:left}
+.section{background:#1a1a2e;color:#ff4444;font-weight:bold;font-size:13pt;padding:10px 12px}
+.header{background:#0a0a1a;color:#00e676;font-size:16pt;font-weight:bold;text-align:center;padding:14px}
+.label{background:#f5f5f5;font-weight:600;color:#333;width:220px}
+.value{font-weight:bold;color:#1a1a1a}
+.grade{color:#ff8800;font-weight:bold;font-size:16pt}
+.highlight{color:#00aa00;font-weight:bold}
+</style>
+</head>
+<body>
+<table>
+<tr><td class="header" colspan="2">WeDash Marketing — facebook Report — @cristiano</td></tr>
+<tr><td colspan="2">&nbsp;</td></tr>
+
+<tr><td class="section" colspan="2">📋 Report Information</td></tr>
+<tr><th>Field</th><th>Value</th></tr>
+<tr><td class="label">Platform</td><td class="value">facebook</td></tr>
+<tr><td class="label">Handle</td><td>@cristiano</td></tr>
+<tr><td class="label">Date Range</td><td>2026-02-25 to 2026-02-25</td></tr>
+<tr><td class="label">Generated</td><td>2026-02-25T13:54:10.752Z</td></tr>
+<tr><td class="label">Source</td><td>WeDash Public Analyzer</td></tr>
+<tr><td colspan="2">&nbsp;</td></tr>
+
+<tr><td class="section" colspan="2">👤 Profile</td></tr>
+<tr><th>Field</th><th>Value</th></tr>
+<tr><td class="label">Display Name</td><td class="value">Play unseen stories</td></tr>
+<tr><td class="label">Bio</td><td>Explore the things you love.</td></tr>
+<tr><td class="label">Verified</td><td>No</td></tr>
+<tr><td class="label">Profile URL</td><td>https://facebook.com/cristiano</td></tr>
+<tr><td colspan="2">&nbsp;</td></tr>
+
+<tr><td class="section" colspan="2">📊 Key Metrics</td></tr>
+<tr><th>Metric</th><th>Value</th></tr>
+<tr><td class="label">Followers</td><td class="highlight">171,510,441</td></tr>
+<tr><td class="label">Friends</td><td class="value">0</td></tr>
+<tr><td class="label">Posts</td><td class="value">0</td></tr>
+<tr><td class="label">Page Likes</td><td class="value">0</td></tr>
+<tr><td class="label">Avg Likes per Post</td><td class="value">0</td></tr>
+<tr><td class="label">Avg Comments per Post</td><td class="value">0</td></tr>
+<tr><td class="label">Engagement Rate</td><td class="highlight">0%</td></tr>
+<tr><td class="label">Grade</td><td class="grade">S+</td></tr>
+<tr><td class="label">Rank</td><td class="highlight">Top 0.001%</td></tr>
+
+</table>
+</body></html>
