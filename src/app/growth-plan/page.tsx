@@ -333,10 +333,6 @@ export default function GrowthPlanPage() {
                                 q: 'What happens if I hit my report limit?',
                                 a: 'You\'ll see a prompt to upgrade your plan. Your existing reports and data remain safe.',
                             },
-                            {
-                                q: 'Do you offer refunds?',
-                                a: 'Yes, we offer a 14-day money-back guarantee on all paid plans.',
-                            },
                         ].map((faq, i) => (
                             <div key={i} style={{
                                 textAlign: 'left', padding: '18px 20px', marginBottom: '12px',
