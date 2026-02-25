@@ -190,7 +190,7 @@ export default function PricingPage() {
                         </div>
                         <div className="faq-item">
                             <h4>Is there a free trial for paid plans?</h4>
-                            <p>Yes! All paid plans include a 14-day free trial. No credit card required.</p>
+                            <p>No, we do not offer a free trial at this time, however our Free plan allows you to try the basic features.</p>
                         </div>
                         <div className="faq-item">
                             <h4>What is Marko AI?</h4>
