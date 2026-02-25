@@ -20,59 +20,20 @@ export default function OverviewPage() {
     ];
 
     const overviewStats = [
-        { label: 'Total Spend', value: '$45,230', change: '+12%', positive: true },
-        { label: 'Total Revenue', value: '$187,650', change: '+23%', positive: true },
-        { label: 'Profit', value: '$142,420', change: '+28%', positive: true },
-        { label: 'ROAS', value: '4.15x', change: '+8%', positive: true },
-        { label: 'Conversions', value: '4,892', change: '+18%', positive: true },
-        { label: 'Avg. Order Value', value: '$38.35', change: '+4%', positive: true },
-    ];
-
-    const platformPerformance = [
-        {
-            platform: 'Google Ads',
-            icon: '🔵',
-            spend: '$18,450',
-            revenue: '$78,900',
-            roas: '4.3x',
-            conversions: '1,892',
-            ctr: '3.4%',
-        },
-        {
-            platform: 'Meta Ads',
-            icon: '📘',
-            spend: '$15,230',
-            revenue: '$62,340',
-            roas: '4.1x',
-            conversions: '1,456',
-            ctr: '2.8%',
-        },
-        {
-            platform: 'TikTok Ads',
-            icon: '🎵',
-            spend: '$8,120',
-            revenue: '$36,890',
-            roas: '4.5x',
-            conversions: '987',
-            ctr: '4.2%',
-        },
-        {
-            platform: 'YouTube',
-            icon: '▶️',
-            spend: '$3,430',
-            revenue: '$9,520',
-            roas: '2.8x',
-            conversions: '557',
-            ctr: '1.9%',
-        },
+        { label: 'Total Spend', value: '$24,500', change: '+5%', positive: false },
+        { label: 'Impressions', value: '1.2M', change: '+12%', positive: true },
+        { label: 'Clicks', value: '45,200', change: '+8%', positive: true },
+        { label: 'Conversions', value: '1,240', change: '+15%', positive: true },
+        { label: 'Conv. Value', value: '$84,300', change: '+22%', positive: true },
+        { label: 'ROAS', value: '3.44x', change: '+11%', positive: true },
     ];
 
     const topCampaigns = [
-        { name: 'Black Friday Retargeting', spend: '$4,200', revenue: '$28,560', roas: '6.8x' },
-        { name: 'Holiday Sale - Lookalike', spend: '$3,800', revenue: '$19,450', roas: '5.1x' },
-        { name: 'Winter Collection Launch', spend: '$2,900', revenue: '$13,920', roas: '4.8x' },
-        { name: 'Brand Awareness - Video', spend: '$5,200', revenue: '$22,360', roas: '4.3x' },
-        { name: 'Cart Abandonment - Email', spend: '$1,200', revenue: '$4,920', roas: '4.1x' },
+        { name: 'PMax - Catch All', type: 'Performance Max', spend: '$8,200', revenue: '$34,440', roas: '4.2x' },
+        { name: 'Search - Brand Terms', type: 'Search', spend: '$3,100', revenue: '$26,350', roas: '8.5x' },
+        { name: 'Shopping - Top Sellers', type: 'Shopping', spend: '$5,400', revenue: '$20,520', roas: '3.8x' },
+        { name: 'Video - Awareness Q3', type: 'Video', spend: '$4,800', revenue: '$6,720', roas: '1.4x' },
+        { name: 'Display - Retargeting', type: 'Display', spend: '$3,000', revenue: '$8,700', roas: '2.9x' },
     ];
 
     return (
@@ -167,6 +128,7 @@ export default function OverviewPage() {
                                 <thead>
                                     <tr>
                                         <th>Campaign</th>
+                                        <th>Type</th>
                                         <th>Spend</th>
                                         <th>Revenue</th>
                                         <th>ROAS</th>
@@ -176,6 +138,17 @@ export default function OverviewPage() {
                                     {topCampaigns.map((campaign, idx) => (
                                         <tr key={idx}>
                                             <td style={{ fontWeight: 500 }}>{campaign.name}</td>
+                                            <td>
+                                                <span style={{
+                                                    padding: '2px 8px',
+                                                    background: 'var(--bg-elevated)',
+                                                    borderRadius: '4px',
+                                                    color: 'var(--text-secondary)',
+                                                    fontSize: '12px',
+                                                }}>
+                                                    {campaign.type}
+                                                </span>
+                                            </td>
                                             <td>{campaign.spend}</td>
                                             <td style={{ color: 'var(--chart-positive)' }}>{campaign.revenue}</td>
                                             <td>
@@ -197,54 +170,7 @@ export default function OverviewPage() {
                         </div>
                     </div>
 
-                    {/* Platform Performance */}
-                    <div className="card">
-                        <div className="card-header">
-                            <h2 className="card-title">Platform Performance</h2>
-                        </div>
-                        <table className="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Platform</th>
-                                    <th>Spend</th>
-                                    <th>Revenue</th>
-                                    <th>ROAS</th>
-                                    <th>Conversions</th>
-                                    <th>CTR</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {platformPerformance.map((platform, idx) => (
-                                    <tr key={idx}>
-                                        <td style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 500 }}>
-                                            <span>{platform.icon}</span>
-                                            {platform.platform}
-                                        </td>
-                                        <td>{platform.spend}</td>
-                                        <td style={{ color: 'var(--chart-positive)' }}>{platform.revenue}</td>
-                                        <td>
-                                            <span style={{
-                                                padding: '2px 8px',
-                                                background: parseFloat(platform.roas) >= 4
-                                                    ? 'rgba(0, 230, 118, 0.15)'
-                                                    : 'rgba(255, 82, 82, 0.15)',
-                                                borderRadius: '4px',
-                                                color: parseFloat(platform.roas) >= 4
-                                                    ? 'var(--chart-positive)'
-                                                    : 'var(--chart-warning)',
-                                                fontSize: '12px',
-                                                fontWeight: 600,
-                                            }}>
-                                                {platform.roas}
-                                            </span>
-                                        </td>
-                                        <td>{platform.conversions}</td>
-                                        <td>{platform.ctr}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+
                 </div>
             </main>
 
