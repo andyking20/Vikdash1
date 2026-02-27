@@ -1,51 +1,38 @@
-'use client';
+﻿'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
+import { useRouter } from 'next/navigation';
 
-interface MarkoSearchProps {
-    onOpenModal?: () => void;
-}
+const MarkoSearch: React.FC = () => {
+    const router = useRouter();
 
-const MarkoSearch: React.FC<MarkoSearchProps> = ({ onOpenModal }) => {
-    const [inputValue, setInputValue] = useState('');
-    const [isActive, setIsActive] = useState(false);
-    const inputRef = useRef<HTMLInputElement>(null);
-
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-                e.preventDefault();
-                inputRef.current?.focus();
-                if (onOpenModal) onOpenModal();
-            }
-            if (e.key === 'Escape') {
-                inputRef.current?.blur();
-                setIsActive(false);
-            }
-        };
-
-        document.addEventListener('keydown', handleKeyDown);
-        return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [onOpenModal]);
+    const handleClick = () => {
+        router.push('/marko');
+    };
 
     return (
-        <div className={`rocky-search ${isActive ? 'active' : ''}`}>
+        <div
+            className="rocky-search"
+            onClick={handleClick}
+            style={{ cursor: 'pointer' }}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleClick(); }}
+        >
             <span className="rocky-search-icon">
                 <SearchIcon />
             </span>
-            <input
-                ref={inputRef}
-                type="text"
+            <span
                 className="rocky-search-input"
-                placeholder="Ask Marko anything... 'Why did ROAS drop yesterday?'"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onFocus={() => {
-                    setIsActive(true);
-                    if (onOpenModal) onOpenModal();
+                style={{
+                    color: 'var(--text-muted)',
+                    fontSize: '13px',
+                    pointerEvents: 'none',
+                    userSelect: 'none',
                 }}
-                onBlur={() => setIsActive(false)}
-            />
+            >
+                Ask Marko anything... &apos;Why did ROAS drop yesterday?&apos;
+            </span>
             <div className="rocky-search-shortcut">
                 <span className="shortcut-key">ctrl</span>
                 <span className="shortcut-key">K</span>

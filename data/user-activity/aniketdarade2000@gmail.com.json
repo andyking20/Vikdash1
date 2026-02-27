@@ -575,5 +575,47 @@
       "grade": "A"
     },
     "timestamp": "2026-02-25T20:39:46.339Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772193337790_hv8azq",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "csv",
+    "dateFrom": "2025-12-27",
+    "dateTo": "2026-02-27",
+    "metrics": {
+      "followers": 469000000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-27T11:55:37.753Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772193363286_2t91q2",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "csv",
+    "dateFrom": "2025-12-27",
+    "dateTo": "2026-02-27",
+    "metrics": {
+      "followers": 469000000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-27T11:56:03.286Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772193379279_z5jt4l",
+    "platform": "youtube",
+    "handle": "MrBeast",
+    "format": "csv",
+    "dateFrom": "2025-12-27",
+    "dateTo": "2026-02-27",
+    "metrics": {
+      "followers": 469000000,
+      "grade": "A+"
+    },
+    "timestamp": "2026-02-27T11:56:19.279Z"
   }
 ]

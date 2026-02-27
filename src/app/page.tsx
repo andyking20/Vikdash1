@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect } from 'react';
 import Sidebar from '@/components/Sidebar';
@@ -226,7 +226,7 @@ export default function Home() {
       <Sidebar />
       <main className="main-content">
         <TopBar>
-          <MarkoSearch onOpenModal={() => setIsMarkoModalOpen(true)} />
+          <MarkoSearch />
         </TopBar>
 
         <div className="page-content">

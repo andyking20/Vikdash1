@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -1090,7 +1090,7 @@ export default function InsightsPage() {
             <Sidebar />
             <main className="main-content">
                 <TopBar>
-                    <MarkoSearch onOpenModal={() => setisMarkoModalOpen(true)} />
+                    <MarkoSearch />
                 </TopBar>
 
                 <div className="page-content" style={{ display: 'flex', gap: '0' }}>

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { AuthProvider, ProtectedRoute } from '@/components/AuthProvider';
 import { SessionProvider } from "next-auth/react";

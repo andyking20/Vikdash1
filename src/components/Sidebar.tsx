@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -53,6 +53,12 @@ const Sidebar: React.FC = () => {
             label: 'Public Analyzer',
             href: '/public/analyzer',
             badge: 'Free',
+        },
+        {
+            icon: <MarkoIcon />,
+            label: 'Marko AI',
+            href: '/marko',
+            badge: 'AI',
         },
     ];
 
@@ -321,6 +327,16 @@ const AnalyzerIcon = () => (
         <path d="M21 21L16.65 16.65" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         <path d="M8 11H14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         <path d="M11 8V14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+);
+
+const MarkoIcon = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" />
+        <path d="M8 12C8 9.79 9.79 8 12 8C14.21 8 16 9.79 16 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="12" cy="12" r="2" fill="currentColor" />
+        <path d="M12 2V4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <path d="M12 20V22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
 );
 

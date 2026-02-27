@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -134,7 +134,7 @@ export default function GrowthPlanPage() {
         <div className="app-container">
             <Sidebar />
             <main className="main-content">
-                <TopBar><MarkoSearch onOpenModal={() => setIsMarkoModalOpen(true)} /></TopBar>
+                <TopBar><MarkoSearch /></TopBar>
 
                 <div className="page-content">
                     {/* Header */}

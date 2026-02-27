@@ -8,7 +8,7 @@ import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
 import { getOrCreateVikDashId, lookupUserByVikDashId, sendNotification } from '@/lib/vikdashId';
 
-// ─── Types ───────────────────────────────────────────────────────
+// --- Types -------------------------------------------------------
 interface SpaceMember {
     id: string;
     name: string;
@@ -50,17 +50,17 @@ interface Space {
     createdBy: string;
 }
 
-// ─── Default Demo Data ────────────────────────────────────────────
+// --- Default Demo Data --------------------------------------------
 const DEFAULT_SPACES: Space[] = [];
 
 const PLATFORM_COLORS: Record<string, string> = {
     Instagram: '#E1306C', YouTube: '#FF0000', TikTok: '#25F4EE',
     Facebook: '#1877F2', Twitter: '#1DA1F2', 'Multi-Platform': '#FF6B35',
 };
-const TYPE_ICONS: Record<string, string> = { PDF: '📄', CSV: '📊', PPT: '📑', Image: '🖼️', Dashboard: '🖥️', Chart: '📈' };
+const TYPE_ICONS: Record<string, string> = { PDF: '??', CSV: '??', PPT: '??', Image: '???', Dashboard: '???', Chart: '??' };
 const ROLE_COLORS: Record<string, string> = { Owner: '#FF0000', Admin: '#FFD600', Member: '#00E676', Viewer: '#888' };
 
-// ─── Marko Inline Chat Component ─────────────────────────────────
+// --- Marko Inline Chat Component ---------------------------------
 function MarkoSpaceChat({ space }: { space: Space }) {
     const [messages, setMessages] = useState<{ role: string; content: string }[]>([]);
     const [input, setInput] = useState('');
@@ -99,19 +99,19 @@ function MarkoSpaceChat({ space }: { space: Space }) {
         const topMember = [...s.members].sort((a, b) => b.reportsAdded - a.reportsAdded)[0];
 
         if (ql.includes('member') || ql.includes('team') || ql.includes('who')) {
-            return `👥 **${s.name} Team Overview**\n\n${s.members.map(m => `• **${m.name}** (${m.role}) — ${m.reportsAdded} reports, active ${m.lastActive}`).join('\n')}\n\n**Top Contributor:** ${topMember.name} with ${topMember.reportsAdded} reports uploaded.\n\n_Platforms covered: ${[...new Set(s.members.flatMap(m => m.platforms))].join(', ')}_`;
+            return `?? **${s.name} Team Overview**\n\n${s.members.map(m => `� **${m.name}** (${m.role}) � ${m.reportsAdded} reports, active ${m.lastActive}`).join('\n')}\n\n**Top Contributor:** ${topMember.name} with ${topMember.reportsAdded} reports uploaded.\n\n_Platforms covered: ${[...new Set(s.members.flatMap(m => m.platforms))].join(', ')}_`;
         }
         if (ql.includes('report') || ql.includes('download')) {
-            return `📊 **${s.name} Reports Summary**\n\nTotal Reports: **${s.reports.length}**\nTotal Downloads: **${totalDownloads}**\n\n**Most Downloaded:** "${topReport?.title}" — ${topReport?.downloads} downloads\n\n${s.reports.map(r => `• ${TYPE_ICONS[r.type]} ${r.title} (${r.downloads} downloads)`).join('\n')}\n\n_All reports are sourced from your connected analytics platforms._`;
+            return `?? **${s.name} Reports Summary**\n\nTotal Reports: **${s.reports.length}**\nTotal Downloads: **${totalDownloads}**\n\n**Most Downloaded:** "${topReport?.title}" � ${topReport?.downloads} downloads\n\n${s.reports.map(r => `� ${TYPE_ICONS[r.type]} ${r.title} (${r.downloads} downloads)`).join('\n')}\n\n_All reports are sourced from your connected analytics platforms._`;
         }
         if (ql.includes('activity') || ql.includes('recent') || ql.includes('latest')) {
-            return `⚡ **Recent Activity in ${s.name}**\n\n${s.activity.map(a => `${a.icon} **${a.user}** ${a.action} "${a.target}" — ${a.time}`).join('\n')}\n\n**Insight:** Activity is highest from ${s.members[0]?.name}. Consider scheduling a weekly sync to align on reports.`;
+            return `? **Recent Activity in ${s.name}**\n\n${s.activity.map(a => `${a.icon} **${a.user}** ${a.action} "${a.target}" � ${a.time}`).join('\n')}\n\n**Insight:** Activity is highest from ${s.members[0]?.name}. Consider scheduling a weekly sync to align on reports.`;
         }
         if (ql.includes('platform') || ql.includes('instagram') || ql.includes('youtube') || ql.includes('tiktok')) {
             const platforms = [...new Set(s.reports.map(r => r.platform))];
-            return `📱 **Platform Coverage in ${s.name}**\n\nPlatforms tracked: **${platforms.join(', ')}**\n\nTop platform by reports: **${s.reports[0]?.platform}**\n\n**Recommendation:** Based on the activity in this space, I suggest focusing your next report on engagement benchmarking across all platforms.`;
+            return `?? **Platform Coverage in ${s.name}**\n\nPlatforms tracked: **${platforms.join(', ')}**\n\nTop platform by reports: **${s.reports[0]?.platform}**\n\n**Recommendation:** Based on the activity in this space, I suggest focusing your next report on engagement benchmarking across all platforms.`;
         }
-        return `🤖 **Marko analyzing ${s.name}...**\n\n• Members: **${s.members.length}** across ${[...new Set(s.members.flatMap(m => m.platforms))].length} platforms\n• Reports: **${s.reports.length}** total, **${totalDownloads}** downloads\n• Most active: **${topMember.name}**\n• Top report: **"${topReport?.title}"** (${topReport?.downloads} downloads)\n\nAsk me about team members, reports, activity, or platform performance in this space!`;
+        return `?? **Marko analyzing ${s.name}...**\n\n� Members: **${s.members.length}** across ${[...new Set(s.members.flatMap(m => m.platforms))].length} platforms\n� Reports: **${s.reports.length}** total, **${totalDownloads}** downloads\n� Most active: **${topMember.name}**\n� Top report: **"${topReport?.title}"** (${topReport?.downloads} downloads)\n\nAsk me about team members, reports, activity, or platform performance in this space!`;
     };
 
     const prompts = ['Who are the most active members?', 'Show report download stats', 'What happened recently?', 'Which platforms are covered?'];
@@ -127,7 +127,7 @@ function MarkoSpaceChat({ space }: { space: Space }) {
                     <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>Marko AI <span style={{ fontSize: '10px', background: 'rgba(255,0,0,0.15)', color: '#FF0000', padding: '2px 7px', borderRadius: '99px', marginLeft: '6px', fontWeight: 600 }}>Space Analyst</span></div>
                     <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Ask about members, reports, activity & platform performance</div>
                 </div>
-                <div style={{ fontSize: '12px', color: 'var(--text-muted)', transition: 'transform 0.2s', transform: open ? 'rotate(180deg)' : 'none' }}>▼</div>
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)', transition: 'transform 0.2s', transform: open ? 'rotate(180deg)' : 'none' }}>?</div>
             </div>
 
             {open && (
@@ -135,7 +135,7 @@ function MarkoSpaceChat({ space }: { space: Space }) {
                     <div style={{ maxHeight: '280px', overflowY: 'auto', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                         {messages.length === 0 && (
                             <div style={{ textAlign: 'center', padding: '8px 0' }}>
-                                <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '12px' }}>Ask Marko anything about this space →</div>
+                                <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '12px' }}>Ask Marko anything about this space ?</div>
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
                                     {prompts.map((p, i) => (
                                         <button key={i} onClick={() => sendMessage(p)}
@@ -173,7 +173,7 @@ function MarkoSpaceChat({ space }: { space: Space }) {
                         />
                         <button onClick={() => sendMessage('')} disabled={!input.trim()}
                             style={{ padding: '9px 16px', borderRadius: '10px', background: input.trim() ? '#FF0000' : 'var(--bg-elevated)', color: 'white', border: 'none', cursor: input.trim() ? 'pointer' : 'not-allowed', fontSize: '14px', transition: 'background 0.2s' }}>
-                            ↑
+                            ?
                         </button>
                     </div>
                 </div>
@@ -182,7 +182,7 @@ function MarkoSpaceChat({ space }: { space: Space }) {
     );
 }
 
-// ─── Space Detail View ────────────────────────────────────────────
+// --- Space Detail View --------------------------------------------
 function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, currentUserName }: {
     space: Space; onBack: () => void; onUpdate: (s: Space) => void;
     userPlan: 'basic' | 'pro'; currentUserVikDashId: string; currentUserName: string;
@@ -216,10 +216,10 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
     const topMember = [...space.members].sort((a, b) => b.reportsAdded - a.reportsAdded)[0];
 
     const kpis = [
-        { label: 'Members', value: space.members.length, icon: '👥', color: '#1E88E5' },
-        { label: 'Total Reports', value: space.reports.length, icon: '📊', color: '#FF6B35' },
-        { label: 'Total Downloads', value: totalDownloads, icon: '📥', color: '#00E676' },
-        { label: 'Platforms', value: platforms.length, icon: '🌐', color: '#833AB4' },
+        { label: 'Members', value: space.members.length, icon: '??', color: '#1E88E5' },
+        { label: 'Total Reports', value: space.reports.length, icon: '??', color: '#FF6B35' },
+        { label: 'Total Downloads', value: totalDownloads, icon: '??', color: '#00E676' },
+        { label: 'Platforms', value: platforms.length, icon: '??', color: '#833AB4' },
     ];
 
     const handleInvite = () => {
@@ -232,11 +232,11 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
             avatar: (found?.name || inviteId.trim())[0]?.toUpperCase() || '?', role: inviteRole,
             reportsAdded: 0, lastActive: 'Invited', platforms: [],
         };
-        const updated = { ...space, members: [...space.members, newMember], activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'invited', target: newMember.name, time: 'Just now', icon: '✉️' }, ...space.activity] };
+        const updated = { ...space, members: [...space.members, newMember], activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'invited', target: newMember.name, time: 'Just now', icon: '??' }, ...space.activity] };
         onUpdate(updated);
         // Send notification to invitee
         sendNotification({ type: 'space_invite', title: `You've been invited to "${space.name}"`, body: `${currentUserName} (${currentUserVikDashId}) invited you as ${inviteRole}`, spaceName: space.name, spaceId: space.id, fromName: currentUserName, fromVikDashId: currentUserVikDashId, toVikDashId: inviteId.trim().toUpperCase() });
-        setInviteMsg(`✅ Invitation sent to ${inviteId.trim()}! They will see it in their notification bell.`);
+        setInviteMsg(`? Invitation sent to ${inviteId.trim()}! They will see it in their notification bell.`);
         setInviteId('');
         setTimeout(() => { setInviteMsg(''); setShowInvite(false); }, 2500);
     };
@@ -244,7 +244,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
     const handleRemoveMember = (memberId: string) => {
         const m = space.members.find(m => m.id === memberId);
         if (!m || m.role === 'Owner') return;
-        onUpdate({ ...space, members: space.members.filter(m => m.id !== memberId), activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'removed', target: m.name, time: 'Just now', icon: '🚫' }, ...space.activity] });
+        onUpdate({ ...space, members: space.members.filter(m => m.id !== memberId), activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'removed', target: m.name, time: 'Just now', icon: '??' }, ...space.activity] });
     };
 
     const handleUpload = async () => {
@@ -278,7 +278,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
             addedBy: currentUserName, addedAt: new Date().toISOString().split('T')[0],
             type: uploadType, size: actualSize, downloads: 0,
         };
-        onUpdate({ ...space, reports: [newReport, ...space.reports], activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'uploaded', target: uploadTitle, time: 'Just now', icon: '📤' }, ...space.activity] });
+        onUpdate({ ...space, reports: [newReport, ...space.reports], activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'uploaded', target: uploadTitle, time: 'Just now', icon: '??' }, ...space.activity] });
         setUploadTitle(''); setUploadFile(null); setShowUpload(false);
         setIsUploading(false);
     };
@@ -337,7 +337,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
         }
 
         const updatedReports = space.reports.map(r => r.id === report.id ? { ...r, downloads: r.downloads + 1 } : r);
-        onUpdate({ ...space, reports: updatedReports, activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'downloaded', target: report.title, time: 'Just now', icon: '📥' }, ...space.activity] });
+        onUpdate({ ...space, reports: updatedReports, activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'downloaded', target: report.title, time: 'Just now', icon: '??' }, ...space.activity] });
     };
 
     const MODAL_STYLE: React.CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' };
@@ -348,22 +348,22 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
             {/* Back button + Header */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '28px' }}>
                 <button onClick={onBack} style={{ padding: '8px 14px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    ← Back
+                    ? Back
                 </button>
                 <div style={{ width: '52px', height: '52px', background: `${space.color}20`, borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '26px', border: `1.5px solid ${space.color}40` }}>
                     {space.icon}
                 </div>
                 <div style={{ flex: 1 }}>
                     <h1 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>{space.name}</h1>
-                    <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>{space.description} · Created {space.createdAt} by {space.createdBy}
+                    <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>{space.description} � Created {space.createdAt} by {space.createdBy}
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '10px', padding: '1px 8px', borderRadius: '99px', background: userPlan === 'pro' ? 'rgba(255,214,0,0.12)' : 'rgba(255,0,0,0.08)', color: userPlan === 'pro' ? '#FFD600' : '#FF0000', fontSize: '10px', fontWeight: 700 }}>
-                            {userPlan.toUpperCase()} · {space.members.length}/{PLAN_LIMIT} members
+                            {userPlan.toUpperCase()} � {space.members.length}/{PLAN_LIMIT} members
                         </span>
                     </p>
                 </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
                     {isAdmin && <button onClick={() => setShowInvite(true)} style={{ padding: '8px 16px', borderRadius: '10px', background: space.color, color: 'white', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}>+ Invite</button>}
-                    {isAdmin && <button onClick={() => setShowSettings(true)} style={{ padding: '8px 16px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px' }}>⚙ Settings</button>}
+                    {isAdmin && <button onClick={() => setShowSettings(true)} style={{ padding: '8px 16px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px' }}>? Settings</button>}
                 </div>
             </div>
 
@@ -390,7 +390,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                 {platforms.map(p => (
                     <span key={p} style={{ padding: '4px 12px', borderRadius: '99px', background: `${PLATFORM_COLORS[p] || '#888'}18`, color: PLATFORM_COLORS[p] || '#888', border: `1px solid ${PLATFORM_COLORS[p] || '#888'}30`, fontSize: '12px', fontWeight: 600 }}>{p}</span>
                 ))}
-                <span style={{ fontSize: '12px', color: 'var(--text-muted)', marginLeft: 'auto' }}>Top contributor: <b style={{ color: 'var(--text-primary)' }}>{topMember?.name}</b> — {topMember?.reportsAdded} reports</span>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)', marginLeft: 'auto' }}>Top contributor: <b style={{ color: 'var(--text-primary)' }}>{topMember?.name}</b> � {topMember?.reportsAdded} reports</span>
             </div>
 
             {/* Tab Nav */}
@@ -398,7 +398,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                 {(['overview', 'members', 'reports', 'activity'] as const).map(t => (
                     <button key={t} onClick={() => setTab(t)}
                         style={{ padding: '7px 18px', borderRadius: '9px', border: 'none', background: tab === t ? space.color : 'transparent', color: tab === t ? 'white' : 'var(--text-muted)', fontSize: '13px', fontWeight: 600, cursor: 'pointer', textTransform: 'capitalize', transition: 'all 0.2s' }}>
-                        {t === 'overview' ? '📋 Overview' : t === 'members' ? '👥 Members' : t === 'reports' ? '📊 Reports' : '⚡ Activity'}
+                        {t === 'overview' ? '?? Overview' : t === 'members' ? '?? Members' : t === 'reports' ? '?? Reports' : '? Activity'}
                     </button>
                 ))}
             </div>
@@ -409,7 +409,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                     {/* Reports table */}
                     <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', overflow: 'hidden' }}>
                         <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>📊 Recent Reports</span>
+                            <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>?? Recent Reports</span>
                             <button onClick={() => setShowUpload(true)} style={{ padding: '5px 12px', borderRadius: '8px', background: `${space.color}18`, color: space.color, border: `1px solid ${space.color}30`, fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}>+ Upload Report</button>
                         </div>
                         {space.reports.slice(0, 4).map(r => (
@@ -417,11 +417,11 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                                 <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: `${PLATFORM_COLORS[r.platform] || '#888'}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', flexShrink: 0 }}>{TYPE_ICONS[r.type]}</div>
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                     <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</div>
-                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{r.addedBy} · {r.addedAt} · {r.size}</div>
+                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{r.addedBy} � {r.addedAt} � {r.size}</div>
                                 </div>
                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
                                     <span style={{ padding: '2px 8px', borderRadius: '99px', background: `${PLATFORM_COLORS[r.platform] || '#888'}18`, color: PLATFORM_COLORS[r.platform] || '#888', fontSize: '11px', fontWeight: 600 }}>{r.platform}</span>
-                                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>📥 {r.downloads}</span>
+                                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>?? {r.downloads}</span>
                                 </div>
                             </div>
                         ))}
@@ -430,7 +430,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                     {/* Activity feed */}
                     <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', overflow: 'hidden' }}>
                         <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)' }}>
-                            <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>⚡ Live Activity</span>
+                            <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>? Live Activity</span>
                         </div>
                         {space.activity.map(a => (
                             <div key={a.id} style={{ padding: '12px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
@@ -506,7 +506,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                                 <span style={{ fontSize: '18px' }}>{TYPE_ICONS[r.type]}</span>
                                 <div>
                                     <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{r.title}</div>
-                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{r.type} · {r.size}</div>
+                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{r.type} � {r.size}</div>
                                 </div>
                             </div>
                             <span style={{ padding: '3px 10px', borderRadius: '99px', background: `${PLATFORM_COLORS[r.platform] || '#888'}18`, color: PLATFORM_COLORS[r.platform] || '#888', fontSize: '11px', fontWeight: 600, width: 'fit-content' }}>{r.platform}</span>
@@ -514,7 +514,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                             <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{r.addedAt}</span>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>{r.downloads}</span>
-                                <button onClick={() => handleDownload(r)} style={{ padding: '4px 8px', borderRadius: '7px', background: `${space.color}18`, color: space.color, border: `1px solid ${space.color}30`, fontSize: '11px', cursor: 'pointer' }}>↓</button>
+                                <button onClick={() => handleDownload(r)} style={{ padding: '4px 8px', borderRadius: '7px', background: `${space.color}18`, color: space.color, border: `1px solid ${space.color}30`, fontSize: '11px', cursor: 'pointer' }}>?</button>
                             </div>
                         </div>
                     ))}
@@ -525,7 +525,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
             {tab === 'activity' && (
                 <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', overflow: 'hidden' }}>
                     <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-default)' }}>
-                        <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>⚡ Space Activity Feed</span>
+                        <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>? Space Activity Feed</span>
                     </div>
                     {space.activity.map((a, i) => (
                         <div key={a.id} style={{ padding: '16px 24px', borderBottom: i < space.activity.length - 1 ? '1px solid var(--border-default)' : 'none', display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -655,7 +655,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                                 {uploadFile ? (
                                     <><div style={{ fontSize: '13px', fontWeight: 600, color: '#00E676' }}>{uploadFile.name}</div><div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{(uploadFile.size / 1048576).toFixed(2)} MB</div></>
                                 ) : (
-                                    <><div style={{ fontSize: '26px', marginBottom: '8px' }}>📂</div><div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Click to browse · PDF CSV Excel PNG PPTX</div></>
+                                    <><div style={{ fontSize: '26px', marginBottom: '8px' }}>??</div><div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Click to browse � PDF CSV Excel PNG PPTX</div></>
                                 )}
                             </div>
                         </div>
@@ -673,7 +673,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
 }
 
 
-// ─── Main Page ────────────────────────────────────────────────────
+// --- Main Page ----------------------------------------------------
 export default function SpacesPage() {
     const { data: session } = useSession();
     const [isMarkoModalOpen, setIsMarkoModalOpen] = useState(false);
@@ -688,7 +688,7 @@ export default function SpacesPage() {
     }, [session?.user?.email]);
 
     const userPlan: 'basic' | 'pro' = myVikDashId === 'WD-MM2I96XE-8GWX' ? 'pro' : 'basic'; // bypass for developer
-    const [newSpaceIcon, setNewSpaceIcon] = useState('🎯');
+    const [newSpaceIcon, setNewSpaceIcon] = useState('??');
     const [newSpaceColor, setNewSpaceColor] = useState('#FF0000');
     const [activeSpaceId, setActiveSpaceId] = useState<string | null>(null);
 
@@ -723,12 +723,12 @@ export default function SpacesPage() {
         };
         const updated = [...spaces, ns];
         setSpaces(updated);
-        setNewSpaceName(''); setNewSpaceDesc(''); setNewSpaceIcon('🎯'); setNewSpaceColor('#FF0000');
+        setNewSpaceName(''); setNewSpaceDesc(''); setNewSpaceIcon('??'); setNewSpaceColor('#FF0000');
         setIsCreateModalOpen(false);
         setActiveSpaceId(ns.id);
     };
 
-    const iconOptions = ['🎯', '💰', '📱', '🚀', '💡', '📊', '🎨', '⚡', '🔥', '🌟', '📣', '🧠', '🏆', '⭐', '🛒'];
+    const iconOptions = ['??', '??', '??', '??', '??', '??', '??', '?', '??', '??', '??', '??', '??', '?', '??'];
     const colorOptions = ['#FF0000', '#00E676', '#833AB4', '#FF6B35', '#1E88E5', '#FFD600', '#00BCD4', '#E91E63', '#FF9800', '#4CAF50'];
 
     const activeSpace = spaces.find(s => s.id === activeSpaceId);
@@ -737,7 +737,7 @@ export default function SpacesPage() {
         <div className="app-container">
             <Sidebar />
             <main className="main-content">
-                <TopBar><MarkoSearch onOpenModal={() => setIsMarkoModalOpen(true)} /></TopBar>
+                <TopBar><MarkoSearch /></TopBar>
                 <div className="page-content">
                     {activeSpace ? (
                         <SpaceDetail
@@ -754,7 +754,7 @@ export default function SpacesPage() {
                             <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '28px' }}>
                                 <div>
                                     <h1 className="page-title">Spaces</h1>
-                                    <p className="page-subtitle">Collaborative workspaces — {spaces.length} active · Saved to your account ({session?.user?.name || 'Guest'})</p>
+                                    <p className="page-subtitle">Collaborative workspaces � {spaces.length} active � Saved to your account ({session?.user?.name || 'Guest'})</p>
                                 </div>
                                 <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>+ Create Space</button>
                             </div>
@@ -781,7 +781,7 @@ export default function SpacesPage() {
                                                 </div>
                                                 {/* Stats row */}
                                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '14px' }}>
-                                                    {[{ label: 'Members', value: space.members.length, icon: '👥' }, { label: 'Reports', value: space.reports.length, icon: '📊' }, { label: 'Downloads', value: totalDl, icon: '📥' }].map(s => (
+                                                    {[{ label: 'Members', value: space.members.length, icon: '??' }, { label: 'Reports', value: space.reports.length, icon: '??' }, { label: 'Downloads', value: totalDl, icon: '??' }].map(s => (
                                                         <div key={s.label} style={{ background: 'var(--bg-main)', borderRadius: '8px', padding: '8px', textAlign: 'center' }}>
                                                             <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>{s.value}</div>
                                                             <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{s.icon} {s.label}</div>
@@ -820,7 +820,7 @@ export default function SpacesPage() {
                     <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '500px' }}>
                         <div className="modal-header">
                             <div className="modal-title">Create New Space</div>
-                            <button className="modal-close" onClick={() => setIsCreateModalOpen(false)}>✕</button>
+                            <button className="modal-close" onClick={() => setIsCreateModalOpen(false)}>?</button>
                         </div>
                         <div className="modal-body">
                             <div className="form-group">
