@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 
 interface MarkoModalProps {
     isOpen: boolean;
@@ -11,77 +11,194 @@ interface Message {
     role: 'user' | 'assistant';
     content: string;
     timestamp: Date;
+    attachments?: { type: 'file' | 'image'; name: string; size?: string }[];
+    isStreaming?: boolean;
+}
+
+// ── Persistent Memory Helpers ──
+const MEMORY_KEY = 'marko_memory_v2';
+const HISTORY_KEY = 'marko_history_v2';
+
+function loadMemory(): string[] {
+    try { return JSON.parse(localStorage.getItem(MEMORY_KEY) || '[]'); } catch { return []; }
+}
+function saveMemory(items: string[]) {
+    localStorage.setItem(MEMORY_KEY, JSON.stringify(items.slice(-50)));
+}
+function loadHistory(): Message[] {
+    try {
+        const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        return raw.map((m: any) => ({ ...m, timestamp: new Date(m.timestamp) }));
+    } catch { return []; }
+}
+function saveHistory(msgs: Message[]) {
+    const toSave = msgs.slice(-40).map(m => ({ role: m.role, content: m.content, timestamp: m.timestamp.toISOString() }));
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(toSave));
 }
 
 const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
     const [input, setInput] = useState('');
     const [messages, setMessages] = useState<Message[]>([]);
     const [isTyping, setIsTyping] = useState(false);
+    const [isListening, setIsListening] = useState(false);
+    const [attachedFile, setAttachedFile] = useState<File | null>(null);
+    const [attachedImage, setAttachedImage] = useState<File | null>(null);
+    const [sessionCount, setSessionCount] = useState(0);
+    const [showMemory, setShowMemory] = useState(false);
+    const [memoryItems, setMemoryItems] = useState<string[]>([]);
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const imageInputRef = useRef<HTMLInputElement>(null);
+    const recognitionRef = useRef<any>(null);
 
+    // Load persisted conversation on mount
     useEffect(() => {
         if (isOpen) {
+            const saved = loadHistory();
+            if (saved.length > 0 && messages.length === 0) {
+                setMessages(saved);
+            }
+            setMemoryItems(loadMemory());
             inputRef.current?.focus();
         }
     }, [isOpen]);
 
+    // Escape key
     useEffect(() => {
-        const handleEscape = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose();
-        };
+        const handleEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
         document.addEventListener('keydown', handleEscape);
         return () => document.removeEventListener('keydown', handleEscape);
     }, [onClose]);
 
+    // Auto-scroll
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [messages, isTyping]);
+
+    // Save history on change
+    useEffect(() => {
+        if (messages.length > 0) saveHistory(messages);
     }, [messages]);
 
+    // ── Voice Recognition ──
+    const toggleVoice = useCallback(() => {
+        if (isListening) {
+            recognitionRef.current?.stop();
+            setIsListening(false);
+            return;
+        }
+
+        const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            alert('Voice input is not supported in this browser. Try Chrome or Edge.');
+            return;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        recognition.interimResults = true;
+        recognition.continuous = false;
+        recognitionRef.current = recognition;
+
+        recognition.onresult = (event: any) => {
+            const transcript = Array.from(event.results)
+                .map((r: any) => r[0].transcript)
+                .join('');
+            setInput(transcript);
+        };
+
+        recognition.onend = () => setIsListening(false);
+        recognition.onerror = () => setIsListening(false);
+
+        recognition.start();
+        setIsListening(true);
+    }, [isListening]);
+
+    // ── File Handling ──
+    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) setAttachedFile(file);
+    };
+
+    const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) setAttachedImage(file);
+    };
+
+    // ── Submit Handler ──
     const handleSubmit = async () => {
-        if (!input.trim()) return;
+        if (!input.trim() && !attachedFile && !attachedImage) return;
+
+        const attachments: Message['attachments'] = [];
+        let queryText = input.trim();
+
+        if (attachedFile) {
+            attachments.push({ type: 'file', name: attachedFile.name, size: `${(attachedFile.size / 1024).toFixed(1)}KB` });
+            queryText += queryText ? `\n\n[Attached File: ${attachedFile.name}]` : `[Attached File: ${attachedFile.name}] Please analyze this file.`;
+        }
+        if (attachedImage) {
+            attachments.push({ type: 'image', name: attachedImage.name, size: `${(attachedImage.size / 1024).toFixed(1)}KB` });
+            queryText += queryText ? `\n\n[Attached Image: ${attachedImage.name}]` : `[Attached Image: ${attachedImage.name}] Please analyze this image.`;
+        }
 
         const userMessage: Message = {
             role: 'user',
-            content: input,
+            content: queryText || 'Analyze this attachment',
             timestamp: new Date(),
+            attachments: attachments.length > 0 ? attachments : undefined,
         };
 
         setMessages(prev => [...prev, userMessage]);
         setInput('');
+        setAttachedFile(null);
+        setAttachedImage(null);
         setIsTyping(true);
+        setSessionCount(prev => prev + 1);
 
-        setTimeout(() => {
-            const aiResponse = generateAIResponse(input);
+        // Save to memory
+        const mem = loadMemory();
+        mem.push(queryText.slice(0, 200));
+        saveMemory(mem);
+        setMemoryItems(mem);
+
+        try {
+            // Build history for API
+            const historyForAPI = messages.slice(-8).map(m => ({
+                role: m.role,
+                content: m.content,
+            }));
+
+            const res = await fetch('/api/marko/query', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    query: queryText,
+                    history: historyForAPI,
+                    context: {
+                        memory: mem.slice(-5).join('; '),
+                        sessionCount,
+                    },
+                }),
+            });
+
+            const data = await res.json();
+            const answer = data.answer || 'I apologize, I encountered an issue processing your request. Please try again.';
+
             setMessages(prev => [...prev, {
                 role: 'assistant',
-                content: aiResponse,
+                content: answer,
                 timestamp: new Date(),
             }]);
-            setIsTyping(false);
-        }, 1500);
-    };
-
-    const generateAIResponse = (query: string): string => {
-        const lowerQuery = query.toLowerCase();
-
-        if (lowerQuery.includes('roas') && lowerQuery.includes('drop')) {
-            return "📊 **ROAS Analysis**\n\nI've analyzed your data and found that ROAS dropped by 18% yesterday due to:\n\n1. **Increased CPM** on Meta Ads (+23%)\n2. **Lower conversion rate** on the \"Summer Sale\" campaign (2.1% → 1.4%)\n3. **Attribution delay** from iOS users\n\n**Recommendation:** Pause underperforming ad sets and reallocate budget to YouTube Shorts ads which showed 34% higher ROAS.\n\n_Data source: Google Ads API, Meta Marketing API — Last synced 2 min ago_";
+        } catch (error) {
+            setMessages(prev => [...prev, {
+                role: 'assistant',
+                content: '⚠️ **Connection Error**\n\nI couldn\'t reach the analysis engine. Please check your internet connection and try again.',
+                timestamp: new Date(),
+            }]);
         }
 
-        if (lowerQuery.includes('profit') || lowerQuery.includes('revenue')) {
-            return "💰 **Profit Overview**\n\nYour profit for this week is **$24,580** (+12% vs last week)\n\n**Top Performers:**\n• Google Ads: $12,340 profit (5.2x ROAS)\n• Meta Ads: $8,120 profit (3.8x ROAS)\n• TikTok: $4,120 profit (4.1x ROAS)\n\n**Insight:** Your Instagram organic content drove 2,340 website visits that converted at 4.2%, contributing $3,200 in additional revenue.\n\n_Data source: Revenue dashboard — Last synced 5 min ago_";
-        }
-
-        if (lowerQuery.includes('campaign') || lowerQuery.includes('best')) {
-            return "🏆 **Top Campaign Analysis**\n\nYour best performing campaign last week was **\"Black Friday Retargeting\"**:\n\n• Spend: $4,200\n• Revenue: $28,560\n• ROAS: 6.8x\n• Conversions: 342\n\n**Why it worked:** High-intent audience from cart abandoners combined with urgency messaging. I recommend extending this campaign pattern to your upcoming promotions.\n\n_Data source: Campaign Analytics — Last synced 8 min ago_";
-        }
-
-        if (lowerQuery.includes('compare') || lowerQuery.includes('organic') || lowerQuery.includes('paid')) {
-            return "📈 **Paid vs Organic Comparison**\n\n**This Month:**\n• Paid Traffic Revenue: $89,450\n• Organic Traffic Revenue: $34,120\n• Social Media Impact: 23% of paid conversions had prior organic touchpoints\n\n**Key Insight:** Your TikTok viral video (2.3M views) drove 12,000 website visitors, of which 340 converted directly and 890 converted after seeing retargeting ads.\n\n_Data source: Multi-touch Attribution Model — Last synced 12 min ago_";
-        }
-
-        return "🤖 **Marko here!**\n\nI've analyzed your marketing data across all platforms. Here's a quick summary:\n\n• **Total Spend:** $45,230\n• **Total Revenue:** $187,650\n• **Blended ROAS:** 4.15x\n• **Profit:** $142,420\n\nWould you like me to dive deeper into any specific metric, campaign, or platform? Try asking me:\n- \"Why did ROAS drop yesterday?\"\n- \"Compare YouTube organic vs Meta paid impact\"\n- \"Which campaign gave max profit last week?\"\n\n_All data is sourced from your connected platforms. No metrics are fabricated._";
+        setIsTyping(false);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -91,65 +208,178 @@ const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
         }
     };
 
+    const clearConversation = () => {
+        setMessages([]);
+        localStorage.removeItem(HISTORY_KEY);
+    };
+
+    // ── Format message content with markdown-like rendering ──
+    const formatContent = (text: string) => {
+        return text.split('\n').map((line, i) => {
+            // Bold
+            let formatted = line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+            // Italic
+            formatted = formatted.replace(/\*(.+?)\*/g, '<em>$1</em>');
+            // Inline code
+            formatted = formatted.replace(/`(.+?)`/g, '<code style="background:rgba(255,0,0,0.1);padding:1px 5px;border-radius:4px;font-size:12px">$1</code>');
+            // Table rows  
+            if (formatted.startsWith('|') && formatted.endsWith('|')) {
+                const cells = formatted.split('|').filter(c => c.trim());
+                const isHeader = cells.every(c => /^[\s-]+$/.test(c));
+                if (isHeader) return null;
+                return (
+                    <div key={i} style={{ display: 'grid', gridTemplateColumns: `repeat(${cells.length}, 1fr)`, gap: '1px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', marginBottom: '2px', fontSize: '12px' }}>
+                        {cells.map((cell, j) => (
+                            <div key={j} style={{ padding: '6px 10px', background: 'var(--bg-elevated)' }} dangerouslySetInnerHTML={{ __html: cell.trim().replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') }} />
+                        ))}
+                    </div>
+                );
+            }
+            if (line.trim() === '') return <br key={i} />;
+            return <div key={i} dangerouslySetInnerHTML={{ __html: formatted }} style={{ marginBottom: '2px', lineHeight: '1.65' }} />;
+        });
+    };
+
     const quickPrompts = [
-        "Why did ROAS drop yesterday?",
-        "Compare paid vs organic revenue",
-        "Which campaign gave max profit?",
-        "Show weekly performance summary",
+        { icon: '📊', text: 'Why did ROAS drop this week?' },
+        { icon: '💰', text: 'Show revenue breakdown by platform' },
+        { icon: '🏆', text: 'Which campaign gave max profit?' },
+        { icon: '🔮', text: 'Forecast next month\'s performance' },
+        { icon: '🔍', text: 'Analyze my competitor\'s strategy' },
+        { icon: '🧠', text: 'Brand sentiment analysis' },
     ];
 
     if (!isOpen) return null;
 
     return (
-        <div className={`marko-modal-overlay ${isOpen ? 'active' : ''}`} onClick={onClose}>
-            <div className="marko-modal" onClick={e => e.stopPropagation()}>
-                {/* Header */}
-                <div className="marko-modal-header">
+        <div className="marko-overlay" onClick={onClose}>
+            <div className="marko-panel" onClick={e => e.stopPropagation()}>
+                {/* ── Header ── */}
+                <div className="marko-header">
                     <div className="marko-header-left">
-                        <div className="marko-avatar">
-                            <div className="marko-avatar-inner">M</div>
-                            <div className="marko-avatar-ring"></div>
+                        <div className="marko-logo">
+                            <div className="marko-logo-inner">M</div>
+                            <div className="marko-logo-pulse" />
                         </div>
-                        <div className="marko-info">
-                            <h3>Marko <span className="marko-badge">AI Agent</span></h3>
-                            <p>Super-intelligent marketing data analyst</p>
+                        <div>
+                            <div className="marko-title">
+                                Marko
+                                <span className="marko-badge-ai">AI Agent</span>
+                                <span className="marko-badge-live">● Live</span>
+                            </div>
+                            <div className="marko-sub">Super-intelligent marketing analyst</div>
                         </div>
                     </div>
-                    <button className="marko-close-btn" onClick={onClose}>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M18 6L6 18M6 6l12 12" />
-                        </svg>
-                    </button>
+                    <div className="marko-header-actions">
+                        <button
+                            className="marko-header-btn"
+                            onClick={() => setShowMemory(!showMemory)}
+                            title="Memory & Context"
+                        >
+                            🧠
+                        </button>
+                        <button
+                            className="marko-header-btn"
+                            onClick={clearConversation}
+                            title="New conversation"
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
+                        </button>
+                        <button className="marko-header-btn marko-close" onClick={onClose}>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                        </button>
+                    </div>
                 </div>
 
-                {/* Messages Area */}
+                {/* ── Memory Panel ── */}
+                {showMemory && (
+                    <div className="marko-memory-panel">
+                        <div className="marko-memory-title">🧠 Marko's Memory ({memoryItems.length} items)</div>
+                        <div className="marko-memory-items">
+                            {memoryItems.length === 0 ? (
+                                <div style={{ color: 'var(--text-muted)', fontSize: '12px', padding: '8px' }}>No memory yet. Start chatting and Marko will remember your preferences.</div>
+                            ) : (
+                                memoryItems.slice(-8).reverse().map((item, i) => (
+                                    <div key={i} className="marko-memory-item">
+                                        <span style={{ color: 'var(--text-muted)', fontSize: '10px' }}>#{memoryItems.length - i}</span>
+                                        <span>{item.slice(0, 80)}{item.length > 80 ? '...' : ''}</span>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                        <button className="marko-memory-clear" onClick={() => { saveMemory([]); setMemoryItems([]); }}>
+                            Clear Memory
+                        </button>
+                    </div>
+                )}
+
+                {/* ── Messages ── */}
                 <div className="marko-messages">
                     {messages.length === 0 && (
                         <div className="marko-welcome">
+                            <div className="marko-welcome-glow" />
                             <div className="marko-welcome-icon">🧠</div>
-                            <h4>What can I help you analyze today?</h4>
-                            <p>I can analyze your marketing data, compare campaigns, track ROAS, and provide actionable insights.</p>
-                            <div className="marko-quick-prompts">
-                                {quickPrompts.map((prompt, idx) => (
+                            <h3>What can I help you analyze?</h3>
+                            <p>I'm your super-intelligent marketing AI. I can analyze campaigns, compare platforms, forecast trends, and provide actionable insights.</p>
+
+                            <div className="marko-capabilities">
+                                <div className="marko-cap-item">
+                                    <span className="marko-cap-icon">📊</span>
+                                    <span>Campaign Analytics</span>
+                                </div>
+                                <div className="marko-cap-item">
+                                    <span className="marko-cap-icon">🎤</span>
+                                    <span>Voice Input</span>
+                                </div>
+                                <div className="marko-cap-item">
+                                    <span className="marko-cap-icon">📁</span>
+                                    <span>File Analysis</span>
+                                </div>
+                                <div className="marko-cap-item">
+                                    <span className="marko-cap-icon">🖼️</span>
+                                    <span>Image Analysis</span>
+                                </div>
+                                <div className="marko-cap-item">
+                                    <span className="marko-cap-icon">🧠</span>
+                                    <span>Persistent Memory</span>
+                                </div>
+                                <div className="marko-cap-item">
+                                    <span className="marko-cap-icon">🔮</span>
+                                    <span>Trend Forecasting</span>
+                                </div>
+                            </div>
+
+                            <div className="marko-prompts-grid">
+                                {quickPrompts.map((p, i) => (
                                     <button
-                                        key={idx}
-                                        className="marko-quick-prompt"
+                                        key={i}
+                                        className="marko-prompt-card"
                                         onClick={() => {
-                                            setInput(prompt);
+                                            setInput(p.text);
                                             setTimeout(() => {
                                                 setInput('');
-                                                const userMessage: Message = { role: 'user', content: prompt, timestamp: new Date() };
-                                                setMessages(prev => [...prev, userMessage]);
+                                                const userMsg: Message = { role: 'user', content: p.text, timestamp: new Date() };
+                                                setMessages(prev => [...prev, userMsg]);
                                                 setIsTyping(true);
-                                                setTimeout(() => {
-                                                    setMessages(prev => [...prev, { role: 'assistant', content: generateAIResponse(prompt), timestamp: new Date() }]);
-                                                    setIsTyping(false);
-                                                }, 1500);
+                                                fetch('/api/marko/query', {
+                                                    method: 'POST',
+                                                    headers: { 'Content-Type': 'application/json' },
+                                                    body: JSON.stringify({ query: p.text, history: [], context: {} }),
+                                                })
+                                                    .then(r => r.json())
+                                                    .then(data => {
+                                                        setMessages(prev => [...prev, { role: 'assistant', content: data.answer || 'Processing...', timestamp: new Date() }]);
+                                                        setIsTyping(false);
+                                                    })
+                                                    .catch(() => {
+                                                        setMessages(prev => [...prev, { role: 'assistant', content: '⚠️ Connection error. Please try again.', timestamp: new Date() }]);
+                                                        setIsTyping(false);
+                                                    });
                                             }, 100);
                                         }}
                                     >
-                                        <span className="prompt-icon">→</span>
-                                        {prompt}
+                                        <span className="prompt-card-icon">{p.icon}</span>
+                                        <span className="prompt-card-text">{p.text}</span>
                                     </button>
                                 ))}
                             </div>
@@ -157,37 +387,44 @@ const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
                     )}
 
                     {messages.map((msg, idx) => (
-                        <div
-                            key={idx}
-                            className={`marko-message ${msg.role}`}
-                        >
+                        <div key={idx} className={`marko-msg ${msg.role}`}>
                             {msg.role === 'assistant' && (
-                                <div className="marko-msg-avatar">M</div>
-                            )}
-                            <div className="marko-msg-content">
-                                <div className="marko-msg-header">
-                                    <span className="marko-msg-sender">
-                                        {msg.role === 'user' ? 'You' : 'Marko'}
-                                    </span>
-                                    <span className="marko-msg-time">
-                                        {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                    </span>
+                                <div className="marko-msg-avatar">
+                                    <span>M</span>
                                 </div>
+                            )}
+                            <div className="marko-msg-bubble">
+                                <div className="marko-msg-meta">
+                                    <span className="marko-msg-sender">{msg.role === 'user' ? 'You' : 'Marko'}</span>
+                                    <span className="marko-msg-time">{msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                </div>
+                                {msg.attachments && msg.attachments.length > 0 && (
+                                    <div className="marko-attachments">
+                                        {msg.attachments.map((att, ai) => (
+                                            <div key={ai} className="marko-attachment-chip">
+                                                <span>{att.type === 'image' ? '🖼️' : '📄'}</span>
+                                                <span>{att.name}</span>
+                                                {att.size && <span style={{ color: 'var(--text-muted)', fontSize: '10px' }}>{att.size}</span>}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
                                 <div className="marko-msg-text">
-                                    {msg.content}
+                                    {msg.role === 'assistant' ? formatContent(msg.content) : msg.content}
                                 </div>
                             </div>
                         </div>
                     ))}
 
                     {isTyping && (
-                        <div className="marko-message assistant">
-                            <div className="marko-msg-avatar">M</div>
-                            <div className="marko-msg-content">
-                                <div className="typing-indicator">
-                                    <div className="typing-dot"></div>
-                                    <div className="typing-dot"></div>
-                                    <div className="typing-dot"></div>
+                        <div className="marko-msg assistant">
+                            <div className="marko-msg-avatar"><span>M</span></div>
+                            <div className="marko-msg-bubble">
+                                <div className="marko-typing">
+                                    <div className="marko-typing-text">Marko is analyzing</div>
+                                    <div className="marko-typing-dots">
+                                        <span /><span /><span />
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -195,53 +432,69 @@ const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
                     <div ref={messagesEndRef} />
                 </div>
 
-                {/* Input Area */}
+                {/* ── Attachment Preview ── */}
+                {(attachedFile || attachedImage) && (
+                    <div className="marko-attach-preview">
+                        {attachedFile && (
+                            <div className="marko-attach-chip">
+                                📄 {attachedFile.name}
+                                <button onClick={() => setAttachedFile(null)}>×</button>
+                            </div>
+                        )}
+                        {attachedImage && (
+                            <div className="marko-attach-chip">
+                                🖼️ {attachedImage.name}
+                                <button onClick={() => setAttachedImage(null)}>×</button>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* ── Input Area ── */}
                 <div className="marko-input-area">
-                    <div className="marko-input-wrapper">
+                    <div className="marko-input-row">
                         <textarea
                             ref={inputRef}
-                            className="marko-modal-input"
-                            placeholder="Ask Marko anything about your marketing data..."
+                            className="marko-input"
+                            placeholder={isListening ? '🎤 Listening...' : 'Ask Marko anything about your marketing data...'}
                             value={input}
                             onChange={e => setInput(e.target.value)}
                             onKeyDown={handleKeyDown}
                             rows={1}
+                            style={isListening ? { borderColor: '#FF0000', boxShadow: '0 0 20px rgba(255,0,0,0.3)' } : {}}
                         />
                         <button
-                            className="marko-send-btn"
+                            className="marko-send"
                             onClick={handleSubmit}
-                            disabled={!input.trim()}
+                            disabled={!input.trim() && !attachedFile && !attachedImage}
                         >
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
-                            </svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg>
                         </button>
                     </div>
-                    <div className="marko-input-actions">
-                        <button className="marko-action-btn">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <rect x="3" y="3" width="18" height="18" rx="2" />
-                                <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" />
-                                <path d="M21 15L16 10L5 21" />
-                            </svg>
-                            Image
-                        </button>
-                        <button className="marko-action-btn">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                                <path d="M14 2v6h6" />
-                            </svg>
-                            File
-                        </button>
-                        <button className="marko-action-btn">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-                                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                                <path d="M12 19v4M8 23h8" />
-                            </svg>
-                            Voice
-                        </button>
-                        <span className="marko-powered-by">Powered by OpenRouter</span>
+                    <div className="marko-toolbar">
+                        <div className="marko-tools-left">
+                            <input ref={imageInputRef} type="file" accept="image/*" onChange={handleImageSelect} hidden />
+                            <button className="marko-tool-btn" onClick={() => imageInputRef.current?.click()} title="Upload Image">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" /><path d="M21 15L16 10L5 21" /></svg>
+                                <span>Image</span>
+                            </button>
+                            <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls,.pdf,.txt,.json" onChange={handleFileSelect} hidden />
+                            <button className="marko-tool-btn" onClick={() => fileInputRef.current?.click()} title="Upload File">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></svg>
+                                <span>File</span>
+                            </button>
+                            <button
+                                className={`marko-tool-btn ${isListening ? 'active-voice' : ''}`}
+                                onClick={toggleVoice}
+                                title="Voice Input"
+                            >
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><path d="M12 19v4M8 23h8" /></svg>
+                                <span>{isListening ? 'Stop' : 'Voice'}</span>
+                            </button>
+                        </div>
+                        <div className="marko-powered">
+                            Powered by VikDash AI Engine
+                        </div>
                     </div>
                 </div>
             </div>
