@@ -9,6 +9,7 @@ import UpgradePopup from '@/components/UpgradePopup';
 import { getPlatformIcon } from '@/components/PlatformIcons';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
+import { getOrCreateVikDashId } from '@/lib/vikdashId';
 
 export default function Home() {
   const { data: session, status } = useSession();
@@ -18,15 +19,30 @@ export default function Home() {
   const [referralStats, setReferralStats] = useState({ total: 0, credits: 0 });
   const [teamMembers, setTeamMembers] = useState(['V']);
   const [showReferralModal, setShowReferralModal] = useState(false);
+  const [vikdashId, setVikdashId] = useState('');
 
   useEffect(() => {
-    // Load persisted data if any
-    const savedStats = localStorage.getItem('vikdash_referral_stats');
-    if (savedStats) setReferralStats(JSON.parse(savedStats));
+    async function fetchReferrals() {
+      if (!session?.user?.email) return;
+      const vId = getOrCreateVikDashId(session.user.email);
+      setVikdashId(vId);
 
-    // Generate a unique referral link for the user
-    setReferralLink(`https://vikdash.io/ref/${Math.random().toString(36).substring(7)}`);
-  }, []);
+      try {
+        const res = await fetch('/api/referrals/my-stats');
+        if (res.ok) {
+          const data = await res.json();
+          setReferralStats({ total: data.total || 0, credits: data.credits || 0 });
+          setReferralLink(data.link || `https://vikdash.com/ref/${vId}`);
+        } else {
+          setReferralLink(`https://vikdash.com/ref/${vId}`);
+        }
+      } catch (e) {
+        console.error('Failed to fetch referral stats');
+        setReferralLink(`https://vikdash.com/ref/${vId}`);
+      }
+    }
+    fetchReferrals();
+  }, [session]);
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -133,11 +149,6 @@ export default function Home() {
   const copyReferral = () => {
     navigator.clipboard.writeText(`Check out VikDash! Use my link: ${referralLink}`);
     alert('Referral link copied to clipboard!');
-
-    // Simulate a successful referral for demo purposes (usually would be on signup of friend)
-    const newStats = { total: referralStats.total + 1, credits: referralStats.credits + 10 };
-    setReferralStats(newStats);
-    localStorage.setItem('vikdash_referral_stats', JSON.stringify(newStats));
   };
 
   if (status === 'loading') {
@@ -230,10 +241,12 @@ export default function Home() {
         </TopBar>
 
         <div className="page-content">
-          {/* Greeting */}
           <div className="greeting animate-fade-in">
             <span className="greeting-emoji">👋</span>
-            <h1 className="greeting-text">{getGreeting()}, User</h1>
+            <h1 className="greeting-text">
+              {getGreeting()}, {session?.user?.name ? session.user.name.split(' ')[0] : 'User'}
+              {vikdashId && <span style={{ fontSize: '16px', color: 'var(--text-muted)', marginLeft: '12px', fontWeight: 500 }}>ID: {vikdashId}</span>}
+            </h1>
           </div>
 
           {/* KPI Cards with Sparklines */}
@@ -334,7 +347,7 @@ export default function Home() {
               {/* Referral Card */}
               <div className="referral-card">
                 <div className="referral-title">Love VikDash?</div>
-                <div className="referral-text">Invite your network to earn $10 per referral!</div>
+                <div className="referral-text">Invite your network to earn $5 per referral!</div>
                 <button className="referral-btn" onClick={handleReferral}>Refer Now</button>
               </div>
             </div>
@@ -420,7 +433,7 @@ export default function Home() {
               <div style={{ fontSize: '48px', marginBottom: '16px' }}>🎁</div>
               <h3>Invite friends, get credits!</h3>
               <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginBottom: '20px' }}>
-                Share your unique link. When someone joins and upgrades, you both get **$10 in platform credits**.
+                Share your unique link. When someone joins and upgrades, you both get **$5 in platform credits**.
               </p>
 
               <div style={{ background: 'var(--bg-elevated)', padding: '12px', borderRadius: '8px', border: '1px dashed var(--border-default)', marginBottom: '20px', wordBreak: 'break-all' }}>
@@ -443,7 +456,7 @@ export default function Home() {
               </button>
 
               <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '16px' }}>
-                Powered by <span style={{ color: 'white' }}>whitex.com</span> Referral Engine
+                Powered by <span style={{ color: 'white' }}>VikDash</span> Referral Engine
               </p>
             </div>
           </div>

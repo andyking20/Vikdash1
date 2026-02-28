@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import FacebookProvider from "next-auth/providers/facebook";
 import { supabase } from "@/lib/supabase";
+import { cookies } from "next/headers";
 
 export const authOptions = {
     providers: [
@@ -67,11 +68,15 @@ export const authOptions = {
                 // Check if user exists in Supabase
                 const { data: existingUser } = await supabase
                     .from('vikdash_users')
-                    .select('id, login_count')
+                    .select('id, login_count, referral_code')
                     .eq('email', email)
                     .single();
 
                 if (existingUser) {
+                    let userRefCode = existingUser.referral_code;
+                    if (!userRefCode) {
+                        userRefCode = Math.random().toString(36).substring(2, 10).toLowerCase();
+                    }
                     // UPDATE existing user's login activity
                     await supabase
                         .from('vikdash_users')
@@ -79,7 +84,8 @@ export const authOptions = {
                             last_login: new Date().toISOString(),
                             login_count: (existingUser.login_count || 0) + 1,
                             provider: account?.provider, // update last used provider
-                            avatar_url: avatar
+                            avatar_url: avatar,
+                            referral_code: userRefCode
                         })
                         .eq('id', existingUser.id);
 
@@ -91,12 +97,25 @@ export const authOptions = {
                     });
                 } else {
                     // NEW USER: Create them in the DB
+                    const newMyRefCode = Math.random().toString(36).substring(2, 10).toLowerCase();
+
+                    // Check for referral cookie
+                    let refCookieVal = null;
+                    try {
+                        const cookieStore = await cookies();
+                        refCookieVal = cookieStore.get('vikdash_ref')?.value;
+                    } catch (e) {
+                        console.error('Context error accessing cookies:', e);
+                    }
+
                     await supabase.from('vikdash_users').insert({
                         email: email,
                         name: name,
                         avatar_url: avatar,
                         provider: account?.provider,
                         login_count: 1,
+                        referral_code: newMyRefCode,
+                        referral_credits: 0,
                         last_login: new Date().toISOString()
                     });
 
@@ -106,6 +125,34 @@ export const authOptions = {
                         provider: account?.provider,
                         session_started: new Date().toISOString()
                     });
+
+                    // Process Referral if valid
+                    if (refCookieVal) {
+                        try {
+                            // Find referrer by their referral code
+                            const { data: referrer } = await supabase
+                                .from('vikdash_users')
+                                .select('email, referral_credits')
+                                .eq('referral_code', refCookieVal)
+                                .single();
+
+                            if (referrer && referrer.email !== email) {
+                                // Insert Referral Record
+                                await supabase.from('user_referrals').insert({
+                                    referrer_email: referrer.email,
+                                    referred_email: email,
+                                    credit_amount: 5.0,
+                                    status: 'completed'
+                                });
+                                // Add $5 credit to referrer
+                                await supabase.from('vikdash_users').update({
+                                    referral_credits: (referrer.referral_credits || 0) + 5
+                                }).eq('email', referrer.email);
+                            }
+                        } catch (refError) {
+                            console.error('Failed to process referral credit:', refError);
+                        }
+                    }
                 }
 
                 // ═══ DUAL-PROVIDER: Persist provider token to DB ═══
