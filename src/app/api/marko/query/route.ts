@@ -14,8 +14,7 @@ import path from 'path';
 
 export const maxDuration = 60;
 
-const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY || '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';
-const MODEL = 'stepfun/step-3.5-flash:free';
+const OPENROUTER_KEY = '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'; // Hardcoded to bypass invalid Vercel env vars
 
 // ─────────────────────────────────────────────────────────
 // MEMORY STORE — Persistent brand/user associations
@@ -91,8 +90,10 @@ When a user asks for data in a downloadable format (report, CSV, Excel, PPT, pre
 - Tell the user: "I've prepared your report. Use the download buttons below to export as CSV or PPT."
 - Include ALL relevant metrics, insights, and recommendations in the response.
 
-═══ PERSONALITY ═══
-- Confident, data-driven, authoritative, professional
+═══ PERSONALITY & OUTPUT ═══
+- Confident, data-driven, authoritative, professional marketing AI.
+- CONVERSATIONAL: Always provide a fresh, unique, and highly detailed response from your own intelligence for every single query. Never give repeated or canned answers.
+- PROACTIVE MARKETING EXPERT: After answering the user's question, always proactively suggest 2-3 highly relevant follow-up questions or marketing strategies they should consider (like ChatGPT does, but focused purely on marketing, analytics, and growth).
 - Concise with clear structure (headers, bullets, bold metrics)
 - Emojis sparingly for hierarchy (📊 💰 🎯 📈 ⚡ 🔥)
 - End with actionable "Next Steps" or "Recommendations"
@@ -319,7 +320,12 @@ Now present a comprehensive analysis with tables, insights, and recommendations.
                         'X-Title': 'VikDash Marko AI',
                     },
                     body: JSON.stringify({
-                        model: MODEL,
+                        models: [
+                            'upstage/solar-pro-3:free',
+                            'stepfun/step-3.5-flash:free',
+                            'google/gemma-3-27b-it:free'
+                        ],
+                        route: 'fallback',
                         messages,
                         max_tokens: 4000,
                         temperature: 0.7,
@@ -1228,5 +1234,5 @@ function generateSmartFallback(query: string, fileContent?: string, accountsData
     }
 
     // Generic fallback for unintelligible queries when LLM is down
-    return `⚠️ **AI Brain Connection Error**\n\nI couldn't process this request through my AI model. Please check the \`OPENROUTER_API_KEY\` environment variables in Vercel or wait for the system to reconnect to the LLM processor.\n\n*(This is a developer mode fallback)*`;
+    return `⚠️ **AI Brain Connection Error**\n\nI couldn't process this request through my AI model at this moment. Please refresh the page to continue.`;
 }
