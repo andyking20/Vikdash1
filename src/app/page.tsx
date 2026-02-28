@@ -487,7 +487,7 @@ export default function Home() {
                   <div className="account-label">Credits earned via Referrals</div>
                   <div className="credits-value" style={{ color: 'var(--chart-positive)' }}>${referralStats.credits}</div>
                 </div>
-                <button className="btn btn-ai" style={{ marginTop: '12px', width: '100%', fontSize: '13px' }} onClick={() => setIsUpgradeOpen(true)}>
+                <button className="btn btn-ai" style={{ marginTop: '12px', width: '100%', fontSize: '13px' }} onClick={() => router.push('/growth-plan')}>
                   ⚡ Upgrade Plan
                 </button>
               </div>

@@ -15,6 +15,7 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
     const [isSupportOpen, setIsSupportOpen] = useState(false);
     const [isNotifOpen, setIsNotifOpen] = useState(false);
     const [notifications, setNotifications] = useState<VikDashNotification[]>([]);
+    const [credits, setCredits] = useState(0);
     const [supportMessage, setSupportMessage] = useState('');
     const [supportMessages, setSupportMessages] = useState<{ from: string; text: string }[]>([
         { from: 'marko', text: 'Hi there! 👋 I\'m Marko, your VikDash AI assistant. How can I help you today?' },
@@ -35,6 +36,12 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
             const load = () => setNotifications(getNotifications(id));
             load();
             const t = setInterval(load, 5000);
+
+            // Fetch actual user credits statically
+            fetch('/api/referrals/my-stats').then(r => r.json()).then(d => {
+                if (d && typeof d.credits === 'number') setCredits(d.credits);
+            }).catch(() => { });
+
             return () => clearInterval(t);
         }
     }, [isAuthenticated, user?.email]);
@@ -96,11 +103,10 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
             <header className="top-bar">
                 {children}
 
-                <span className="logo-text">VikDash</span>
-                <div className="top-bar-actions">
+                <div className="top-bar-actions" style={{ marginLeft: 'auto' }}>
                     <div className="credits-badge">
                         <CoinIcon />
-                        <span>$100 Credits</span>
+                        <span>${credits} Credits</span>
                     </div>
 
                     {/* Create Dropdown */}
@@ -158,10 +164,6 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                             </div>
                         )}
                     </div>
-
-                    <button className="top-bar-btn" style={{ padding: '8px' }}>
-                        <HelpIcon />
-                    </button>
 
                     {/* Notification Bell */}
                     <div ref={notifRef} style={{ position: 'relative' }}>
