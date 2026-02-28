@@ -87,7 +87,7 @@ export async function GET(request: Request) {
     const file = fileStore.get(downloadId);
     if (!file) return NextResponse.json({ error: 'File expired or not found. Please regenerate.' }, { status: 404 });
 
-    return new NextResponse(file.data, {
+    return new NextResponse(file.data as any, {
         headers: {
             'Content-Type': file.mimeType,
             'Content-Disposition': `attachment; filename="${file.fileName}"`,
