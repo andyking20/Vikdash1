@@ -469,7 +469,7 @@ export default function Home() {
 
             {/* Account Summary - Right Column */}
             <div className="animate-fade-in" style={{ animationDelay: '0.3s', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div className="account-summary" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+              <div className="account-summary" style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
                 <div className="card-header">
                   <h2 className="card-title">Account Summary</h2>
                 </div>
