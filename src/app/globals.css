@@ -847,7 +847,7 @@ body {
 .referral-card {
   background: linear-gradient(135deg, #FF0000 0%, #833AB4 100%);
   border-radius: 12px;
-  padding: 20px;
+  padding: 24px 24px;
   position: relative;
   overflow: hidden;
 }
@@ -874,15 +874,15 @@ body {
 }
 
 .referral-text {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.8);
-  margin-bottom: 20px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.9);
+  margin-bottom: 16px;
   position: relative;
   z-index: 2;
 }
 
 .referral-btn {
-  padding: 10px 18px;
+  padding: 8px 16px;
   background: white;
   color: var(--accent-primary);
   border: none;

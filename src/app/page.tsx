@@ -105,7 +105,8 @@ export default function Home() {
         { id: 'instagram', name: 'Instagram' },
         { id: 'youtube', name: 'YouTube' },
         { id: 'tiktok', name: 'TikTok' },
-        { id: 'facebook', name: 'Facebook Page' }
+        { id: 'facebook', name: 'Facebook Page' },
+        { id: 'twitter', name: 'Twitter / X' }
       ];
 
       const validMetrics: any[] = [];
