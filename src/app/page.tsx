@@ -430,42 +430,8 @@ export default function Home() {
 
           {/* Main Dashboard Grid */}
           <div className="dashboard-grid" style={{ marginBottom: '24px' }}>
-            {/* Account Summary - Left Column (Now Swapped) */}
-            <div className="animate-fade-in" style={{ animationDelay: '0.2s', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div className="account-summary" style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-                <div className="card-header">
-                  <h2 className="card-title">Account Summary</h2>
-                </div>
-                <div className="account-members">
-                  <div className="account-label">Team members</div>
-                  <div className="member-avatars" style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-                    {teamMembers.map((m, i) => (
-                      <div key={i} className="member-avatar">{m}</div>
-                    ))}
-                  </div>
-                  <button className="btn btn-secondary" style={{ marginTop: '12px', width: '100%' }} onClick={handleAddMember}>
-                    Add a member
-                  </button>
-                </div>
-                <div className="credits-info" style={{ flexGrow: 1 }}>
-                  <div className="account-label">Credits earned via Referrals</div>
-                  <div className="credits-value" style={{ color: 'var(--chart-positive)' }}>${referralStats.credits}</div>
-                </div>
-                <button className="btn btn-ai" style={{ marginTop: '12px', width: '100%', fontSize: '13px' }} onClick={() => router.push('/growth-plan')}>
-                  ⚡ Upgrade Plan
-                </button>
-              </div>
-
-              {/* Referral Card */}
-              <div className="referral-card">
-                <div className="referral-title">Love VikDash?</div>
-                <div className="referral-text">Invite your network to earn $5 per referral!</div>
-                <button className="referral-btn" onClick={handleReferral}>Refer Now</button>
-              </div>
-            </div>
-
-            {/* AI Insights Section - Right Column (Now Swapped) */}
-            <div className="ai-insights-card animate-fade-in" style={{ animationDelay: '0.3s', height: '100%', display: 'flex', flexDirection: 'column' }}>
+            {/* AI Insights Section - Left Column */}
+            <div className="ai-insights-card animate-fade-in" style={{ animationDelay: '0.2s', height: '100%', display: 'flex', flexDirection: 'column' }}>
               <div className="card-header">
                 <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span style={{
@@ -498,6 +464,40 @@ export default function Home() {
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+
+            {/* Account Summary - Right Column */}
+            <div className="animate-fade-in" style={{ animationDelay: '0.3s', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className="account-summary" style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+                <div className="card-header">
+                  <h2 className="card-title">Account Summary</h2>
+                </div>
+                <div className="account-members">
+                  <div className="account-label">Team members</div>
+                  <div className="member-avatars" style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                    {teamMembers.map((m, i) => (
+                      <div key={i} className="member-avatar">{m}</div>
+                    ))}
+                  </div>
+                  <button className="btn btn-secondary" style={{ marginTop: '12px', width: '100%' }} onClick={handleAddMember}>
+                    Add a member
+                  </button>
+                </div>
+                <div className="credits-info" style={{ flexGrow: 1 }}>
+                  <div className="account-label">Credits earned via Referrals</div>
+                  <div className="credits-value" style={{ color: 'var(--chart-positive)' }}>${referralStats.credits}</div>
+                </div>
+                <button className="btn btn-ai" style={{ marginTop: '12px', width: '100%', fontSize: '13px' }} onClick={() => router.push('/growth-plan')}>
+                  ⚡ Upgrade Plan
+                </button>
+              </div>
+
+              {/* Referral Card */}
+              <div className="referral-card">
+                <div className="referral-title">Love VikDash?</div>
+                <div className="referral-text">Invite your network to earn $5 per referral!</div>
+                <button className="referral-btn" onClick={handleReferral}>Refer Now</button>
               </div>
             </div>
           </div>

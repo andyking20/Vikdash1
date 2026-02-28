@@ -275,23 +275,9 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                                     <ProfileMenuItem icon="⚙️" label="Settings" onClick={() => { setIsProfileOpen(false); router.push('/settings'); }} hasArrow />
                                 </div>
 
-                                {/* Team Section */}
-                                <div style={{ padding: '2px 8px' }}>
-                                    <div style={{
-                                        fontSize: '11px',
-                                        fontWeight: 600,
-                                        color: 'var(--text-muted)',
-                                        textTransform: 'uppercase',
-                                        letterSpacing: '0.5px',
-                                        padding: '6px 10px 4px',
-                                    }}>
-                                        Your team
-                                    </div>
-                                    <ProfileMenuItem icon="👥" label="Marko" onClick={() => { setIsProfileOpen(false); router.push('/settings'); }} />
-                                </div>
+
 
                                 <div style={{ borderTop: '1px solid var(--border-default)', padding: '6px 8px' }}>
-                                    <ProfileMenuItem icon="📚" label="Knowledge Base" onClick={() => { setIsProfileOpen(false); window.open('https://help.VikDash.io', '_blank'); }} />
                                     <ProfileMenuItem icon="💬" label="Contact Support" onClick={() => { setIsProfileOpen(false); setIsSupportOpen(true); }} />
                                 </div>
 

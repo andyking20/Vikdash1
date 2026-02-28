@@ -894,7 +894,6 @@ body {
   position: relative;
   z-index: 2;
   display: inline-block;
-  margin-bottom: 8px;
 }
 
 .referral-btn:hover {
