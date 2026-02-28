@@ -10,8 +10,11 @@ import path from 'path';
 //   2. Own brand queries => Fetch directly from Google/Meta APIs using session tokens
 //   3. Smart detection: "my" = own brand, named person = external brand
 // ═══════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════
 
-const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY || '';
+export const maxDuration = 60;
+
+const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY || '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';
 const MODEL = 'stepfun/step-3.5-flash:free';
 
 // ─────────────────────────────────────────────────────────
@@ -1201,58 +1204,29 @@ async function searchWeb(query: string): Promise<string> {
 // Smart Fallback
 // ═══════════════════════════════════════════════════════════════
 function generateSmartFallback(query: string, fileContent?: string, accountsData?: string, publicData?: string, isAskingAboutOwnBrand?: boolean, externalBrand?: any): string {
-    if (publicData && publicData.length > 50) {
-        return `📊 **Public Profile Analysis**
 
-I've retrieved the profile data. Here's what I found:
-
-${publicData}
-
-### Next Steps:
-1. Review the metrics and engagement rates
-2. Compare with industry benchmarks
-3. Ask me to generate a detailed CSV or PPT report
-
-📍 *Marko Intelligence Engine — VikDash*`;
+    // Explicit User Defined Errors For Missing Data
+    if (isAskingAboutOwnBrand && !externalBrand && (!accountsData || accountsData.length < 50)) {
+        return `You haven't connected any accounts in your VikDash Insights platform yet. Please share the link or username of the account you need the analytics report for, and I will analyze it directly.`;
     }
 
-    if (accountsData && accountsData.length > 50) {
-        return `📊 **Your Brand Analytics Report**
+    if (externalBrand && (!publicData || publicData.length < 50)) {
+        return `I couldn't locate the data for **${externalBrand.name}**. Please share the exact link or username of the account you want me to analyze.`;
+    }
 
-I've retrieved your Insights connected accounts data. Here's what I found:
+    if (isAskingAboutOwnBrand && accountsData && accountsData.length > 50) {
+        return `📊 **Your Brand Analytics Report**\n\nI've retrieved your Insights connected accounts data. Here's what I found:\n\n${accountsData}\n\n### Next Steps:\n1. Review the metrics across all platforms\n2. Identify growth opportunities\n3. Ask me to generate a detailed CSV or presentation report\n\n📍 *Marko Intelligence Engine — VikDash*`;
+    }
 
-${accountsData}
-
-### Next Steps:
-1. Review the metrics across all platforms
-2. Identify growth opportunities
-3. Ask me to generate a detailed CSV or presentation report
-
-📍 *Marko Intelligence Engine — VikDash*`;
+    if (externalBrand && publicData && publicData.length > 50) {
+        return `📊 **Public Profile Analysis**\n\nI've retrieved the profile data. Here's what I found:\n\n${publicData}\n\n### Next Steps:\n1. Review the metrics and engagement rates\n2. Compare with industry benchmarks\n3. Ask me to generate a detailed CSV or PPT report\n\n📍 *Marko Intelligence Engine — VikDash*`;
     }
 
     if (fileContent) {
         const lines = fileContent.split('\n').filter(l => l.trim());
-        return `📊 **File Analysis Complete**
-
-I've processed your file and analyzed **${lines.length}** data points.
-
-${lines.slice(0, 5).map(l => `• ${l.slice(0, 120)}`).join('\n')}
-
-Would you like a detailed breakdown or export in CSV/Excel format?
-
-📍 *Marko Intelligence Engine — VikDash*`;
-    }
-
-    // Explicit User Defined Errors For Missing Data
-    if (isAskingAboutOwnBrand && !externalBrand) {
-        return `You haven't connected any accounts in your VikDash Insights platform yet. Please share the link or username of the account you need the analytics report for, and I will analyze it directly.`;
-    }
-
-    if (externalBrand) {
-        return `I couldn't locate the data for **${externalBrand.name}**. Please share the exact link or username of the account you want me to analyze.`;
+        return `📊 **File Analysis Complete**\n\nI've processed your file and analyzed **${lines.length}** data points.\n\n${lines.slice(0, 5).map(l => `• ${l.slice(0, 120)}`).join('\n')}\n\nWould you like a detailed breakdown or export in CSV/Excel format?\n\n📍 *Marko Intelligence Engine — VikDash*`;
     }
 
     // Generic fallback for unintelligible queries when LLM is down
-    return `You haven't connected any accounts in your VikDash Insights platform yet. Please share the link or username of the account you need the analytics report for, and I will analyze it directly.`;
+    return `⚠️ **AI Brain Connection Error**\n\nI couldn't process this request through my AI model. Please check the \`OPENROUTER_API_KEY\` environment variables in Vercel or wait for the system to reconnect to the LLM processor.\n\n*(This is a developer mode fallback)*`;
 }
