@@ -111,7 +111,7 @@ export default function SettingsPage() {
                 id: `INV-${Math.floor(Math.random() * 900000) + 100000}`,
                 date: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
                 timestamp: d.getTime(),
-                desc: `${activePlan.name} — Monthly`,
+                desc: `${activePlan.name} - Monthly`,
                 amount: activePlan.cost,
                 amountNum: activePlan.amount,
                 status: 'Paid',
@@ -145,6 +145,7 @@ export default function SettingsPage() {
             <!DOCTYPE html>
             <html>
             <head>
+                <meta charset="UTF-8">
                 <title>Invoice ${inv.id}</title>
                 <style>
                     body { font-family: 'Inter', sans-serif; color: #111; max-width: 800px; margin: 40px auto; padding: 20px; line-height: 1.6; }
@@ -162,7 +163,6 @@ export default function SettingsPage() {
                 <div class="header">
                     <div>
                         <div class="brand">VikDash (WeDash Marketing)</div>
-                        <div>123 Analytics Way, Suite 400<br/>San Francisco, CA 94107</div>
                         <div style="margin-top:20px;">
                             <strong>Billed To:</strong><br/>
                             ${profileData.name}<br/>
@@ -202,10 +202,6 @@ export default function SettingsPage() {
                 <div class="legal">
                     <strong>Terms & Conditions</strong><br/>
                     All sales are final under the VikDash Subscription Agreement. By maintaining an active subscription, the user agrees to our Privacy Policy and Terms of Service. Thank you for your business.
-                    
-                    <div style="margin-top: 20px; font-weight: 600; color: #111;">
-                        PROMO OFFER: Cashback offer for a new customer prepaid T-Mobile! Contact support with your T-Mobile receipt to redeem eligibility rewards.
-                    </div>
                 </div>
             </body>
             </html>
