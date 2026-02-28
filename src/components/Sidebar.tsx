@@ -39,7 +39,7 @@ const Sidebar: React.FC = () => {
         },
         {
             icon: <SpacesIcon />,
-            label: 'Spaces',
+            label: 'Workplaces',
             href: '/spaces',
             badge: 'New',
         },
@@ -67,11 +67,6 @@ const Sidebar: React.FC = () => {
             icon: <OverviewIcon />,
             label: 'Overview',
             href: '/overview',
-        },
-        {
-            icon: <DimensionsIcon />,
-            label: 'Dimensions',
-            href: '/dimensions',
         },
         {
             icon: <MetricsIcon />,
@@ -241,30 +236,10 @@ const OverviewIcon = () => (
     </svg>
 );
 
-const DimensionsIcon = () => (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M21 16V8C20.9996 7.6481 20.9071 7.30243 20.7315 6.99765C20.5559 6.69288 20.3037 6.43977 20 6.26L13 2.26C12.6963 2.08021 12.3515 1.98517 12 1.98517C11.6485 1.98517 11.3037 2.08021 11 2.26L4 6.26C3.69626 6.43977 3.44414 6.69288 3.26854 6.99765C3.09294 7.30243 3.00036 7.6481 3 8V16C3.00036 16.3519 3.09294 16.6976 3.26854 17.0023C3.44414 17.3071 3.69626 17.5602 4 17.74L11 21.74C11.3037 21.9198 11.6485 22.0148 12 22.0148C12.3515 22.0148 12.6963 21.9198 13 21.74L20 17.74C20.3037 17.5602 20.5559 17.3071 20.7315 17.0023C20.9071 16.6976 20.9996 16.3519 21 16Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-);
-
 const MetricsIcon = () => (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M3 3V21H21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M19 9L13 15L9 11L3 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-);
-
-const AggregationsIcon = () => (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
-        <path d="M12 1V4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        <path d="M12 20V23" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        <path d="M4.22 4.22L6.34 6.34" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        <path d="M17.66 17.66L19.78 19.78" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        <path d="M1 12H4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        <path d="M20 12H23" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        <path d="M4.22 19.78L6.34 17.66" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        <path d="M17.66 6.34L19.78 4.22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
 );
 

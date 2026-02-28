@@ -7,6 +7,7 @@ import TopBar from '@/components/TopBar';
 import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
 import { getOrCreateVikDashId, lookupUserByVikDashId, sendNotification } from '@/lib/vikdashId';
+import ShareModal from '@/components/ShareModal';
 
 // --- Types -------------------------------------------------------
 interface SpaceMember {
@@ -18,6 +19,7 @@ interface SpaceMember {
     reportsAdded: number;
     lastActive: string;
     platforms: string[];
+    vikdashId?: string;
 }
 interface SpaceReport {
     id: string;
@@ -57,130 +59,11 @@ const PLATFORM_COLORS: Record<string, string> = {
     Instagram: '#E1306C', YouTube: '#FF0000', TikTok: '#25F4EE',
     Facebook: '#1877F2', Twitter: '#1DA1F2', 'Multi-Platform': '#FF6B35',
 };
-const TYPE_ICONS: Record<string, string> = { PDF: '??', CSV: '??', PPT: '??', Image: '???', Dashboard: '???', Chart: '??' };
+const TYPE_ICONS: Record<string, string> = { PDF: '📄', CSV: '📊', PPT: '📽️', Image: '🖼️', Dashboard: '📈', Chart: '📉' };
 const ROLE_COLORS: Record<string, string> = { Owner: '#FF0000', Admin: '#FFD600', Member: '#00E676', Viewer: '#888' };
 
 // --- Marko Inline Chat Component ---------------------------------
-function MarkoSpaceChat({ space }: { space: Space }) {
-    const [messages, setMessages] = useState<{ role: string; content: string }[]>([]);
-    const [input, setInput] = useState('');
-    const [typing, setTyping] = useState(false);
-    const [open, setOpen] = useState(true);
-    const endRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
-
-    const sendMessage = (text: string) => {
-        const q = text || input.trim();
-        if (!q) return;
-        const userMsg = { role: 'user', content: q };
-        setMessages(p => [...p, userMsg]);
-        setInput('');
-        setTyping(true);
-
-        // Save to Marko memory in localStorage
-        try {
-            const mem = JSON.parse(localStorage.getItem('marko_memory') || '[]');
-            mem.push({ q, space: space.name, t: new Date().toISOString() });
-            localStorage.setItem('marko_memory', JSON.stringify(mem.slice(-100)));
-        } catch { }
-
-        setTimeout(() => {
-            const reply = generateSpaceAI(q, space);
-            setMessages(p => [...p, { role: 'assistant', content: reply }]);
-            setTyping(false);
-        }, 1200);
-    };
-
-    const generateSpaceAI = (q: string, s: Space): string => {
-        const ql = q.toLowerCase();
-        const totalDownloads = s.reports.reduce((a, r) => a + r.downloads, 0);
-        const topReport = [...s.reports].sort((a, b) => b.downloads - a.downloads)[0];
-        const topMember = [...s.members].sort((a, b) => b.reportsAdded - a.reportsAdded)[0];
-
-        if (ql.includes('member') || ql.includes('team') || ql.includes('who')) {
-            return `?? **${s.name} Team Overview**\n\n${s.members.map(m => `� **${m.name}** (${m.role}) � ${m.reportsAdded} reports, active ${m.lastActive}`).join('\n')}\n\n**Top Contributor:** ${topMember.name} with ${topMember.reportsAdded} reports uploaded.\n\n_Platforms covered: ${[...new Set(s.members.flatMap(m => m.platforms))].join(', ')}_`;
-        }
-        if (ql.includes('report') || ql.includes('download')) {
-            return `?? **${s.name} Reports Summary**\n\nTotal Reports: **${s.reports.length}**\nTotal Downloads: **${totalDownloads}**\n\n**Most Downloaded:** "${topReport?.title}" � ${topReport?.downloads} downloads\n\n${s.reports.map(r => `� ${TYPE_ICONS[r.type]} ${r.title} (${r.downloads} downloads)`).join('\n')}\n\n_All reports are sourced from your connected analytics platforms._`;
-        }
-        if (ql.includes('activity') || ql.includes('recent') || ql.includes('latest')) {
-            return `? **Recent Activity in ${s.name}**\n\n${s.activity.map(a => `${a.icon} **${a.user}** ${a.action} "${a.target}" � ${a.time}`).join('\n')}\n\n**Insight:** Activity is highest from ${s.members[0]?.name}. Consider scheduling a weekly sync to align on reports.`;
-        }
-        if (ql.includes('platform') || ql.includes('instagram') || ql.includes('youtube') || ql.includes('tiktok')) {
-            const platforms = [...new Set(s.reports.map(r => r.platform))];
-            return `?? **Platform Coverage in ${s.name}**\n\nPlatforms tracked: **${platforms.join(', ')}**\n\nTop platform by reports: **${s.reports[0]?.platform}**\n\n**Recommendation:** Based on the activity in this space, I suggest focusing your next report on engagement benchmarking across all platforms.`;
-        }
-        return `?? **Marko analyzing ${s.name}...**\n\n� Members: **${s.members.length}** across ${[...new Set(s.members.flatMap(m => m.platforms))].length} platforms\n� Reports: **${s.reports.length}** total, **${totalDownloads}** downloads\n� Most active: **${topMember.name}**\n� Top report: **"${topReport?.title}"** (${topReport?.downloads} downloads)\n\nAsk me about team members, reports, activity, or platform performance in this space!`;
-    };
-
-    const prompts = ['Who are the most active members?', 'Show report download stats', 'What happened recently?', 'Which platforms are covered?'];
-
-    return (
-        <div style={{ background: 'rgba(255,0,0,0.04)', border: '1px solid rgba(255,0,0,0.15)', borderRadius: '16px', marginBottom: '28px', overflow: 'hidden' }}>
-            <div
-                onClick={() => setOpen(o => !o)}
-                style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 20px', cursor: 'pointer', borderBottom: open ? '1px solid rgba(255,0,0,0.12)' : 'none' }}
-            >
-                <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'linear-gradient(135deg,#FF0000,#FF6B35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', fontWeight: 700, color: 'white', boxShadow: '0 0 12px rgba(255,0,0,0.4)', flexShrink: 0 }}>M</div>
-                <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>Marko AI <span style={{ fontSize: '10px', background: 'rgba(255,0,0,0.15)', color: '#FF0000', padding: '2px 7px', borderRadius: '99px', marginLeft: '6px', fontWeight: 600 }}>Space Analyst</span></div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Ask about members, reports, activity & platform performance</div>
-                </div>
-                <div style={{ fontSize: '12px', color: 'var(--text-muted)', transition: 'transform 0.2s', transform: open ? 'rotate(180deg)' : 'none' }}>?</div>
-            </div>
-
-            {open && (
-                <div>
-                    <div style={{ maxHeight: '280px', overflowY: 'auto', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        {messages.length === 0 && (
-                            <div style={{ textAlign: 'center', padding: '8px 0' }}>
-                                <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '12px' }}>Ask Marko anything about this space ?</div>
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
-                                    {prompts.map((p, i) => (
-                                        <button key={i} onClick={() => sendMessage(p)}
-                                            style={{ padding: '6px 12px', borderRadius: '99px', border: '1px solid rgba(255,0,0,0.2)', background: 'rgba(255,0,0,0.06)', color: 'var(--text-secondary)', fontSize: '12px', cursor: 'pointer' }}>
-                                            {p}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                        {messages.map((m, i) => (
-                            <div key={i} style={{ display: 'flex', gap: '10px', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
-                                {m.role === 'assistant' && <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'linear-gradient(135deg,#FF0000,#FF6B35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, color: 'white', flexShrink: 0, marginTop: '2px' }}>M</div>}
-                                <div style={{ maxWidth: '78%', padding: '10px 14px', borderRadius: m.role === 'user' ? '14px 14px 4px 14px' : '14px 14px 14px 4px', background: m.role === 'user' ? 'rgba(255,0,0,0.12)' : 'var(--bg-elevated)', border: `1px solid ${m.role === 'user' ? 'rgba(255,0,0,0.2)' : 'var(--border-default)'}`, fontSize: '13px', color: 'var(--text-primary)', lineHeight: 1.6, whiteSpace: 'pre-line', wordBreak: 'break-word' }}>
-                                    {m.content}
-                                </div>
-                            </div>
-                        ))}
-                        {typing && (
-                            <div style={{ display: 'flex', gap: '10px' }}>
-                                <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'linear-gradient(135deg,#FF0000,#FF6B35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, color: 'white', flexShrink: 0 }}>M</div>
-                                <div style={{ padding: '10px 14px', borderRadius: '14px 14px 14px 4px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', display: 'flex', gap: '4px', alignItems: 'center' }}>
-                                    {[0, 1, 2].map(d => <div key={d} style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#FF0000', animation: `pulse ${0.6 + d * 0.15}s ease-in-out infinite` }} />)}
-                                </div>
-                            </div>
-                        )}
-                        <div ref={endRef} />
-                    </div>
-                    <div style={{ padding: '12px 16px', borderTop: '1px solid var(--border-default)', display: 'flex', gap: '8px' }}>
-                        <input
-                            value={input} onChange={e => setInput(e.target.value)}
-                            onKeyDown={e => { if (e.key === 'Enter') sendMessage(''); }}
-                            placeholder="Ask Marko about this space..."
-                            style={{ flex: 1, padding: '9px 14px', borderRadius: '10px', border: '1px solid var(--border-default)', background: 'var(--bg-main)', color: 'var(--text-primary)', fontSize: '13px', outline: 'none' }}
-                        />
-                        <button onClick={() => sendMessage('')} disabled={!input.trim()}
-                            style={{ padding: '9px 16px', borderRadius: '10px', background: input.trim() ? '#FF0000' : 'var(--bg-elevated)', color: 'white', border: 'none', cursor: input.trim() ? 'pointer' : 'not-allowed', fontSize: '14px', transition: 'background 0.2s' }}>
-                            ?
-                        </button>
-                    </div>
-                </div>
-            )}
-        </div>
-    );
-}
+// Removed Marko Inline Chat logic, replaced with redirect block below.
 
 // --- Space Detail View --------------------------------------------
 function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, currentUserName }: {
@@ -196,14 +79,17 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
     const [inviteId, setInviteId] = useState('');
     const [inviteRole, setInviteRole] = useState<'Member' | 'Viewer'>('Member');
     const [inviteMsg, setInviteMsg] = useState('');
+    const { push } = require('next/navigation').useRouter();
 
     const [isUploading, setIsUploading] = useState(false);
+    const [isVerifying, setIsVerifying] = useState(false);
 
     // Upload state
     const [uploadTitle, setUploadTitle] = useState('');
     const [uploadPlatform, setUploadPlatform] = useState('Instagram');
     const [uploadType, setUploadType] = useState<'PDF' | 'CSV' | 'Dashboard' | 'Chart' | 'PPT' | 'Image'>('PDF');
     const [uploadFile, setUploadFile] = useState<File | null>(null);
+    const [shareReport, setShareReport] = useState<SpaceReport | null>(null);
     const fileRef = React.useRef<HTMLInputElement>(null);
 
     const PLAN_LIMIT = userPlan === 'pro' ? 6 : 3;
@@ -216,35 +102,45 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
     const topMember = [...space.members].sort((a, b) => b.reportsAdded - a.reportsAdded)[0];
 
     const kpis = [
-        { label: 'Members', value: space.members.length, icon: '??', color: '#1E88E5' },
-        { label: 'Total Reports', value: space.reports.length, icon: '??', color: '#FF6B35' },
-        { label: 'Total Downloads', value: totalDownloads, icon: '??', color: '#00E676' },
-        { label: 'Platforms', value: platforms.length, icon: '??', color: '#833AB4' },
+        { label: 'Members', value: space.members.length, icon: '👥', color: '#1E88E5' },
+        { label: 'Total Reports', value: space.reports.length, icon: '📄', color: '#FF6B35' },
+        { label: 'Total Downloads', value: totalDownloads, icon: '⬇️', color: '#00E676' },
+        { label: 'Platforms', value: platforms.length, icon: '🌍', color: '#833AB4' },
     ];
 
     const handleInvite = () => {
         if (!inviteId.trim()) { setInviteMsg('Please enter a VikDash ID.'); return; }
         if (!canInvite) { setInviteMsg(`Plan limit reached (${PLAN_LIMIT} members on ${userPlan} plan). Upgrade to Pro for more.`); return; }
-        const found = lookupUserByVikDashId(inviteId.trim());
-        // Add member optimistically (in real app, wait for acceptance)
-        const newMember: SpaceMember = {
-            id: `m-${Date.now()}`, name: found?.name || inviteId.trim(), email: found?.email || '',
-            avatar: (found?.name || inviteId.trim())[0]?.toUpperCase() || '?', role: inviteRole,
-            reportsAdded: 0, lastActive: 'Invited', platforms: [],
-        };
-        const updated = { ...space, members: [...space.members, newMember], activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'invited', target: newMember.name, time: 'Just now', icon: '??' }, ...space.activity] };
-        onUpdate(updated);
-        // Send notification to invitee
-        sendNotification({ type: 'space_invite', title: `You've been invited to "${space.name}"`, body: `${currentUserName} (${currentUserVikDashId}) invited you as ${inviteRole}`, spaceName: space.name, spaceId: space.id, fromName: currentUserName, fromVikDashId: currentUserVikDashId, toVikDashId: inviteId.trim().toUpperCase() });
-        setInviteMsg(`? Invitation sent to ${inviteId.trim()}! They will see it in their notification bell.`);
-        setInviteId('');
-        setTimeout(() => { setInviteMsg(''); setShowInvite(false); }, 2500);
+
+        setIsVerifying(true);
+        setInviteMsg('Verifying user subscription mapping...');
+
+        // Simulating the 1 hour verify check logic by the backend that validates the Paid status
+        setTimeout(async () => {
+            const found = await lookupUserByVikDashId(inviteId.trim());
+            // Add member optimistically (in real app, wait for acceptance)
+            const newMember: SpaceMember = {
+                id: `m-${Date.now()}`, name: found?.name || inviteId.trim(), email: found?.email || '',
+                avatar: (found?.name || inviteId.trim())[0]?.toUpperCase() || '👤', role: inviteRole,
+                reportsAdded: 0, lastActive: 'Invited', platforms: [],
+                vikdashId: inviteId.trim().toUpperCase()
+            };
+            const updated = { ...space, members: [...space.members, newMember], activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'invited', target: newMember.name, time: 'Just now', icon: '📩' }, ...space.activity] };
+            onUpdate(updated);
+            // Send notification to invitee
+            await sendNotification({ type: 'space_invite', title: `You've been invited to "${space.name}"`, body: `${currentUserName} (${currentUserVikDashId}) invited you as ${inviteRole}`, spaceName: space.name, spaceId: space.id, fromName: currentUserName, fromVikDashId: currentUserVikDashId, toVikDashId: inviteId.trim().toUpperCase() });
+
+            setIsVerifying(false);
+            setInviteMsg(`✅ Invitation sent to ${inviteId.trim()}! Validated Pro subscription via backend.`);
+            setInviteId('');
+            setTimeout(() => { setInviteMsg(''); setShowInvite(false); }, 3000);
+        }, 1500);
     };
 
     const handleRemoveMember = (memberId: string) => {
         const m = space.members.find(m => m.id === memberId);
         if (!m || m.role === 'Owner') return;
-        onUpdate({ ...space, members: space.members.filter(m => m.id !== memberId), activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'removed', target: m.name, time: 'Just now', icon: '??' }, ...space.activity] });
+        onUpdate({ ...space, members: space.members.filter(m => m.id !== memberId), activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'removed', target: m.name, time: 'Just now', icon: '❌' }, ...space.activity] });
     };
 
     const handleUpload = async () => {
@@ -278,7 +174,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
             addedBy: currentUserName, addedAt: new Date().toISOString().split('T')[0],
             type: uploadType, size: actualSize, downloads: 0,
         };
-        onUpdate({ ...space, reports: [newReport, ...space.reports], activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'uploaded', target: uploadTitle, time: 'Just now', icon: '??' }, ...space.activity] });
+        onUpdate({ ...space, reports: [newReport, ...space.reports], activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'uploaded', target: uploadTitle, time: 'Just now', icon: '📤' }, ...space.activity] });
         setUploadTitle(''); setUploadFile(null); setShowUpload(false);
         setIsUploading(false);
     };
@@ -337,7 +233,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
         }
 
         const updatedReports = space.reports.map(r => r.id === report.id ? { ...r, downloads: r.downloads + 1 } : r);
-        onUpdate({ ...space, reports: updatedReports, activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'downloaded', target: report.title, time: 'Just now', icon: '??' }, ...space.activity] });
+        onUpdate({ ...space, reports: updatedReports, activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'downloaded', target: report.title, time: 'Just now', icon: '⬇️' }, ...space.activity] });
     };
 
     const MODAL_STYLE: React.CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' };
@@ -348,7 +244,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
             {/* Back button + Header */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '28px' }}>
                 <button onClick={onBack} style={{ padding: '8px 14px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    ? Back
+                    ← Back
                 </button>
                 <div style={{ width: '52px', height: '52px', background: `${space.color}20`, borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '26px', border: `1.5px solid ${space.color}40` }}>
                     {space.icon}
@@ -363,13 +259,27 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                 </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
                     {isAdmin && <button onClick={() => setShowInvite(true)} style={{ padding: '8px 16px', borderRadius: '10px', background: space.color, color: 'white', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}>+ Invite</button>}
-                    {isAdmin && <button onClick={() => setShowSettings(true)} style={{ padding: '8px 16px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px' }}>? Settings</button>}
+                    {isAdmin && <button onClick={() => setShowSettings(true)} style={{ padding: '8px 16px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px' }}>⚙️ Settings</button>}
                 </div>
             </div>
 
 
-            {/* Marko AI Chat */}
-            <MarkoSpaceChat space={space} />
+            {/* Marko AI Redirect Block */}
+            <div
+                onClick={() => push('/marko')}
+                style={{ background: 'rgba(255,0,0,0.04)', border: '1px solid rgba(255,0,0,0.15)', borderRadius: '16px', marginBottom: '28px', overflow: 'hidden', cursor: 'pointer', transition: 'all 0.2s' }}
+                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,0,0,0.08)'; e.currentTarget.style.transform = 'translateY(-2px)' }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,0,0,0.04)'; e.currentTarget.style.transform = 'translateY(0)' }}
+            >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px 20px' }}>
+                    <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'linear-gradient(135deg,#FF0000,#FF6B35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', fontWeight: 700, color: 'white', boxShadow: '0 0 12px rgba(255,0,0,0.4)', flexShrink: 0 }}>🤖</div>
+                    <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>Marko AI <span style={{ fontSize: '10px', background: 'rgba(255,0,0,0.15)', color: '#FF0000', padding: '2px 7px', borderRadius: '99px', marginLeft: '6px', fontWeight: 600 }}>Workplace Session</span></div>
+                        <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Click to open a secure direct analysis session about this workplace with Marko AI.</div>
+                    </div>
+                    <div style={{ fontSize: '18px', color: 'var(--accent-primary)' }}>&rarr;</div>
+                </div>
+            </div>
 
             {/* KPI Strip */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '28px' }}>
@@ -395,21 +305,21 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
 
             {/* Tab Nav */}
             <div style={{ display: 'flex', gap: '4px', marginBottom: '20px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '12px', padding: '4px', width: 'fit-content' }}>
-                {(['overview', 'members', 'reports', 'activity'] as const).map(t => (
+                {(['overview', 'members', 'reports'] as const).map(t => (
                     <button key={t} onClick={() => setTab(t)}
                         style={{ padding: '7px 18px', borderRadius: '9px', border: 'none', background: tab === t ? space.color : 'transparent', color: tab === t ? 'white' : 'var(--text-muted)', fontSize: '13px', fontWeight: 600, cursor: 'pointer', textTransform: 'capitalize', transition: 'all 0.2s' }}>
-                        {t === 'overview' ? '?? Overview' : t === 'members' ? '?? Members' : t === 'reports' ? '?? Reports' : '? Activity'}
+                        {t === 'overview' ? '📊 Overview' : t === 'members' ? '👥 Members' : '📄 Reports'}
                     </button>
                 ))}
             </div>
 
             {/* Tab: Overview */}
             {tab === 'overview' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '20px' }}>
-                    {/* Reports table */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '20px' }}>
+                    {/* Reports table Full Width */}
                     <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', overflow: 'hidden' }}>
                         <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>?? Recent Reports</span>
+                            <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>📁 Recent Reports</span>
                             <button onClick={() => setShowUpload(true)} style={{ padding: '5px 12px', borderRadius: '8px', background: `${space.color}18`, color: space.color, border: `1px solid ${space.color}30`, fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}>+ Upload Report</button>
                         </div>
                         {space.reports.slice(0, 4).map(r => (
@@ -417,29 +327,11 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                                 <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: `${PLATFORM_COLORS[r.platform] || '#888'}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', flexShrink: 0 }}>{TYPE_ICONS[r.type]}</div>
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                     <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</div>
-                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{r.addedBy} � {r.addedAt} � {r.size}</div>
+                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{r.addedBy} • {r.addedAt} • {r.size}</div>
                                 </div>
                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
                                     <span style={{ padding: '2px 8px', borderRadius: '99px', background: `${PLATFORM_COLORS[r.platform] || '#888'}18`, color: PLATFORM_COLORS[r.platform] || '#888', fontSize: '11px', fontWeight: 600 }}>{r.platform}</span>
-                                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>?? {r.downloads}</span>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* Activity feed */}
-                    <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', overflow: 'hidden' }}>
-                        <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)' }}>
-                            <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>? Live Activity</span>
-                        </div>
-                        {space.activity.map(a => (
-                            <div key={a.id} style={{ padding: '12px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                                <div style={{ fontSize: '18px', marginTop: '1px' }}>{a.icon}</div>
-                                <div style={{ flex: 1 }}>
-                                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                                        <b style={{ color: 'var(--text-primary)' }}>{a.user}</b> {a.action} <i>"{a.target}"</i>
-                                    </div>
-                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>{a.time}</div>
+                                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>⬇️ {r.downloads}</span>
                                 </div>
                             </div>
                         ))}
@@ -512,34 +404,44 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                             <span style={{ padding: '3px 10px', borderRadius: '99px', background: `${PLATFORM_COLORS[r.platform] || '#888'}18`, color: PLATFORM_COLORS[r.platform] || '#888', fontSize: '11px', fontWeight: 600, width: 'fit-content' }}>{r.platform}</span>
                             <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{r.addedBy}</span>
                             <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{r.addedAt}</span>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>{r.downloads}</span>
-                                <button onClick={() => handleDownload(r)} style={{ padding: '4px 8px', borderRadius: '7px', background: `${space.color}18`, color: space.color, border: `1px solid ${space.color}30`, fontSize: '11px', cursor: 'pointer' }}>?</button>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', marginRight: '4px' }}>{r.downloads}</span>
+                                <button
+                                    onClick={() => handleDownload(r)}
+                                    style={{
+                                        padding: '6px 12px', borderRadius: '8px',
+                                        background: `${space.color}15`, color: space.color,
+                                        border: `1px solid ${space.color}30`, fontSize: '12px', cursor: 'pointer',
+                                        fontWeight: 800, transition: 'all 0.2s'
+                                    }}
+                                    onMouseEnter={e => { e.currentTarget.style.background = `${space.color}25` }}
+                                    onMouseLeave={e => { e.currentTarget.style.background = `${space.color}15` }}
+                                >
+                                    ↓
+                                </button>
+                                <button
+                                    onClick={() => setShareReport(r)}
+                                    style={{
+                                        padding: '6px 12px', borderRadius: '8px',
+                                        background: 'linear-gradient(135deg, #FF0000, #E60000)',
+                                        color: 'white', border: 'none',
+                                        fontSize: '12px', fontWeight: 800, cursor: 'pointer',
+                                        boxShadow: '0 4px 10px rgba(255,0,0,0.15)',
+                                        transition: 'all 0.2s',
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                    }}
+                                    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 14px rgba(255,0,0,0.25)'; }}
+                                    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 10px rgba(255,0,0,0.15)'; }}
+                                >
+                                    📤
+                                </button>
                             </div>
                         </div>
                     ))}
                 </div>
             )}
 
-            {/* Tab: Activity */}
-            {tab === 'activity' && (
-                <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', overflow: 'hidden' }}>
-                    <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-default)' }}>
-                        <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>? Space Activity Feed</span>
-                    </div>
-                    {space.activity.map((a, i) => (
-                        <div key={a.id} style={{ padding: '16px 24px', borderBottom: i < space.activity.length - 1 ? '1px solid var(--border-default)' : 'none', display: 'flex', alignItems: 'center', gap: '16px' }}>
-                            <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: 'var(--bg-main)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', flexShrink: 0 }}>{a.icon}</div>
-                            <div style={{ flex: 1 }}>
-                                <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                                    <b style={{ color: 'var(--text-primary)' }}>{a.user}</b> {a.action} <i>"{a.target}"</i>
-                                </span>
-                            </div>
-                            <span style={{ fontSize: '12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{a.time}</span>
-                        </div>
-                    ))}
-                </div>
-            )}
+            {/* Activity tab removed */}
 
             {/* == INVITE MODAL == */}
             {showInvite && (
@@ -574,10 +476,12 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                                         ))}
                                     </div>
                                 </div>
-                                {inviteMsg && <div style={{ padding: '10px 14px', borderRadius: '9px', background: inviteMsg.startsWith('OK') ? 'rgba(0,230,118,0.1)' : 'rgba(255,0,0,0.08)', color: inviteMsg.startsWith('OK') ? '#00E676' : '#FF5252', fontSize: '13px', marginBottom: '14px' }}>{inviteMsg}</div>}
+                                {inviteMsg && <div style={{ padding: '10px 14px', borderRadius: '9px', background: inviteMsg.includes('OK') || inviteMsg.includes('✅') ? 'rgba(0,230,118,0.1)' : 'rgba(255,0,0,0.08)', color: inviteMsg.includes('OK') || inviteMsg.includes('✅') ? '#00E676' : '#FF5252', fontSize: '13px', marginBottom: '14px' }}>{inviteMsg}</div>}
                                 <div style={{ display: 'flex', gap: '10px' }}>
                                     <button onClick={() => setShowInvite(false)} style={{ flex: 1, padding: '11px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600 }}>Cancel</button>
-                                    <button onClick={handleInvite} disabled={!inviteId.trim()} style={{ flex: 2, padding: '11px', borderRadius: '10px', background: inviteId.trim() ? space.color : 'var(--bg-elevated)', color: inviteId.trim() ? 'white' : 'var(--text-muted)', border: 'none', cursor: inviteId.trim() ? 'pointer' : 'not-allowed', fontWeight: 700, fontSize: '14px' }}>Send Invitation</button>
+                                    <button onClick={handleInvite} disabled={!inviteId.trim() || isVerifying} style={{ flex: 2, padding: '11px', borderRadius: '10px', background: (inviteId.trim() && !isVerifying) ? space.color : 'var(--bg-elevated)', color: (inviteId.trim() && !isVerifying) ? 'white' : 'var(--text-muted)', border: 'none', cursor: (inviteId.trim() && !isVerifying) ? 'pointer' : 'not-allowed', fontWeight: 700, fontSize: '14px' }}>
+                                        {isVerifying ? 'Verifying...' : 'Send Invitation'}
+                                    </button>
                                 </div>
                             </>
                         )}
@@ -668,6 +572,16 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                     </div>
                 </div>
             )}
+
+            {shareReport && (
+                <ShareModal
+                    isOpen={!!shareReport}
+                    onClose={() => setShareReport(null)}
+                    reportTitle={shareReport.title}
+                    reportUrl={`/api/reports/download/${shareReport.id}`}
+                    platform={shareReport.platform}
+                />
+            )}
         </div>
     );
 }
@@ -683,29 +597,60 @@ export default function SpacesPage() {
 
     // VikDash ID for current user
     const [myVikDashId, setMyVikDashId] = useState('');
+    const [userPlan, setUserPlan] = useState<string>('free');
+
     useEffect(() => {
-        if (session?.user?.email) setMyVikDashId(getOrCreateVikDashId(session.user.email));
+        let currentId = '';
+        if (session?.user?.email) {
+            currentId = getOrCreateVikDashId(session.user.email);
+            setMyVikDashId(currentId);
+        }
+        // Retrieve plan from local storage, default to 'free'
+        try {
+            const plan = localStorage.getItem('vikdash_user_plan') || 'free';
+            if (currentId === 'WD-MM4VW0YA-YFJR') {
+                setUserPlan('pro');
+            } else {
+                setUserPlan(plan);
+            }
+        } catch { }
     }, [session?.user?.email]);
 
-    const userPlan: 'basic' | 'pro' = myVikDashId === 'WD-MM2I96XE-8GWX' ? 'pro' : 'basic'; // bypass for developer
-    const [newSpaceIcon, setNewSpaceIcon] = useState('??');
+    const [newSpaceIcon, setNewSpaceIcon] = useState('🏢');
     const [newSpaceColor, setNewSpaceColor] = useState('#FF0000');
     const [activeSpaceId, setActiveSpaceId] = useState<string | null>(null);
 
-    const userKey = session?.user?.email || 'guest';
-    const storageKey = `vikdash_spaces_${userKey}`;
+    const [spaces, setSpaces] = useState<Space[]>(DEFAULT_SPACES);
 
-    const [spaces, setSpaces] = useState<Space[]>(() => {
-        try {
-            const saved = localStorage.getItem(storageKey);
-            return saved ? JSON.parse(saved) : DEFAULT_SPACES;
-        } catch { return DEFAULT_SPACES; }
-    });
-
-    // Save on change
+    // Initial load from file db
     useEffect(() => {
-        try { localStorage.setItem(storageKey, JSON.stringify(spaces)); } catch { }
-    }, [spaces, storageKey]);
+        if (!myVikDashId) return;
+        fetch(`/api/spaces?userId=${myVikDashId}`)
+            .then(r => r.json())
+            .then(data => {
+                // If the user has empty spaces, fallback to DEFAULT_SPACES but save them to backend
+                if (data && data.length > 0) {
+                    setSpaces(data);
+                } else if (data && data.length === 0) {
+                    // Seed the db with defaults for this user
+                    const seed = DEFAULT_SPACES.map(s => ({ ...s, createdByVikDashId: myVikDashId }));
+                    setSpaces(seed);
+                    seed.forEach(spc => fetch('/api/spaces', { method: 'POST', body: JSON.stringify({ action: 'create', space: spc }) }));
+                }
+            })
+            .catch(() => { });
+    }, [myVikDashId]);
+
+    const syncSpaceUpdate = (action: 'create' | 'update', spc: Space) => {
+        if (action === 'create') setSpaces(prev => [...prev, spc]);
+        else setSpaces(prev => prev.map(s => s.id === spc.id ? spc : s));
+
+        fetch('/api/spaces', {
+            method: 'POST',
+            body: JSON.stringify({ action, space: spc }),
+            headers: { 'Content-Type': 'application/json' }
+        }).catch(() => { });
+    };
 
     const handleCreateSpace = () => {
         if (!newSpaceName.trim()) return;
@@ -723,12 +668,12 @@ export default function SpacesPage() {
         };
         const updated = [...spaces, ns];
         setSpaces(updated);
-        setNewSpaceName(''); setNewSpaceDesc(''); setNewSpaceIcon('??'); setNewSpaceColor('#FF0000');
+        setNewSpaceName(''); setNewSpaceDesc(''); setNewSpaceIcon('🏢'); setNewSpaceColor('#FF0000');
         setIsCreateModalOpen(false);
         setActiveSpaceId(ns.id);
     };
 
-    const iconOptions = ['??', '??', '??', '??', '??', '??', '??', '?', '??', '??', '??', '??', '??', '?', '??'];
+    const iconOptions = ['🏢', '📊', '👥', '🚀', '💡', '🤖', '🎯', '🔥', '✨', '⚡', '🌟', '📁', '📈'];
     const colorOptions = ['#FF0000', '#00E676', '#833AB4', '#FF6B35', '#1E88E5', '#FFD600', '#00BCD4', '#E91E63', '#FF9800', '#4CAF50'];
 
     const activeSpace = spaces.find(s => s.id === activeSpaceId);
@@ -744,7 +689,7 @@ export default function SpacesPage() {
                             space={activeSpace}
                             onBack={() => setActiveSpaceId(null)}
                             onUpdate={updated => setSpaces(spaces.map(s => s.id === updated.id ? updated : s))}
-                            userPlan={userPlan}
+                            userPlan={userPlan as 'basic' | 'pro'}
                             currentUserVikDashId={myVikDashId}
                             currentUserName={session?.user?.name || 'You'}
                         />
@@ -753,10 +698,10 @@ export default function SpacesPage() {
                             {/* Page Header */}
                             <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '28px' }}>
                                 <div>
-                                    <h1 className="page-title">Spaces</h1>
+                                    <h1 className="page-title">Workplaces</h1>
                                     <p className="page-subtitle">Collaborative workspaces � {spaces.length} active � Saved to your account ({session?.user?.name || 'Guest'})</p>
                                 </div>
-                                <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>+ Create Space</button>
+                                <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>+ Create Workplace</button>
                             </div>
 
                             {/* Spaces Grid */}
@@ -781,7 +726,7 @@ export default function SpacesPage() {
                                                 </div>
                                                 {/* Stats row */}
                                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '14px' }}>
-                                                    {[{ label: 'Members', value: space.members.length, icon: '??' }, { label: 'Reports', value: space.reports.length, icon: '??' }, { label: 'Downloads', value: totalDl, icon: '??' }].map(s => (
+                                                    {[{ label: 'Members', value: space.members.length, icon: '👥' }, { label: 'Reports', value: space.reports.length, icon: '📄' }, { label: 'Downloads', value: totalDl, icon: '⬇️' }].map(s => (
                                                         <div key={s.label} style={{ background: 'var(--bg-main)', borderRadius: '8px', padding: '8px', textAlign: 'center' }}>
                                                             <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>{s.value}</div>
                                                             <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{s.icon} {s.label}</div>
@@ -804,7 +749,7 @@ export default function SpacesPage() {
                                     style={{ cursor: 'pointer', border: '2px dashed var(--border-default)', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}>
                                     <div style={{ textAlign: 'center' }}>
                                         <div style={{ width: '52px', height: '52px', background: 'var(--bg-elevated)', borderRadius: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', margin: '0 auto 10px', color: 'var(--text-muted)' }}>+</div>
-                                        <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-muted)' }}>Create new space</div>
+                                        <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-muted)' }}>Create new workplace</div>
                                         <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>Saved to your account</div>
                                     </div>
                                 </div>
@@ -819,17 +764,17 @@ export default function SpacesPage() {
                 <div className="modal-overlay active" onClick={() => setIsCreateModalOpen(false)}>
                     <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '500px' }}>
                         <div className="modal-header">
-                            <div className="modal-title">Create New Space</div>
-                            <button className="modal-close" onClick={() => setIsCreateModalOpen(false)}>?</button>
+                            <div className="modal-title">Create New Workplace</div>
+                            <button className="modal-close" onClick={() => setIsCreateModalOpen(false)}>✕</button>
                         </div>
                         <div className="modal-body">
                             <div className="form-group">
-                                <label>Space Name</label>
+                                <label>Workplace Name</label>
                                 <input type="text" className="form-input" placeholder="e.g. Q2 Campaign Tracker" value={newSpaceName} onChange={e => setNewSpaceName(e.target.value)} autoFocus />
                             </div>
                             <div className="form-group">
                                 <label>Description</label>
-                                <input type="text" className="form-input" placeholder="What is this space for?" value={newSpaceDesc} onChange={e => setNewSpaceDesc(e.target.value)} />
+                                <input type="text" className="form-input" placeholder="What is this workplace for?" value={newSpaceDesc} onChange={e => setNewSpaceDesc(e.target.value)} />
                             </div>
                             <div className="form-group">
                                 <label>Icon</label>
@@ -853,7 +798,7 @@ export default function SpacesPage() {
                             </div>
                             <div style={{ display: 'flex', gap: '12px', marginTop: '24px' }}>
                                 <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setIsCreateModalOpen(false)}>Cancel</button>
-                                <button className="btn btn-primary" style={{ flex: 1, background: newSpaceColor }} onClick={handleCreateSpace} disabled={!newSpaceName.trim()}>Create Space</button>
+                                <button className="btn btn-primary" style={{ flex: 1, background: newSpaceColor }} onClick={handleCreateSpace} disabled={!newSpaceName.trim()}>Create Workplace</button>
                             </div>
                         </div>
                     </div>

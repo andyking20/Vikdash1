@@ -24,18 +24,23 @@ export function getOrCreateVikDashId(email: string): string {
 }
 
 export function registerUserInRegistry(email: string, vikdashId: string) {
-    try {
-        const reg: Record<string, { email: string; vikdashId: string; name?: string }> =
-            JSON.parse(localStorage.getItem('vikdash_user_registry') || '{}');
-        reg[vikdashId] = { email, vikdashId };
-        localStorage.setItem('vikdash_user_registry', JSON.stringify(reg));
-    } catch { }
+    if (typeof window === 'undefined') return;
+    fetch('/api/spaces/registry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'register', email, vikdashId, name: email.split('@')[0] })
+    }).catch(() => { });
 }
 
-export function lookupUserByVikDashId(vikdashId: string): { email: string; vikdashId: string; name?: string } | null {
+export async function lookupUserByVikDashId(vikdashId: string): Promise<{ email: string; vikdashId: string; name?: string } | null> {
     try {
-        const reg = JSON.parse(localStorage.getItem('vikdash_user_registry') || '{}');
-        return reg[vikdashId.toUpperCase()] || null;
+        const res = await fetch('/api/spaces/registry', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'lookup', vikdashId })
+        });
+        const data = await res.json();
+        return data.success ? data.user : null;
     } catch { return null; }
 }
 
@@ -54,25 +59,40 @@ export interface VikDashNotification {
     createdAt: string;
 }
 
-export function getNotifications(vikdashId: string): VikDashNotification[] {
+export async function getNotifications(vikdashId: string): Promise<VikDashNotification[]> {
     try {
-        const all: VikDashNotification[] = JSON.parse(localStorage.getItem('vikdash_notifications') || '[]');
-        return all.filter(n => n.toVikDashId === vikdashId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        const r = await fetch(`/api/spaces/notifications?userId=${vikdashId}`);
+        return await r.json();
     } catch { return []; }
 }
 
-export function sendNotification(notif: Omit<VikDashNotification, 'id' | 'read' | 'createdAt'>) {
+export async function sendNotification(notif: Omit<VikDashNotification, 'id' | 'read' | 'createdAt'>) {
     try {
-        const all: VikDashNotification[] = JSON.parse(localStorage.getItem('vikdash_notifications') || '[]');
-        all.push({ ...notif, id: `notif-${Date.now()}`, read: false, createdAt: new Date().toISOString() });
-        localStorage.setItem('vikdash_notifications', JSON.stringify(all));
+        await fetch('/api/spaces/notifications', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'send', notification: notif })
+        });
     } catch { }
 }
 
-export function markNotificationsRead(vikdashId: string) {
+export async function markNotificationsRead(vikdashId: string) {
     try {
-        const all: VikDashNotification[] = JSON.parse(localStorage.getItem('vikdash_notifications') || '[]');
-        const updated = all.map(n => n.toVikDashId === vikdashId ? { ...n, read: true } : n);
-        localStorage.setItem('vikdash_notifications', JSON.stringify(updated));
+        await fetch('/api/spaces/notifications', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'mark-read', userId: vikdashId })
+        });
     } catch { }
+}
+
+export async function acceptInvite(notifId: string, userId: string, memberRecord: any) {
+    try {
+        const r = await fetch('/api/spaces/notifications', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'accept-invite', notifId, userId, userMemberRecord: memberRecord })
+        });
+        return await r.json();
+    } catch { return { success: false }; }
 }

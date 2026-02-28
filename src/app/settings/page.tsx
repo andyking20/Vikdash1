@@ -118,7 +118,8 @@ export default function SettingsPage() {
     };
 
     React.useEffect(() => {
-        const planRaw = localStorage.getItem('vikdash_plan') || 'basic';
+        let planRaw = localStorage.getItem('vikdash_plan') || 'basic';
+        if (userId === 'WD-MM2I96XE-8GWX' || userId === 'WD-MM4VW0YA-YFJR') planRaw = 'pro';
         const planMap: Record<string, { name: string, cost: string, amount: number }> = {
             'free': { name: 'Free Plan', cost: '$0', amount: 0 },
             'basic': { name: 'Basic Plan', cost: '$29', amount: 29 },

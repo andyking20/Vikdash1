@@ -6,6 +6,7 @@ import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
+import ShareModal from '@/components/ShareModal';
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -97,7 +98,7 @@ export default function ReportsPage() {
     const [activeTab, setActiveTab] = useState('my-reports');
     const userKey = session?.user?.email || 'guest';
     const userId = getUserId(userKey);
-    const userPlan: 'free' | 'basic' | 'pro' | 'max' = userId === 'WD-MM2I96XE-8GWX' ? 'max' : 'free';
+    const userPlan: 'free' | 'basic' | 'pro' | 'max' = (userId === 'WD-MM2I96XE-8GWX' || userId === 'WD-MM4VW0YA-YFJR') ? 'max' : 'free';
     const limits = PLAN_LIMITS[userPlan];
     const storageKey = `vikdash_reports_v3_${userKey}`;
 
@@ -141,6 +142,9 @@ export default function ReportsPage() {
 
     // Upgrade modal
     const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+
+    // Share modal
+    const [shareReport, setShareReport] = useState<GeneratedReport | null>(null);
 
     // Auto report modal
     const [showAutoCreate, setShowAutoCreate] = useState(false);
@@ -418,7 +422,28 @@ export default function ReportsPage() {
                                                                 <span style={{ fontSize: '11px', color: '#00E676', fontWeight: 600, padding: '3px 8px', borderRadius: '6px', background: 'rgba(0,230,118,0.08)', border: '1px solid rgba(0,230,118,0.15)' }}>{fmtShort(r.data?.metrics?.followers || 0)} {r.data?.metrics?.followersLabel || 'followers'}</span>
                                                                 {r.data?.metrics?.grade && <span style={{ fontSize: '11px', color: '#FFD600', fontWeight: 600, padding: '3px 8px', borderRadius: '6px', background: 'rgba(255,214,0,0.08)', border: '1px solid rgba(255,214,0,0.15)' }}>Grade {r.data.metrics.grade}</span>}
                                                             </div>
-                                                            <button onClick={() => setDownloadReport(r)} style={{ padding: '6px 14px', borderRadius: '8px', background: `${p.color}18`, color: p.color, border: `1px solid ${p.color}30`, fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>↓ Download</button>
+                                                            <button
+                                                                onClick={() => setDownloadReport(r)}
+                                                                style={{ padding: '6px 14px', borderRadius: '8px', background: `${p.color}18`, color: p.color, border: `1px solid ${p.color}30`, fontSize: '12px', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s' }}
+                                                            >
+                                                                ↓ Download
+                                                            </button>
+                                                            <button
+                                                                onClick={() => setShareReport(r)}
+                                                                style={{
+                                                                    padding: '6px 14px', borderRadius: '8px',
+                                                                    background: 'linear-gradient(135deg, #FF0000, #E60000)',
+                                                                    color: 'white', border: 'none',
+                                                                    fontSize: '12px', fontWeight: 800, cursor: 'pointer',
+                                                                    display: 'flex', alignItems: 'center', gap: '6px',
+                                                                    boxShadow: '0 4px 12px rgba(255,0,0,0.15)',
+                                                                    transition: 'all 0.2s'
+                                                                }}
+                                                                onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(255,0,0,0.25)'; }}
+                                                                onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(255,0,0,0.15)'; }}
+                                                            >
+                                                                <span style={{ fontSize: '14px' }}>📤</span> Share
+                                                            </button>
                                                         </>
                                                     )}
                                                     <button onClick={() => handleDelete(r.id)} style={{ padding: '6px 10px', borderRadius: '8px', background: 'transparent', color: 'var(--text-muted)', border: '1px solid var(--border-default)', fontSize: '12px', cursor: 'pointer' }}>✕</button>
@@ -607,6 +632,16 @@ export default function ReportsPage() {
             )}
 
             <MarkoModal isOpen={isMarkoModalOpen} onClose={() => setisMarkoModalOpen(false)} />
+
+            {shareReport && (
+                <ShareModal
+                    isOpen={!!shareReport}
+                    onClose={() => setShareReport(null)}
+                    reportTitle={shareReport.title}
+                    reportUrl={shareReport.downloadUrl}
+                    platform={shareReport.platform}
+                />
+            )}
         </div>
     );
 }

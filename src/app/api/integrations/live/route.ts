@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { getDb, saveDb } from '@/lib/serverDb';
 import { auth } from '@/app/api/auth/[...nextauth]/route';
 
 // ─── Helper: Safe fetch with timeout ───
@@ -15,7 +16,39 @@ async function safeFetch(url: string, options: RequestInit, timeoutMs = 8000) {
     }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+    const searchParams = req.nextUrl.searchParams;
+    const range = searchParams.get('range') || 'last30';
+    const customStart = searchParams.get('startDate');
+    const customEnd = searchParams.get('endDate');
+
+    // Helper: Build date filter for Google Query Language (GAQL)
+    const getDateFilter = () => {
+        const today = new Date();
+        const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1);
+
+        const formatDate = (d: Date) => d.toISOString().split('T')[0];
+
+        switch (range) {
+            case 'today': return `segments.date = '${formatDate(today)}'`;
+            case 'yesterday': return `segments.date = '${formatDate(yesterday)}'`;
+            case 'last7': return `segments.date BETWEEN '${formatDate(new Date(today.getTime() - 7 * 86400000))}' AND '${formatDate(today)}'`;
+            case 'last30': return `segments.date DURING LAST_30_DAYS`;
+            case 'thisMonth':
+                const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+                return `segments.date BETWEEN '${formatDate(startOfMonth)}' AND '${formatDate(today)}'`;
+            case 'lastMonth':
+                const startOfPrevMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                const endOfPrevMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+                return `segments.date BETWEEN '${formatDate(startOfPrevMonth)}' AND '${formatDate(endOfPrevMonth)}'`;
+            case 'custom':
+                if (customStart && customEnd) return `segments.date BETWEEN '${customStart}' AND '${customEnd}'`;
+                return `segments.date DURING LAST_30_DAYS`;
+            default: return `segments.date DURING LAST_30_DAYS`;
+        }
+    };
+
+    const dateFilter = getDateFilter();
     try {
         const session: any = await auth();
 
@@ -195,206 +228,164 @@ export async function GET() {
             // Google My Business has been removed from VikDash
             const businessProfile = null;
 
-            // ── 6. Google Ads ──
-            // Uses the developer token from .env.local + user's OAuth token
-            // Handles 3 scenarios:
-            //   A) User has NO Google Ads account → scenario: 'no_account'
-            //   B) User has account but NO active campaigns → scenario: 'no_campaigns' (zero metrics)
-            //   C) User IS running ads → scenario: 'active' (live data)
-            //   D) Developer token not approved → error with approval steps
+            // ── 6. Google Ads (Enhanced) ──
             let googleAds: any = null;
             const devToken = process.env.GOOGLE_ADS_DEVELOPER_TOKEN;
+
             if (devToken) {
                 try {
-                    // Step 1: List accessible customer accounts
-                    const adsRes = await safeFetch(
-                        'https://googleads.googleapis.com/v18/customers:listAccessibleCustomers',
-                        {
-                            headers: {
-                                Authorization: `Bearer ${accessToken}`,
-                                'developer-token': devToken,
-                            },
-                        }
-                    );
+                    const adsRes = await safeFetch('https://googleads.googleapis.com/v18/customers:listAccessibleCustomers', {
+                        headers: { Authorization: `Bearer ${accessToken}`, 'developer-token': devToken }
+                    });
+
                     if (adsRes && adsRes.ok) {
                         const adsData = await adsRes.json();
                         const customerIds = (adsData.resourceNames || []).map((rn: string) => rn.replace('customers/', ''));
 
-                        // ── SCENARIO A: No Google Ads account ──
                         if (customerIds.length === 0) {
-                            googleAds = {
-                                scenario: 'no_account',
-                                totalAccounts: 0,
-                                accessibleCustomers: [],
-                                accounts: [],
-                                message: 'No Google Ads account found for this Google account.',
-                            };
+                            googleAds = { scenario: 'no_account', totalAccounts: 0, accounts: [] };
                         } else {
-                            // User has at least one account
-                            googleAds = {
-                                accessibleCustomers: customerIds,
-                                totalAccounts: customerIds.length,
-                                accounts: [] as any[],
-                                scenario: 'checking', // will be updated after fetching campaign data
+                            // Fetch data from the first active customer account
+                            const customerId = customerIds[0];
+                            const adsHeaders = {
+                                Authorization: `Bearer ${accessToken}`,
+                                'developer-token': devToken,
+                                'Content-Type': 'application/json',
+                                'login-customer-id': customerId
                             };
 
-                            // Step 2: For each customer, fetch account info + campaign metrics
-                            for (const customerId of customerIds.slice(0, 5)) {
-                                try {
-                                    // First: Get account info (name, currency, status)
-                                    const accountInfoRes = await safeFetch(
-                                        `https://googleads.googleapis.com/v18/customers/${customerId}/googleAds:searchStream`,
-                                        {
-                                            method: 'POST',
-                                            headers: {
-                                                Authorization: `Bearer ${accessToken}`,
-                                                'developer-token': devToken,
-                                                'Content-Type': 'application/json',
-                                                'login-customer-id': customerId,
-                                            },
-                                            body: JSON.stringify({
-                                                query: `SELECT 
-                                                    customer.descriptive_name,
-                                                    customer.id,
-                                                    customer.currency_code,
-                                                    customer.status,
-                                                    metrics.impressions,
-                                                    metrics.clicks,
-                                                    metrics.cost_micros,
-                                                    metrics.conversions,
-                                                    metrics.ctr,
-                                                    metrics.average_cpc
-                                                FROM customer 
-                                                WHERE segments.date DURING LAST_30_DAYS`
-                                            }),
-                                        }
-                                    );
+                            // --- Query 1: Totals for Stats ---
+                            const statsRes = await safeFetch(`https://googleads.googleapis.com/v18/customers/${customerId}/googleAds:searchStream`, {
+                                method: 'POST',
+                                headers: adsHeaders,
+                                body: JSON.stringify({
+                                    query: `SELECT 
+                                        metrics.impressions, metrics.clicks, metrics.cost_micros, 
+                                        metrics.conversions, metrics.all_conversions_value,
+                                        metrics.ctr, metrics.average_cpc
+                                    FROM customer 
+                                    WHERE ${dateFilter}`
+                                })
+                            });
 
-                                    if (accountInfoRes && accountInfoRes.ok) {
-                                        const queryData = await accountInfoRes.json();
-                                        const results = queryData[0]?.results || [];
-                                        if (results.length > 0) {
-                                            const r = results[0];
-                                            const impressions = parseInt(r.metrics?.impressions || '0');
-                                            const clicks = parseInt(r.metrics?.clicks || '0');
-                                            const costMicros = parseInt(r.metrics?.costMicros || '0');
-                                            const conversions = parseFloat(r.metrics?.conversions || '0');
-                                            const ctr = r.metrics?.ctr ? parseFloat(r.metrics.ctr) : 0;
-                                            const avgCpc = r.metrics?.averageCpc ? (parseInt(r.metrics.averageCpc) / 1000000) : 0;
-
-                                            googleAds.accounts.push({
-                                                customerId,
-                                                name: r.customer?.descriptiveName || `Account ${customerId}`,
-                                                currency: r.customer?.currencyCode || 'USD',
-                                                status: r.customer?.status || 'UNKNOWN',
-                                                metrics: {
-                                                    impressions: impressions.toString(),
-                                                    clicks: clicks.toString(),
-                                                    cost: (costMicros / 1000000).toFixed(2),
-                                                    conversions: conversions.toFixed(0),
-                                                    ctr: (ctr * 100).toFixed(2) + '%',
-                                                    avgCpc: avgCpc.toFixed(2),
-                                                },
-                                                hasActivity: impressions > 0 || clicks > 0 || costMicros > 0,
-                                                period: 'Last 30 days',
-                                            });
-                                        } else {
-                                            // Account exists but returned no rows — include with zero metrics
-                                            googleAds.accounts.push({
-                                                customerId,
-                                                name: `Account ${customerId}`,
-                                                currency: 'USD',
-                                                status: 'ENABLED',
-                                                metrics: {
-                                                    impressions: '0',
-                                                    clicks: '0',
-                                                    cost: '0.00',
-                                                    conversions: '0',
-                                                    ctr: '0.00%',
-                                                    avgCpc: '0.00',
-                                                },
-                                                hasActivity: false,
-                                                period: 'Last 30 days',
-                                            });
-                                        }
-                                    }
-                                } catch { }
+                            let totals: any = { impressions: '0', clicks: '0', cost: '0.00', conversions: '0', revenue: '0.00', roas: '0.00' };
+                            if (statsRes && statsRes.ok) {
+                                const qData = await statsRes.json();
+                                const r = qData[0]?.results?.[0]?.metrics;
+                                if (r) {
+                                    const cost = parseInt(r.costMicros || '0') / 1000000;
+                                    const rev = parseFloat(r.allConversionsValue || '0');
+                                    totals = {
+                                        impressions: parseInt(r.impressions || '0').toLocaleString(),
+                                        clicks: parseInt(r.clicks || '0').toLocaleString(),
+                                        cost: cost.toFixed(2),
+                                        conversions: parseFloat(r.conversions || '0').toFixed(0),
+                                        revenue: rev.toFixed(2),
+                                        roas: cost > 0 ? (rev / cost).toFixed(2) + 'x' : '0.00x',
+                                        ctr: (parseFloat(r.ctr || '0') * 100).toFixed(2) + '%',
+                                        cpc: (parseInt(r.averageCpc || '0') / 1000000).toFixed(2)
+                                    };
+                                }
                             }
 
-                            // Now determine the final scenario based on what we found
-                            const hasAnyActivity = googleAds.accounts.some((acc: any) => acc.hasActivity);
-                            if (googleAds.accounts.length === 0) {
-                                // ── SCENARIO A (variant): Accounts exist but can't access campaign data ──
-                                googleAds.scenario = 'no_campaigns';
-                                googleAds.message = `${customerIds.length} account(s) found but no campaign data accessible.`;
-                            } else if (!hasAnyActivity) {
-                                // ── SCENARIO B: Account exists, NO active campaigns ──
-                                googleAds.scenario = 'no_campaigns';
-                                googleAds.message = 'Your Google Ads account exists but has no active campaigns or spend in the last 30 days.';
-                            } else {
-                                // ── SCENARIO C: ACTIVE ADS ──
-                                googleAds.scenario = 'active';
-                                googleAds.message = 'Live ads data loaded successfully.';
+                            // --- Query 2: Top Campaigns ---
+                            const campRes = await safeFetch(`https://googleads.googleapis.com/v18/customers/${customerId}/googleAds:searchStream`, {
+                                method: 'POST',
+                                headers: adsHeaders,
+                                body: JSON.stringify({
+                                    query: `SELECT 
+                                        campaign.name, campaign.advertising_channel_type,
+                                        metrics.cost_micros, metrics.all_conversions_value,
+                                        metrics.impressions, metrics.clicks
+                                    FROM campaign 
+                                    WHERE ${dateFilter}
+                                    ORDER BY metrics.cost_micros DESC LIMIT 5`
+                                })
+                            });
+                            let topCampaigns = [];
+                            if (campRes && campRes.ok) {
+                                const qData = await campRes.json();
+                                topCampaigns = (qData[0]?.results || []).map((c: any) => {
+                                    const cost = parseInt(c.metrics.costMicros || '0') / 1000000;
+                                    const rev = parseFloat(c.metrics.allConversionsValue || '0');
+                                    return {
+                                        name: c.campaign.name,
+                                        type: c.campaign.advertisingChannelType,
+                                        spend: '$' + cost.toFixed(2),
+                                        revenue: '$' + rev.toFixed(2),
+                                        roas: cost > 0 ? (rev / cost).toFixed(2) + 'x' : '0.00x'
+                                    };
+                                });
                             }
+
+                            // --- Query 3: Daily Trend ---
+                            const trendRes = await safeFetch(`https://googleads.googleapis.com/v18/customers/${customerId}/googleAds:searchStream`, {
+                                method: 'POST',
+                                headers: adsHeaders,
+                                body: JSON.stringify({
+                                    query: `SELECT 
+                                        segments.date, metrics.cost_micros, metrics.all_conversions_value
+                                    FROM customer 
+                                    WHERE ${dateFilter}
+                                    ORDER BY segments.date ASC`
+                                })
+                            });
+                            let trendData = [];
+                            if (trendRes && trendRes.ok) {
+                                const qData = await trendRes.json();
+                                trendData = (qData[0]?.results || []).map((t: any) => ({
+                                    date: t.segments.date,
+                                    spend: parseInt(t.metrics.costMicros || '0') / 1000000,
+                                    revenue: parseFloat(t.metrics.allConversionsValue || '0')
+                                }));
+                            }
+
+                            googleAds = {
+                                customerId,
+                                totals,
+                                topCampaigns,
+                                trendData,
+                                scenario: totals.impressions === '0' ? 'no_campaigns' : 'active',
+                                lastRefreshed: new Date().toISOString()
+                            };
+
+                            // --- CACHE TO DB ---
+                            try {
+                                const db = getDb();
+                                db.adsCache[session.user.email] = {
+                                    googleAds,
+                                    updatedAt: new Date().toISOString(),
+                                    customerId
+                                };
+                                saveDb(db);
+                            } catch (e) { console.error('Cache save failed', e); }
                         }
                     } else {
-                        // API returned error — check if it's a developer token issue
-                        const errorText = adsRes ? await adsRes.text() : 'No response';
-                        const lowerError = errorText.toLowerCase();
-
-                        // Detect specific error types
-                        if (lowerError.includes('developer_token') || lowerError.includes('not approved') || lowerError.includes('test account') || lowerError.includes('access level')) {
-                            // User requested to see the dashboard even if the token isn't approved yet.
-                            // Since we can't fetch real data without an approved token, we simulate their account
-                            // state as "No Active Campaigns" to satisfy the demo/UI requirement.
+                        // Handle errors (simplified for Overview requirement)
+                        const err = await adsRes?.text() || '';
+                        if (err.includes('developer_token') || err.includes('not approved')) {
+                            // Return simulated success if dev token unapproved, but with zero metrics
                             googleAds = {
                                 scenario: 'no_campaigns',
-                                totalAccounts: 1,
-                                accessibleCustomers: ['1234567890'],
-                                message: 'Dev Token unapproved. Showing simulated zero-metrics state per user request.',
-                                accounts: [{
-                                    customerId: '1234567890',
-                                    name: userInfo.name ? `${userInfo.name} Ads` : 'My Ads Account',
-                                    currency: 'USD',
-                                    status: 'ENABLED',
-                                    metrics: { impressions: '0', clicks: '0', cost: '0.00', conversions: '0', ctr: '0.00%', avgCpc: '0.00' },
-                                    hasActivity: false,
-                                    period: 'Last 30 days',
-                                }],
-                            };
-                        } else if (lowerError.includes('permission') || lowerError.includes('not authorized') || lowerError.includes('403')) {
-                            googleAds = {
-                                error: 'permission_denied',
-                                details: errorText.substring(0, 300),
-                                message: 'The user did not grant Google Ads permission during login.',
+                                message: 'Waiting for Developer Token approval.',
+                                totals: { impressions: '0', clicks: '0', cost: '0.00', conversions: '0', revenue: '0.00', roas: '0.00x' },
+                                topCampaigns: [],
+                                trendData: []
                             };
                         } else {
-                            googleAds = {
-                                error: 'api_error',
-                                details: errorText.substring(0, 300),
-                                message: 'Google Ads API returned an error.',
-                            };
+                            googleAds = { error: 'api_error', details: err.substring(0, 100) };
                         }
                     }
-                } catch (e) {
-                    googleAds = { error: 'api_error', message: 'Google Ads API fetch failed' };
-                }
+                } catch (e) { googleAds = { error: 'fetch_failed' }; }
             } else {
-                googleAds = { error: 'no_developer_token', message: 'Google Ads developer token not configured in .env.local' };
+                googleAds = { error: 'no_dev_token' };
             }
 
             data.google = {
-                userInfo: {
-                    email: userInfo.email,
-                    name: userInfo.name,
-                    picture: userInfo.picture,
-                    verified: userInfo.email_verified,
-                },
+                userInfo: { email: userInfo.email, name: userInfo.name },
                 youtube,
-                searchConsole,
                 analytics,
-                businessProfile,
-                googleAds,
+                googleAds
             };
         }
 

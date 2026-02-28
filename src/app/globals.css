@@ -49,6 +49,21 @@
   --transition-slow: 0.4s ease;
 }
 
+body.light-theme {
+  --bg-main: #FFFFFF;
+  --bg-card: #F5F5F5;
+  --bg-elevated: #EAEAEA;
+  --bg-hover: #E0E0E0;
+  --bg-sidebar: #F9F9F9;
+
+  --text-primary: #111111;
+  --text-secondary: #444444;
+  --text-muted: #666666;
+
+  --border-default: #DDDDDD;
+  --border-hover: #CCCCCC;
+}
+
 html,
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
@@ -847,7 +862,7 @@ body {
 .referral-card {
   background: linear-gradient(135deg, #FF0000 0%, #833AB4 100%);
   border-radius: 12px;
-  padding: 24px 24px;
+  padding: 24px 24px 30px 24px;
   position: relative;
   overflow: hidden;
 }
@@ -4664,4 +4679,28 @@ select.form-input {
   background: var(--bg-elevated);
   color: var(--text-primary);
   border-color: var(--border-hover);
+}
+
+@keyframes pulse-ai {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.9;
+    box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.4);
+  }
+
+  70% {
+    transform: scale(1.05);
+    opacity: 1;
+    box-shadow: 0 0 0 8px rgba(255, 0, 0, 0);
+  }
+
+  100% {
+    transform: scale(0.95);
+    opacity: 0.9;
+    box-shadow: 0 0 0 0 rgba(255, 0, 0, 0);
+  }
+}
+
+.pulse-ai {
+  animation: pulse-ai 2.5s infinite ease-in-out;
 }

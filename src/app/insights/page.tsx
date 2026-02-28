@@ -13,7 +13,7 @@ import { useSession, signIn } from 'next-auth/react';
 const PLAN_LIMITS: Record<string, number> = { free: 1, basic: 2, pro: 5, max: 999999 };
 const getUserPlan = (): string => {
     if (typeof window !== 'undefined') {
-        const hasMax = Object.keys(localStorage).some(k => k.startsWith('vikdash_uid_') && localStorage.getItem(k) === 'WD-MM2I96XE-8GWX');
+        const hasMax = Object.keys(localStorage).some(k => k.startsWith('vikdash_uid_') && (localStorage.getItem(k) === 'WD-MM2I96XE-8GWX' || localStorage.getItem(k) === 'WD-MM4VW0YA-YFJR'));
         if (hasMax) return 'max';
         return localStorage.getItem('vikdash_plan') || 'basic';
     }
@@ -283,7 +283,6 @@ export default function InsightsPage() {
     const isGoogleConnected = !!liveData?.providers?.google;
     const googleSources = [
         { id: 'youtube', name: 'YouTube', icon: '▶️', available: !!liveData?.google?.youtube || (platformAccounts['youtube']?.length || 0) > 0 },
-        { id: 'google-ads', name: 'Google Ads', icon: '📢', available: !!liveData?.google?.googleAds && !liveData?.google?.googleAds?.error },
     ];
 
     const socialSources = SOCIAL_PLATFORMS.map(p => ({
@@ -903,115 +902,6 @@ export default function InsightsPage() {
         );
     };
 
-    // ═══════════════════════════════════════════
-    // ─── RENDER: Google Ads (via Google OAuth) ───
-    // ═══════════════════════════════════════════
-    const renderGoogleAds = () => {
-        const ads = liveData?.google?.googleAds;
-        if (!ads) return renderNotConnected('Google Ads', 'google');
-
-        if (ads.error) {
-            if (ads.error === 'developer_token_not_approved') {
-                return (
-                    <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', textAlign: 'center' }}>
-                        <div style={{ fontSize: '48px', marginBottom: '16px' }}>📢</div>
-                        <h2 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>Google Ads</h2>
-                        <span style={{ display: 'inline-block', padding: '4px 12px', borderRadius: '20px', background: 'rgba(255, 170, 0, 0.15)', color: '#FFAA00', fontSize: '12px', fontWeight: 600, marginBottom: '16px' }}>
-                            🔑 Developer Token Needs Approval
-                        </span>
-                        <p style={{ color: 'var(--text-muted)', maxWidth: '520px', lineHeight: 1.7, marginBottom: '20px', fontSize: '14px' }}>
-                            Your developer token requires <strong style={{ color: '#FFAA00' }}>Basic Access</strong> approval. New tokens start with &quot;Test Account&quot; access only.
-                        </p>
-                        {ads.details && (
-                            <div style={{ background: 'rgba(255, 50, 50, 0.06)', padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(255, 50, 50, 0.2)', maxWidth: '520px', fontSize: '12px', color: 'var(--text-muted)', marginBottom: '20px', textAlign: 'left', wordBreak: 'break-word' }}>
-                                <strong style={{ color: '#FF6B6B' }}>API Response:</strong> {ads.details}
-                            </div>
-                        )}
-                        <div style={{ background: 'var(--bg-elevated)', padding: '20px 24px', borderRadius: '16px', border: '1px solid var(--border-default)', maxWidth: '520px', textAlign: 'left', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 2 }}>
-                            <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '12px', fontSize: '14px' }}>🔧 How to get Basic Access:</strong>
-                            <div>1. Sign in to <a href="https://ads.google.com" target="_blank" style={{ color: 'var(--accent-primary)' }}>Google Ads</a></div>
-                            <div>2. Tools &amp; Settings → API Center</div>
-                            <div>3. Click &quot;Apply for Basic Access&quot;</div>
-                            <div>4. Google reviews in 1-3 business days</div>
-                        </div>
-                    </div>
-                );
-            }
-            if (ads.error === 'permission_denied') {
-                return (
-                    <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', textAlign: 'center' }}>
-                        <div style={{ fontSize: '48px', marginBottom: '16px' }}>🔒</div>
-                        <h2 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>Google Ads — Permission Required</h2>
-                        <p style={{ color: 'var(--text-muted)', maxWidth: '480px', lineHeight: 1.7, marginBottom: '24px', fontSize: '14px' }}>
-                            Please re-connect and grant Google Ads permission.
-                        </p>
-                        <button className="btn btn-primary" onClick={() => signIn('google', { callbackUrl: '/insights' })}>Re-connect Google</button>
-                    </div>
-                );
-            }
-            return renderAPIError('Google Ads', ads.message || ads.error);
-        }
-
-        if (ads.scenario === 'no_account') {
-            return (
-                <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', textAlign: 'center' }}>
-                    <div style={{ fontSize: '48px', marginBottom: '16px' }}>📢</div>
-                    <h2 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>No Google Ads Account</h2>
-                    <p style={{ color: 'var(--text-muted)', maxWidth: '480px', lineHeight: 1.7, marginBottom: '24px', fontSize: '14px' }}>
-                        No Google Ads account found. Create one at <a href="https://ads.google.com" target="_blank" style={{ color: 'var(--accent-primary)' }}>ads.google.com</a> to see your ad metrics here.
-                    </p>
-                </div>
-            );
-        }
-
-        const hasActivity = ads.scenario === 'active';
-        const totalImpressions = ads.accounts?.reduce((a: number, acc: any) => a + parseInt(acc.metrics?.impressions || '0'), 0) || 0;
-        const totalClicks = ads.accounts?.reduce((a: number, acc: any) => a + parseInt(acc.metrics?.clicks || '0'), 0) || 0;
-        const totalCost = ads.accounts?.reduce((a: number, acc: any) => a + parseFloat(acc.metrics?.cost || '0'), 0) || 0;
-        const totalConversions = ads.accounts?.reduce((a: number, acc: any) => a + parseFloat(acc.metrics?.conversions || '0'), 0) || 0;
-
-        return (
-            <div className="animate-fade-in">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-                    <span style={{ color: '#00E676', fontSize: '18px' }}>⚡</span>
-                    <h1 style={{ fontSize: '24px', fontWeight: 600, color: 'var(--text-primary)' }}>Live Google Ads</h1>
-                    <span className="nav-badge new" style={{ fontSize: '10px' }}>LIVE</span>
-                    {!hasActivity && <span style={{ padding: '3px 10px', borderRadius: '6px', background: 'rgba(255, 170, 0, 0.12)', color: '#FFAA00', fontSize: '11px', fontWeight: 600 }}>No Active Campaigns</span>}
-                </div>
-                <p style={{ color: 'var(--text-muted)', marginBottom: '28px', fontSize: '14px' }}>
-                    {ads.totalAccounts} account(s) • Google Ads API v18{!hasActivity && ' • No spend last 30 days'}
-                </p>
-
-                <div className="kpi-grid" style={{ marginBottom: '28px' }}>
-                    <StatCard label="Impressions" value={formatNum(totalImpressions)} icon="👁️" trend="Last 30 days" />
-                    <StatCard label="Clicks" value={formatNum(totalClicks)} icon="🖱️" trend="Last 30 days" />
-                    <StatCard label="Cost" value={'$' + totalCost.toFixed(2)} icon="💰" trend="Last 30 days" />
-                    <StatCard label="Conversions" value={formatNum(totalConversions.toFixed(0))} icon="🎯" trend="Last 30 days" />
-                </div>
-
-                {ads.accounts && ads.accounts.length > 0 && (
-                    <div className="card">
-                        <div className="card-header"><h2 className="card-title">📢 Ads Accounts</h2></div>
-                        <table className="data-table">
-                            <thead><tr><th>Account</th><th>Status</th><th>Impressions</th><th>Clicks</th><th>Cost</th><th>Conversions</th></tr></thead>
-                            <tbody>
-                                {ads.accounts.map((acc: any, i: number) => (
-                                    <tr key={i}>
-                                        <td><div style={{ fontWeight: 600 }}>{acc.name}</div><div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>ID: {acc.customerId}</div></td>
-                                        <td><span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 600, background: acc.hasActivity ? 'rgba(0, 230, 118, 0.1)' : 'rgba(255, 170, 0, 0.1)', color: acc.hasActivity ? '#00E676' : '#FFAA00' }}>{acc.hasActivity ? 'Active' : 'Idle'}</span></td>
-                                        <td style={{ fontWeight: 600 }}>{formatNum(acc.metrics?.impressions || '0')}</td>
-                                        <td style={{ color: 'var(--accent-primary)', fontWeight: 600 }}>{formatNum(acc.metrics?.clicks || '0')}</td>
-                                        <td>${acc.metrics?.cost || '0.00'}</td>
-                                        <td style={{ color: '#00E676', fontWeight: 600 }}>{acc.metrics?.conversions || '0'}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
-        );
-    };
 
     // ─── Helper: Not Connected (Google OAuth required) ───
     const renderNotConnected = (name: string, provider: string) => (
@@ -1061,7 +951,6 @@ export default function InsightsPage() {
 
         switch (activeSource) {
             case 'youtube': return renderYouTube();
-            case 'google-ads': return renderGoogleAds();
             case 'instagram': return renderSocialPlatform('instagram');
             case 'facebook': return renderSocialPlatform('facebook');
             case 'twitter': return renderSocialPlatform('twitter');
@@ -1075,7 +964,7 @@ export default function InsightsPage() {
                         Let&apos;s get your insights started
                     </h2>
                     <p style={{ color: 'var(--text-muted)', maxWidth: '480px', lineHeight: 1.7, fontSize: '14px' }}>
-                        Select a platform from the sidebar to view your analytics. Connect your Google account for YouTube &amp; Google Ads, or add your social media usernames for Instagram, Facebook, Twitter, and TikTok.
+                        Select a platform from the sidebar to view your analytics. Connect your Google account for YouTube, or add your social media usernames for Instagram, Facebook, Twitter, and TikTok.
                     </p>
                 </div>
             );

@@ -19,7 +19,6 @@ export default function Home() {
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
   const [referralLink, setReferralLink] = useState('');
   const [referralStats, setReferralStats] = useState({ total: 0, credits: 0 });
-  const [teamMembers, setTeamMembers] = useState(['V']);
   const [showReferralModal, setShowReferralModal] = useState(false);
   const [vikdashId, setVikdashId] = useState('');
 
@@ -59,7 +58,6 @@ export default function Home() {
     { label: 'Total Rollups', value: '12', icon: '📈', trend: -2 },
     { label: 'Overviews', value: '5', icon: '👁️', trend: 8 },
     { label: 'Goals', value: '3', icon: '🎯', trend: 15 },
-    { label: 'Dimensions', value: '15', icon: '📐', trend: 5 },
   ];
 
   const [aiInsights, setAiInsights] = useState<{ title: string, text: string, severity: string }[]>([]);
@@ -216,18 +214,6 @@ export default function Home() {
     { label: 'Conversions', value: '2,847', trend: '+23.4%', icon: '🎯', sparkline: [15, 22, 18, 28, 35, 30, 42, 38, 50, 45, 55, 60] },
   ];
 
-  const handleAddMember = () => {
-    // Simulate plan-based logic
-    if (teamMembers.length >= 3) {
-      setIsUpgradeOpen(true);
-    } else {
-      const name = prompt('Enter team member name:');
-      if (name) {
-        setTeamMembers(prev => [...prev, name.charAt(0).toUpperCase()]);
-      }
-    }
-  };
-
   const handleReferral = () => {
     setShowReferralModal(true);
   };
@@ -335,98 +321,99 @@ export default function Home() {
             </h1>
           </div>
 
-          {/* KPI Cards with Sparklines */}
-          <div className="kpi-grid animate-fade-in" style={{ animationDelay: '0.05s' }}>
-            {kpiCards.map((kpi, index) => (
-              <div key={index} className="kpi-card">
-                <div className="kpi-header">
-                  <span className="kpi-icon">{kpi.icon}</span>
-                  <span className="kpi-trend positive">{kpi.trend}</span>
-                </div>
-                <div className="kpi-value">{kpi.value}</div>
-                <div className="kpi-label">{kpi.label}</div>
-                <div className="kpi-sparkline">
-                  <svg width="100%" height="32" viewBox="0 0 120 32" preserveAspectRatio="none">
-                    <defs>
-                      <linearGradient id={`spark-${index}`} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.3" />
-                        <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0" />
-                      </linearGradient>
-                    </defs>
-                    <path
-                      d={`M${kpi.sparkline.map((v, i) => `${(i / (kpi.sparkline.length - 1)) * 120},${32 - (v / 100) * 32}`).join(' L')}`}
-                      fill="none" stroke="var(--accent-primary)" strokeWidth="1.5"
-                    />
-                    <path
-                      d={`M${kpi.sparkline.map((v, i) => `${(i / (kpi.sparkline.length - 1)) * 120},${32 - (v / 100) * 32}`).join(' L')} L120,32 L0,32 Z`}
-                      fill={`url(#spark-${index})`}
-                    />
-                  </svg>
-                </div>
+          {/* Social Media Insights Section - Top of Page */}
+          <div className="social-insights-section animate-fade-in" style={{ marginBottom: '32px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>Social Media Insights</h2>
               </div>
-            ))}
-          </div>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                background: 'rgba(255,0,0,0.1)',
+                padding: '6px 14px',
+                borderRadius: '99px',
+                border: '1px solid rgba(255,0,0,0.2)',
+              }}>
+                <div style={{
+                  width: '8px',
+                  height: '8px',
+                  background: '#FF0000',
+                  borderRadius: '50%',
+                  boxShadow: '0 0 10px rgba(255,0,0,0.6)'
+                }} className="pulse-ai" />
+                <span style={{ fontSize: '11px', fontWeight: 900, color: '#FF0000', letterSpacing: '1px' }}>LIVE</span>
+              </div>
+            </div>
 
-          {/* Stats Grid */}
-          <div className="stats-grid animate-fade-in" style={{ animationDelay: '0.1s' }}>
-            {statsData.map((stat, index) => (
-              <div key={index} className="stat-card">
-                <div className="stat-label">{stat.label}</div>
-                <div className="stat-value">
-                  {stat.value}
-                  {stat.trend !== null && (
-                    <span className={`stat-trend ${stat.trend > 0 ? 'positive' : 'negative'}`}>
-                      {stat.trend > 0 ? '+' : ''}{stat.trend}%
-                    </span>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Social Media Insights */}
-          {socialMetrics.length > 0 && (
-            <div className="card animate-fade-in" style={{ marginBottom: '24px', animationDelay: '0.15s' }}>
-              <div className="card-header">
-                <h2 className="card-title">Social Media Insights</h2>
-                <span className="nav-badge new">Live</span>
-              </div>
-              <div className="social-grid">
-                {socialMetrics.map((social, index) => (
-                  <div key={index} className="social-card">
-                    <div className="social-card-header">
-                      <div className={`social-card-icon`} style={{ width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        {getPlatformIcon(social.platform, 32)}
+            {socialMetrics.length > 0 ? (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '20px' }}>
+                {socialMetrics.map((m, idx) => (
+                  <div key={idx} className="social-platform-card" style={{
+                    background: 'var(--bg-card)',
+                    border: '1px solid var(--border-default)',
+                    borderRadius: '20px',
+                    padding: '24px',
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    position: 'relative',
+                    overflow: 'hidden'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
+                      <div style={{
+                        width: '40px',
+                        height: '40px',
+                        background: 'var(--bg-elevated)',
+                        borderRadius: '12px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        border: '1px solid var(--border-default)'
+                      }}>
+                        {getPlatformIcon(m.platform.toLowerCase())}
                       </div>
-                      <div>
-                        <div className="social-card-name" style={{ marginLeft: '8px' }}>{social.platform}</div>
-                      </div>
+                      <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>{m.platform}</span>
                     </div>
-                    <div className="social-stats">
-                      <div className="social-stat">
-                        <div className="social-stat-value">{social.followers}</div>
-                        <div className="social-stat-label">Followers</div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                      <div style={{ background: 'var(--bg-elevated)', padding: '16px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.02)' }}>
+                        <div style={{ fontSize: '24px', fontWeight: 800, marginBottom: '2px', color: 'var(--text-primary)' }}>{m.followers}</div>
+                        <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>FOLLOWERS</div>
                       </div>
-                      <div className="social-stat">
-                        <div className="social-stat-value">{social.engagement}</div>
-                        <div className="social-stat-label">Engagement</div>
+                      <div style={{ background: 'var(--bg-elevated)', padding: '16px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.02)' }}>
+                        <div style={{ fontSize: '24px', fontWeight: 800, marginBottom: '2px', color: 'var(--chart-positive)' }}>{m.engagement}</div>
+                        <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>ENGAGEMENT</div>
                       </div>
-                      <div className="social-stat">
-                        <div className="social-stat-value">{social.reach}</div>
-                        <div className="social-stat-label">Reach</div>
+                      <div style={{ background: 'var(--bg-elevated)', padding: '16px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.02)' }}>
+                        <div style={{ fontSize: '24px', fontWeight: 800, marginBottom: '2px', color: 'var(--text-primary)' }}>{m.reach}</div>
+                        <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>REACH</div>
                       </div>
-                      {social.col4Label && (
-                        <div className="social-stat">
-                          <div className="social-stat-value">{social.col4Value}</div>
-                          <div className="social-stat-label">{social.col4Label}</div>
+                      {m.col4Label && (
+                        <div style={{ background: 'var(--bg-elevated)', padding: '16px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.02)' }}>
+                          <div style={{ fontSize: '24px', fontWeight: 800, marginBottom: '2px', color: 'var(--text-primary)' }}>{m.col4Value}</div>
+                          <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>{m.col4Label}</div>
                         </div>
                       )}
                     </div>
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            ) : (
+              <div style={{
+                padding: '60px 40px',
+                textAlign: 'center',
+                background: 'var(--bg-card)',
+                borderRadius: '24px',
+                border: '1px dashed var(--border-default)',
+                color: 'var(--text-muted)'
+              }}>
+                <div style={{ fontSize: '40px', marginBottom: '16px' }}>📱</div>
+                <h3 style={{ color: 'var(--text-primary)', marginBottom: '8px' }}>No accounts connected</h3>
+                <p style={{ margin: '0 0 24px 0', fontSize: '14px', maxWidth: '400px', marginInline: 'auto' }}>Connect your Google or Meta accounts to see live audience and engagement insights right here.</p>
+                <Link href="/destinations" className="btn btn-primary" style={{ textDecoration: 'none' }}>Link Platforms &rarr;</Link>
+              </div>
+            )}
+          </div>
 
           {/* Main Dashboard Grid */}
           <div className="dashboard-grid" style={{ marginBottom: '24px' }}>
@@ -467,31 +454,8 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Account Summary - Right Column */}
+            {/* Account Summary Removed - Right Column */}
             <div className="animate-fade-in" style={{ animationDelay: '0.3s', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div className="account-summary" style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-                <div className="card-header">
-                  <h2 className="card-title">Account Summary</h2>
-                </div>
-                <div className="account-members">
-                  <div className="account-label">Team members</div>
-                  <div className="member-avatars" style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-                    {teamMembers.map((m, i) => (
-                      <div key={i} className="member-avatar">{m}</div>
-                    ))}
-                  </div>
-                  <button className="btn btn-secondary" style={{ marginTop: '12px', width: '100%' }} onClick={handleAddMember}>
-                    Add a member
-                  </button>
-                </div>
-                <div className="credits-info" style={{ flexGrow: 1 }}>
-                  <div className="account-label">Credits earned via Referrals</div>
-                  <div className="credits-value" style={{ color: 'var(--chart-positive)' }}>${referralStats.credits}</div>
-                </div>
-                <button className="btn btn-ai" style={{ marginTop: '12px', width: '100%', fontSize: '13px' }} onClick={() => router.push('/growth-plan')}>
-                  ⚡ Upgrade Plan
-                </button>
-              </div>
 
               {/* Referral Card */}
               <div className="referral-card">

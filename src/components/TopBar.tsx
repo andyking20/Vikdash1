@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
-import { getOrCreateVikDashId, getNotifications, markNotificationsRead, type VikDashNotification } from '@/lib/vikdashId';
+import { getOrCreateVikDashId, getNotifications, markNotificationsRead, acceptInvite, type VikDashNotification } from '@/lib/vikdashId';
 
 interface TopBarProps {
     children?: React.ReactNode;
@@ -51,7 +51,7 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
             const id = getOrCreateVikDashId(user.email);
             setWedashId(id);
             // Poll notifications every 5 seconds
-            const load = () => setNotifications(getNotifications(id));
+            const load = () => { getNotifications(id).then(setNotifications).catch(() => { }); };
             load();
             const t = setInterval(load, 5000);
 
@@ -190,7 +190,9 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                             style={{ padding: '8px', position: 'relative' }}
                             onClick={() => {
                                 setIsNotifOpen(o => !o);
-                                if (!isNotifOpen && vikdashId) markNotificationsRead(vikdashId);
+                                if (!isNotifOpen && vikdashId) {
+                                    markNotificationsRead(vikdashId).then(() => getNotifications(vikdashId).then(setNotifications));
+                                }
                             }}
                         >
                             <NotificationIcon />
@@ -202,18 +204,42 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                             <div style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, width: '340px', background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '14px', zIndex: 200, boxShadow: '0 16px 48px rgba(0,0,0,0.5)', overflow: 'hidden', animation: 'fadeIn 0.2s ease' }}>
                                 <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-default)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                     <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>🔔 Notifications</span>
-                                    {notifications.length > 0 && <button onClick={() => { if (vikdashId) { markNotificationsRead(vikdashId); setNotifications(getNotifications(vikdashId)); } }} style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}>Mark all read</button>}
+                                    {notifications.length > 0 && <button onClick={() => { if (vikdashId) { markNotificationsRead(vikdashId).then(() => getNotifications(vikdashId).then(setNotifications)); } }} style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}>Mark all read</button>}
                                 </div>
                                 <div style={{ maxHeight: '320px', overflowY: 'auto' }}>
                                     {notifications.length === 0 ? (
                                         <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>No notifications yet.<br /><span style={{ fontSize: '11px' }}>Space invitations will appear here.</span></div>
                                     ) : notifications.map(n => (
-                                        <div key={n.id} onClick={() => n.spaceId && router.push('/spaces')} style={{ padding: '12px 18px', borderBottom: '1px solid var(--border-default)', cursor: n.spaceId ? 'pointer' : 'default', background: n.read ? 'transparent' : 'rgba(255,0,0,0.04)', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                                        <div key={n.id} style={{ padding: '12px 18px', borderBottom: '1px solid var(--border-default)', background: n.read ? 'transparent' : 'rgba(255,0,0,0.04)', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
                                             <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(255,0,0,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', flexShrink: 0 }}>{n.type === 'space_invite' ? '🏠' : '📊'}</div>
                                             <div style={{ flex: 1 }}>
                                                 <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{n.title}</div>
                                                 <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{n.body}</div>
                                                 <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>{new Date(n.createdAt).toLocaleString()}</div>
+
+                                                {n.type === 'space_invite' && !n.read && (
+                                                    <button onClick={async (e) => {
+                                                        e.stopPropagation();
+                                                        if (vikdashId) {
+                                                            await acceptInvite(n.id, vikdashId, {
+                                                                id: `m-${Date.now()}`,
+                                                                name: displayEmail.split('@')[0],
+                                                                email: displayEmail,
+                                                                avatar: displayLetter,
+                                                                role: 'Member',
+                                                                reportsAdded: 0,
+                                                                lastActive: 'Just now',
+                                                                platforms: [],
+                                                                vikdashId: vikdashId
+                                                            });
+                                                            getNotifications(vikdashId).then(setNotifications);
+                                                            router.push('/spaces');
+                                                            setIsNotifOpen(false);
+                                                        }
+                                                    }} style={{ marginTop: '8px', padding: '6px 12px', background: 'var(--accent-primary)', color: 'white', border: 'none', borderRadius: '6px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>
+                                                        Accept Invite
+                                                    </button>
+                                                )}
                                             </div>
                                             {!n.read && <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#FF0000', flexShrink: 0, marginTop: '4px' }} />}
                                         </div>

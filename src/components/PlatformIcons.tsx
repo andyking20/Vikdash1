@@ -179,6 +179,44 @@ export const GoogleLocalServicesIcon = ({ size = 24 }: PlatformIconProps) => (
         <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
     </svg>
 );
+// Google Drive
+export const GoogleDriveIcon = ({ size = 24 }: PlatformIconProps) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <path d="M7.71 3.502L1.15 14.782l3.44 5.956 6.56-11.28-3.44-5.956z" fill="#0066DA" />
+        <path d="M11.59 13.558l-3.44 5.956 9.7 0.003L21.29 13.56l-9.7-0.002z" fill="#00AC47" />
+        <path d="M16.29 3.502l6.56 11.28-3.44 5.956-6.56-11.28 3.44-5.956z" fill="#FFBA00" />
+    </svg>
+);
+
+// Gmail / Email
+export const EmailIcon = ({ size = 24 }: PlatformIconProps) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <path d="M22 6.98a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10.04a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6.98z" fill="#EA4335" />
+        <path d="M22 6.98l-10 7-10-7" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
+// WhatsApp
+export const WhatsAppIcon = ({ size = 24 }: PlatformIconProps) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="#25D366">
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.414 0 .018 5.396.015 12.032c0 2.12.554 4.189 1.605 6.039l-1.706 6.234 6.38-1.674c1.777.969 3.785 1.48 5.83 1.481h.005c6.634 0 12.032-5.396 12.035-12.032a11.762 11.762 0 00-3.441-8.506z" />
+    </svg>
+);
+
+// Messenger
+export const MessengerIcon = ({ size = 24 }: PlatformIconProps) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <path d="M12 2C6.34 2 2 6.14 2 11.23c0 2.91 1.4 5.51 3.58 7.23V22l3.41-1.87c.94.26 1.94.4 3.01.4 5.66 0 10-4.14 10-9.23S17.66 2 12 2zm1.14 11.58L10.43 10.9l-4.14 2.68 4.54-4.83 2.71 2.68 4.14-2.68-4.54 4.83z" fill="#0084FF" />
+    </svg>
+);
+
+// Microsoft Teams
+export const TeamsIcon = ({ size = 24 }: PlatformIconProps) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <path d="M12.5 14.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 13s0-4 5-4 5 4 5 4v3H2v-3z" fill="#6264A7" />
+        <path d="M18.5 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 12s0-3 4-3 4 3 4 3v2h-8v-2z" fill="#464775" />
+    </svg>
+);
 
 // Map platform name to icon component — universal lookup
 export const getPlatformIcon = (platformName: string, size: number = 24): React.ReactNode => {
@@ -227,6 +265,12 @@ export const getPlatformIcon = (platformName: string, size: number = 24): React.
 
     // Excel
     if (name.includes('excel')) return <ExcelIcon size={size} />;
+
+    if (name.includes('google drive')) return <GoogleDriveIcon size={size} />;
+    if (name.includes('email') || name.includes('gmail')) return <EmailIcon size={size} />;
+    if (name.includes('whatsapp')) return <WhatsAppIcon size={size} />;
+    if (name.includes('messenger')) return <MessengerIcon size={size} />;
+    if (name.includes('teams')) return <TeamsIcon size={size} />;
 
     // Default fallback
     return <GoogleIcon size={size} />;
