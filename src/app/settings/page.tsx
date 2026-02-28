@@ -36,13 +36,20 @@ export default function SettingsPage() {
     const isGoogleConnected = sessionAny?.provider === 'google';
     const isMetaConnected = sessionAny?.provider === 'facebook';
 
-    const [profileData, setProfileData] = useState({
-        name: isAuthenticated && user ? user.name : 'VikDash User',
-        email: isAuthenticated && user ? user.email : 'user@vikdash.io',
-        company: 'VikDash Inc.',
-        role: 'Marketing Manager',
-        timezone: 'Asia/Kolkata (IST)',
-        language: 'English',
+    const [profileData, setProfileData] = useState(() => {
+        let saved;
+        try {
+            const raw = localStorage.getItem('vikdash_user_profile');
+            if (raw) saved = JSON.parse(raw);
+        } catch (e) { }
+        return {
+            name: saved?.name || (isAuthenticated && user ? user.name : 'VikDash User'),
+            email: saved?.email || (isAuthenticated && user ? user.email : 'user@vikdash.io'),
+            company: saved?.company || 'VikDash Inc.',
+            role: saved?.role || 'Marketing Manager',
+            timezone: saved?.timezone || 'Asia/Kolkata (IST)',
+            avatar: saved?.avatar || '',
+        };
     });
 
     const [saved, setSaved] = useState(false);
@@ -52,8 +59,30 @@ export default function SettingsPage() {
     const userId = getUserId(userEmail);
 
     const handleSave = () => {
+        try {
+            localStorage.setItem('vikdash_user_profile', JSON.stringify({
+                name: profileData.name,
+                email: profileData.email,
+                company: profileData.company,
+                role: profileData.role,
+                timezone: profileData.timezone,
+                avatar: profileData.avatar
+            }));
+            window.dispatchEvent(new Event('profile_updated'));
+        } catch (e) { }
         setSaved(true);
         setTimeout(() => setSaved(false), 2000);
+    };
+
+    const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setProfileData({ ...profileData, avatar: reader.result as string });
+            };
+            reader.readAsDataURL(file);
+        }
     };
 
     const tabs = [
@@ -136,8 +165,9 @@ export default function SettingsPage() {
                                             background: 'linear-gradient(135deg, #FF0000, #FF4444)',
                                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                                             fontSize: '28px', fontWeight: 700, color: 'white',
+                                            overflow: 'hidden'
                                         }}>
-                                            {profileData.name.charAt(0).toUpperCase()}
+                                            {profileData.avatar ? <img src={profileData.avatar} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="DP" /> : profileData.name.charAt(0).toUpperCase()}
                                         </div>
                                         <div>
                                             <div style={{ fontWeight: 600, fontSize: '18px', color: 'var(--text-primary)', marginBottom: '4px' }}>
@@ -146,7 +176,8 @@ export default function SettingsPage() {
                                             <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
                                                 {profileData.role} at {profileData.company}
                                             </div>
-                                            <button className="btn btn-secondary" style={{ marginTop: '8px', padding: '6px 14px', fontSize: '12px' }}>
+                                            <input type="file" accept="image/*" id="avatarUpload" style={{ display: 'none' }} onChange={handleAvatarChange} />
+                                            <button className="btn btn-secondary" style={{ marginTop: '8px', padding: '6px 14px', fontSize: '12px' }} onClick={() => document.getElementById('avatarUpload')?.click()}>
                                                 Change Avatar
                                             </button>
                                         </div>
@@ -176,22 +207,47 @@ export default function SettingsPage() {
                                             <label>Role</label>
                                             <input className="form-input" value={profileData.role} onChange={(e) => setProfileData({ ...profileData, role: e.target.value })} />
                                         </div>
-                                        <div className="form-group">
+                                        <div className="form-group" style={{ gridColumn: '1 / -1' }}>
                                             <label>Timezone</label>
                                             <select className="form-input" value={profileData.timezone} onChange={(e) => setProfileData({ ...profileData, timezone: e.target.value })}>
                                                 <option>Asia/Kolkata (IST)</option>
                                                 <option>America/New_York (EST)</option>
-                                                <option>Europe/London (GMT)</option>
                                                 <option>America/Los_Angeles (PST)</option>
-                                            </select>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Language</label>
-                                            <select className="form-input" value={profileData.language} onChange={(e) => setProfileData({ ...profileData, language: e.target.value })}>
-                                                <option>English</option>
-                                                <option>Hindi</option>
-                                                <option>Spanish</option>
-                                                <option>French</option>
+                                                <option>America/Chicago (CST)</option>
+                                                <option>America/Denver (MST)</option>
+                                                <option>America/Phoenix</option>
+                                                <option>America/Anchorage (AKST)</option>
+                                                <option>Pacific/Honolulu (HST)</option>
+                                                <option>America/Toronto</option>
+                                                <option>America/Vancouver</option>
+                                                <option>America/Mexico_City</option>
+                                                <option>America/Sao_Paulo (BRT)</option>
+                                                <option>America/Argentina/Buenos_Aires</option>
+                                                <option>Europe/London (GMT)</option>
+                                                <option>Europe/Paris (CET)</option>
+                                                <option>Europe/Berlin (CET)</option>
+                                                <option>Europe/Rome (CET)</option>
+                                                <option>Europe/Madrid (CET)</option>
+                                                <option>Europe/Moscow (MSK)</option>
+                                                <option>Europe/Istanbul (TRT)</option>
+                                                <option>Europe/Kiev</option>
+                                                <option>Africa/Cairo</option>
+                                                <option>Africa/Johannesburg</option>
+                                                <option>Asia/Dubai (GST)</option>
+                                                <option>Asia/Riyadh (AST)</option>
+                                                <option>Asia/Singapore (SGT)</option>
+                                                <option>Asia/Tokyo (JST)</option>
+                                                <option>Asia/Shanghai (CST)</option>
+                                                <option>Asia/Seoul (KST)</option>
+                                                <option>Asia/Jakarta (WIB)</option>
+                                                <option>Asia/Bangkok</option>
+                                                <option>Asia/Manila</option>
+                                                <option>Australia/Sydney (AEST)</option>
+                                                <option>Australia/Melbourne (AEST)</option>
+                                                <option>Australia/Brisbane (AEST)</option>
+                                                <option>Australia/Adelaide (ACST)</option>
+                                                <option>Australia/Perth (AWST)</option>
+                                                <option>Pacific/Auckland (NZST)</option>
                                             </select>
                                         </div>
                                     </div>

@@ -26,6 +26,24 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
     const notifRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
     const { user, isAuthenticated, logout } = useAuth();
+    const [localProfile, setLocalProfile] = useState<{ name?: string, email?: string, avatar?: string } | null>(null);
+
+    useEffect(() => {
+        const loadProf = () => {
+            try {
+                const stored = localStorage.getItem('vikdash_user_profile');
+                if (stored) setLocalProfile(JSON.parse(stored));
+            } catch (e) { }
+        };
+        loadProf();
+        window.addEventListener('profile_updated', loadProf);
+        return () => window.removeEventListener('profile_updated', loadProf);
+    }, []);
+
+    const displayAvatarUrl = localProfile?.avatar || null;
+    const displayName = localProfile?.name || (isAuthenticated && user ? user.name : 'VikDash User');
+    const displayEmail = localProfile?.email || (isAuthenticated && user ? user.email : 'user@vikdash.io');
+    const displayLetter = displayName ? displayName.charAt(0).toUpperCase() : 'V';
 
     // Generate/load VikDash ID on mount
     useEffect(() => {
@@ -210,9 +228,9 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                         <div
                             className="user-avatar"
                             onClick={() => setIsProfileOpen(!isProfileOpen)}
-                            style={{ cursor: 'pointer' }}
+                            style={{ cursor: 'pointer', overflow: 'hidden' }}
                         >
-                            {isAuthenticated && user ? user.name.charAt(0).toUpperCase() : 'W'}
+                            {displayAvatarUrl ? <img src={displayAvatarUrl} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} alt="DP" /> : displayLetter}
                         </div>
 
                         {isProfileOpen && (
@@ -250,15 +268,16 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                                         fontSize: '16px',
                                         color: 'white',
                                         flexShrink: 0,
+                                        overflow: 'hidden'
                                     }}>
-                                        {isAuthenticated && user ? user.name.charAt(0).toUpperCase() : 'W'}
+                                        {displayAvatarUrl ? <img src={displayAvatarUrl} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} alt="DP" /> : displayLetter}
                                     </div>
                                     <div style={{ overflow: 'hidden' }}>
                                         <div style={{ fontWeight: 600, fontSize: '14px', color: 'var(--text-primary)' }}>
-                                            {isAuthenticated && user ? user.name : 'VikDash User'}
+                                            {displayName}
                                         </div>
                                         <div style={{ fontSize: '12px', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                            {isAuthenticated && user ? user.email : 'user@VikDash.io'}
+                                            {displayEmail}
                                         </div>
                                         {vikdashId && (
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
