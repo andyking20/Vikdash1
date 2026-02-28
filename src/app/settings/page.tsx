@@ -53,6 +53,8 @@ export default function SettingsPage() {
     });
 
     const [saved, setSaved] = useState(false);
+    const [billingHistory, setBillingHistory] = useState<any[]>([]);
+    const [currentPlanDetails, setCurrentPlanDetails] = useState({ name: 'Basic Plan', cost: '$29', date: '', nextDate: '', amountNum: 29 });
 
     // Compute ID safely (ensures it matches reports page logic)
     const userEmail = session?.user?.email || profileData.email;
@@ -83,6 +85,134 @@ export default function SettingsPage() {
             };
             reader.readAsDataURL(file);
         }
+    };
+
+    React.useEffect(() => {
+        const planRaw = localStorage.getItem('vikdash_plan') || 'basic';
+        const planMap: Record<string, { name: string, cost: string, amount: number }> = {
+            'free': { name: 'Free Plan', cost: '$0', amount: 0 },
+            'basic': { name: 'Basic Plan', cost: '$29', amount: 29 },
+            'pro': { name: 'Pro Plan', cost: '$49', amount: 49 },
+            'max': { name: 'Max Plan', cost: '$99', amount: 99 },
+        };
+        const activePlan = planMap[planRaw] || planMap['basic'];
+
+        let existingHistory = [];
+        try {
+            const histRaw = localStorage.getItem(`vikdash_billing_${userId}`);
+            if (histRaw) existingHistory = JSON.parse(histRaw);
+        } catch (e) { }
+
+        if (existingHistory.length === 0) {
+            // Generate a synthetic backend log for current active plan
+            const d = new Date();
+            d.setDate(d.getDate() - 5); // Bought 5 days ago
+            existingHistory.push({
+                id: `INV-${Math.floor(Math.random() * 900000) + 100000}`,
+                date: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+                timestamp: d.getTime(),
+                desc: `${activePlan.name} — Monthly`,
+                amount: activePlan.cost,
+                amountNum: activePlan.amount,
+                status: 'Paid',
+                planId: planRaw
+            });
+            localStorage.setItem(`vikdash_billing_${userId}`, JSON.stringify(existingHistory));
+        }
+
+        const latestInvoice = existingHistory[0];
+        const lastDate = new Date(latestInvoice.timestamp);
+        const nextDate = new Date(lastDate);
+        nextDate.setDate(nextDate.getDate() + 30); // Next billing strictly offset +30 days
+
+        setCurrentPlanDetails({
+            name: activePlan.name,
+            cost: activePlan.cost,
+            amountNum: activePlan.amount,
+            date: latestInvoice.date,
+            nextDate: nextDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        });
+
+        setBillingHistory(existingHistory);
+    }, [userId]);
+
+    const handleDownloadInvoice = (inv: any) => {
+        if (inv.planId === 'free') {
+            alert("Invoices are not generated for Free Plans.");
+            return;
+        }
+        const invoiceHTML = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Invoice ${inv.id}</title>
+                <style>
+                    body { font-family: 'Inter', sans-serif; color: #111; max-width: 800px; margin: 40px auto; padding: 20px; line-height: 1.6; }
+                    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #EEE; padding-bottom: 20px; margin-bottom: 40px; }
+                    .brand { font-size: 24px; font-weight: 800; color: #FF0000; letter-spacing:-1px; }
+                    .invoice-details { text-align: right; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 40px; }
+                    th, td { padding: 16px; text-align: left; border-bottom: 1px solid #EEE; }
+                    th { font-weight: 600; color: #555; text-transform: uppercase; font-size: 11px; letter-spacing: 1px; }
+                    .total { font-size: 20px; font-weight: 700; text-align: right; margin-top: 24px; }
+                    .legal { margin-top: 60px; font-size: 10px; color: #777; border-top: 1px solid #EEE; padding-top: 20px; }
+                </style>
+            </head>
+            <body onload="window.print()">
+                <div class="header">
+                    <div>
+                        <div class="brand">VikDash (WeDash Marketing)</div>
+                        <div>123 Analytics Way, Suite 400<br/>San Francisco, CA 94107</div>
+                        <div style="margin-top:20px;">
+                            <strong>Billed To:</strong><br/>
+                            ${profileData.name}<br/>
+                            ${profileData.email}<br/>
+                            User ID: ${userId}
+                        </div>
+                    </div>
+                    <div class="invoice-details">
+                        <div style="font-size: 28px; font-weight: 300; margin-bottom: 10px;">INVOICE</div>
+                        <strong>Invoice Number:</strong> ${inv.id}<br/>
+                        <strong>Date:</strong> ${inv.date}<br/>
+                        <strong>Status:</strong> ${inv.status}
+                    </div>
+                </div>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th style="text-align: right;">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <div style="font-weight: 600;">${inv.desc}</div>
+                                <div style="font-size: 13px; color: #555;">Monthly subscription access to VikDash analytics and integrations.</div>
+                            </td>
+                            <td style="text-align: right; font-weight: 600;">${inv.amount}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div class="total">Total Paid: ${inv.amount}</div>
+                <div style="text-align: right; font-size: 12px; color: #555; margin-top: 4px;">* Note: Amount was paid in full via connected payment method on the invoice date.</div>
+                
+                <div class="legal">
+                    <strong>Terms & Conditions</strong><br/>
+                    All sales are final under the VikDash Subscription Agreement. By maintaining an active subscription, the user agrees to our Privacy Policy and Terms of Service. Thank you for your business.
+                    
+                    <div style="margin-top: 20px; font-weight: 600; color: #111;">
+                        PROMO OFFER: Cashback offer for a new customer prepaid T-Mobile! Contact support with your T-Mobile receipt to redeem eligibility rewards.
+                    </div>
+                </div>
+            </body>
+            </html>
+        `;
+        const blob = new Blob([invoiceHTML], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
     };
 
     const tabs = [
@@ -271,37 +401,19 @@ export default function SettingsPage() {
                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 0' }}>
                                             <div>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-                                                    <span style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)' }}>Pro Plan</span>
+                                                    <span style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)' }}>{currentPlanDetails.name}</span>
                                                     <span style={{ padding: '3px 10px', background: 'rgba(0,230,118,0.15)', color: 'var(--chart-positive)', borderRadius: '6px', fontSize: '11px', fontWeight: 600 }}>Active</span>
                                                 </div>
-                                                <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Billed monthly · Next billing: March 1, 2026</div>
+                                                <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Billed monthly · Next billing: {currentPlanDetails.nextDate}</div>
                                             </div>
                                             <div style={{ textAlign: 'right' }}>
-                                                <div style={{ fontSize: '28px', fontWeight: 700, color: 'var(--text-primary)' }}>$49<span style={{ fontSize: '14px', color: 'var(--text-muted)', fontWeight: 400 }}>/mo</span></div>
+                                                <div style={{ fontSize: '28px', fontWeight: 700, color: 'var(--text-primary)' }}>{currentPlanDetails.cost}<span style={{ fontSize: '14px', color: 'var(--text-muted)', fontWeight: 400 }}>/mo</span></div>
                                             </div>
                                         </div>
                                     </div>
-                                    <div className="card" style={{ marginBottom: '20px' }}>
-                                        <div className="card-header"><h2 className="card-title">Usage This Billing Period</h2></div>
-                                        {[
-                                            { label: 'AI Queries', used: 847, limit: 2000 },
-                                            { label: 'Connected Sources', used: 8, limit: 15 },
-                                            { label: 'Team Members', used: 2, limit: 10 },
-                                            { label: 'Report Exports', used: 12, limit: 50 },
-                                        ].map((item) => (
-                                            <div key={item.label} style={{ marginBottom: '16px' }}>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                                                    <span style={{ fontSize: '13px', color: 'var(--text-primary)' }}>{item.label}</span>
-                                                    <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{item.used} / {item.limit}</span>
-                                                </div>
-                                                <div style={{ height: '6px', background: 'var(--bg-elevated)', borderRadius: '3px', overflow: 'hidden' }}>
-                                                    <div style={{ height: '100%', width: `${(item.used / item.limit) * 100}%`, background: (item.used / item.limit) > 0.8 ? '#FF5252' : 'var(--accent-primary)', borderRadius: '3px', transition: 'width 0.5s ease' }} />
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
+
                                     <div style={{ display: 'flex', gap: '12px' }}>
-                                        <button className="btn btn-primary" onClick={() => setIsUpgradeOpen(true)}>Upgrade Plan</button>
+                                        <button className="btn btn-primary" onClick={() => router.push('/growth-plan')}>Upgrade Plan</button>
                                         <button className="btn btn-secondary" onClick={() => setShowBillingHistory(true)}>View Billing History</button>
                                     </div>
                                 </div>
@@ -481,13 +593,9 @@ export default function SettingsPage() {
                                     <tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th><th>Invoice</th></tr>
                                 </thead>
                                 <tbody>
-                                    {[
-                                        { date: 'Feb 1, 2026', desc: 'Pro Plan — Monthly', amount: '$49.00', status: 'Paid' },
-                                        { date: 'Jan 1, 2026', desc: 'Pro Plan — Monthly', amount: '$49.00', status: 'Paid' },
-                                        { date: 'Dec 1, 2025', desc: 'Pro Plan — Monthly', amount: '$49.00', status: 'Paid' },
-                                        { date: 'Nov 1, 2025', desc: 'Basic Plan — Monthly', amount: '$29.00', status: 'Paid' },
-                                        { date: 'Oct 1, 2025', desc: 'Basic Plan — Monthly', amount: '$29.00', status: 'Paid' },
-                                    ].map((inv, i) => (
+                                    {billingHistory.length === 0 ? (
+                                        <tr><td colSpan={5} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>No billing history found.</td></tr>
+                                    ) : billingHistory.map((inv, i) => (
                                         <tr key={i}>
                                             <td>{inv.date}</td>
                                             <td>{inv.desc}</td>
@@ -497,7 +605,13 @@ export default function SettingsPage() {
                                                     {inv.status}
                                                 </span>
                                             </td>
-                                            <td><button className="btn btn-secondary" style={{ padding: '4px 10px', fontSize: '11px' }}>Download</button></td>
+                                            <td>
+                                                {inv.planId !== 'free' && inv.amountNum > 0 ? (
+                                                    <button className="btn btn-secondary" style={{ padding: '4px 10px', fontSize: '11px' }} onClick={() => handleDownloadInvoice(inv)}>Download</button>
+                                                ) : (
+                                                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>N/A</span>
+                                                )}
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
