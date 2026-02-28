@@ -55,10 +55,40 @@ export default function SettingsPage() {
     const [saved, setSaved] = useState(false);
     const [billingHistory, setBillingHistory] = useState<any[]>([]);
     const [currentPlanDetails, setCurrentPlanDetails] = useState({ name: 'Basic Plan', cost: '$29', date: '', nextDate: '', amountNum: 29 });
+    const [notifPreferences, setNotifPreferences] = useState({
+        theme: 'dark',
+        email: true,
+        site: true,
+        sound: false,
+    });
 
     // Compute ID safely (ensures it matches reports page logic)
     const userEmail = session?.user?.email || profileData.email;
     const userId = getUserId(userEmail);
+
+    React.useEffect(() => {
+        if (userId) {
+            try {
+                const savedPrefs = localStorage.getItem(`vikdash_prefs_${userId}`);
+                if (savedPrefs) setNotifPreferences(JSON.parse(savedPrefs));
+            } catch (e) { }
+        }
+    }, [userId]);
+
+    const handlePrefChange = (key: string, value: any) => {
+        const newPrefs = { ...notifPreferences, [key]: value };
+        setNotifPreferences(newPrefs);
+        try {
+            localStorage.setItem(`vikdash_prefs_${userId}`, JSON.stringify(newPrefs));
+            if (key === 'theme') {
+                if (value === 'light') {
+                    document.body.classList.add('light-theme');
+                } else {
+                    document.body.classList.remove('light-theme');
+                }
+            }
+        } catch (e) { }
+    };
 
     const handleSave = () => {
         try {
@@ -214,14 +244,8 @@ export default function SettingsPage() {
     const tabs = [
         { id: 'profile', label: 'Profile', icon: '👤' },
         { id: 'subscription', label: 'Subscription', icon: '💳' },
-        { id: 'team', label: 'Manage Team', icon: '👥' },
-        { id: 'platform', label: 'Platform', icon: '⚙️' },
-        { id: 'notifications', label: 'Notifications', icon: '🔔' },
-    ];
-
-    const teamMembers = [
-        { name: profileData.name, email: profileData.email, role: 'Owner', status: 'Active', avatar: profileData.name.charAt(0) },
-        { name: 'Marko AI', email: 'marko@vikdash.io', role: 'AI Agent', status: 'Active', avatar: '🤖' },
+        { id: 'platform', label: 'Platform', icon: '🔗' },
+        { id: 'notifications', label: 'Personalization', icon: '🎨' },
     ];
 
     return (
@@ -415,44 +439,6 @@ export default function SettingsPage() {
                                 </div>
                             )}
 
-                            {/* Team Tab */}
-                            {activeTab === 'team' && (
-                                <div className="card" style={{ animation: 'fadeIn 0.3s ease' }}>
-                                    <div className="card-header">
-                                        <h2 className="card-title">Team Members</h2>
-                                        <button className="btn btn-primary" style={{ padding: '8px 16px', fontSize: '13px' }}>+ Invite Member</button>
-                                    </div>
-                                    <table className="data-table">
-                                        <thead><tr><th>Member</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
-                                        <tbody>
-                                            {teamMembers.map((member, i) => (
-                                                <tr key={i}>
-                                                    <td>
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                                            <div style={{
-                                                                width: '36px', height: '36px', borderRadius: '50%',
-                                                                background: i === 0 ? 'linear-gradient(135deg, #FF0000, #FF4444)' : 'var(--bg-elevated)',
-                                                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                                fontSize: i === 0 ? '14px' : '18px', fontWeight: 700, color: i === 0 ? 'white' : 'var(--text-primary)',
-                                                            }}>
-                                                                {member.avatar}
-                                                            </div>
-                                                            <div>
-                                                                <div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{member.name}</div>
-                                                                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{member.email}</div>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td><span style={{ padding: '3px 10px', background: member.role === 'Owner' ? 'rgba(255,0,0,0.1)' : 'rgba(0,188,212,0.1)', color: member.role === 'Owner' ? 'var(--accent-primary)' : '#00BCD4', borderRadius: '6px', fontSize: '12px', fontWeight: 500 }}>{member.role}</span></td>
-                                                    <td><span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--chart-positive)', fontSize: '13px' }}><span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--chart-positive)' }}></span>{member.status}</span></td>
-                                                    <td>{member.role !== 'Owner' && <button className="btn btn-secondary" style={{ padding: '4px 12px', fontSize: '12px' }}>Manage</button>}</td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )}
-
                             {/* Platform Tab */}
                             {activeTab === 'platform' && (
                                 <div style={{ animation: 'fadeIn 0.3s ease' }}>
@@ -528,43 +514,73 @@ export default function SettingsPage() {
 
                                         </div>
                                     </div>
-
-                                    <div className="card">
-                                        <div className="card-header"><h2 className="card-title">Background Data Sync</h2></div>
-                                        <div className="form-group" style={{ marginBottom: 0 }}>
-                                            <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-                                                Metrics and reports sync automatically from your connected platforms every 24 hours. The internal cron job continuously tracks new insights.
-                                            </p>
-                                            <button className="btn btn-secondary" style={{ marginTop: '12px', padding: '8px 16px', fontSize: '13px' }}>Force Manual Sync</button>
-                                        </div>
-                                    </div>
                                 </div>
                             )}
 
-                            {/* Notifications Tab */}
+                            {/* Notifications / Personalization Tab */}
                             {activeTab === 'notifications' && (
-                                <div className="card" style={{ animation: 'fadeIn 0.3s ease' }}>
-                                    <div className="card-header"><h2 className="card-title">Notification Preferences</h2></div>
-                                    {[
-                                        { label: 'Email notifications', desc: 'Receive email alerts for important events', checked: true },
-                                        { label: 'AI Insight alerts', desc: 'Get notified when Marko finds anomalies', checked: true },
-                                        { label: 'Weekly reports', desc: 'Receive a weekly performance summary', checked: false },
-                                        { label: 'Team activity', desc: 'Notifications when team members make changes', checked: true },
-                                        { label: 'Marketing tips', desc: 'Occasional tips and best practices', checked: false },
-                                    ].map((item, i) => (
-                                        <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', borderBottom: i < 4 ? '1px solid var(--border-default)' : 'none' }}>
-                                            <div>
-                                                <div style={{ fontWeight: 500, fontSize: '14px', color: 'var(--text-primary)', marginBottom: '2px' }}>{item.label}</div>
-                                                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{item.desc}</div>
+                                <div style={{ animation: 'fadeIn 0.3s ease' }}>
+
+                                    {/* Personalization Section */}
+                                    <div className="card" style={{ marginBottom: '20px' }}>
+                                        <div className="card-header"><h2 className="card-title">UI Theme Preferences</h2></div>
+                                        <div className="form-group" style={{ marginBottom: 0 }}>
+                                            <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '16px' }}>
+                                                Personalize your dashboard appearance. Settings are saved individually per user account on this device.
+                                            </p>
+                                            <div style={{ display: 'flex', gap: '16px' }}>
+                                                <button
+                                                    onClick={() => handlePrefChange('theme', 'dark')}
+                                                    style={{
+                                                        display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '8px', cursor: 'pointer', fontWeight: 600, border: '1px solid',
+                                                        background: notifPreferences.theme === 'dark' ? 'rgba(255,255,255,0.1)' : 'transparent',
+                                                        borderColor: notifPreferences.theme === 'dark' ? 'white' : 'var(--border-default)',
+                                                        color: notifPreferences.theme === 'dark' ? 'white' : 'var(--text-primary)'
+                                                    }}>
+                                                    <span style={{ fontSize: '18px' }}>🌙</span> Dark Mode
+                                                </button>
+                                                <button
+                                                    onClick={() => handlePrefChange('theme', 'light')}
+                                                    style={{
+                                                        display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '8px', cursor: 'pointer', fontWeight: 600, border: '1px solid',
+                                                        background: notifPreferences.theme === 'light' ? 'rgba(255,255,255,0.1)' : 'transparent',
+                                                        borderColor: notifPreferences.theme === 'light' ? 'white' : 'var(--border-default)',
+                                                        color: notifPreferences.theme === 'light' ? 'white' : 'var(--text-primary)'
+                                                    }}>
+                                                    <span style={{ fontSize: '18px' }}>☀️</span> Light Mode
+                                                </button>
                                             </div>
-                                            <label style={{ position: 'relative', width: '44px', height: '24px', cursor: 'pointer' }}>
-                                                <input type="checkbox" defaultChecked={item.checked} style={{ opacity: 0, width: 0, height: 0 }} />
-                                                <span style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: item.checked ? 'var(--accent-primary)' : 'var(--bg-elevated)', borderRadius: '12px', transition: 'background 0.2s' }}>
-                                                    <span style={{ position: 'absolute', width: '18px', height: '18px', borderRadius: '50%', background: 'white', top: '3px', left: item.checked ? '23px' : '3px', transition: 'left 0.2s' }} />
-                                                </span>
-                                            </label>
                                         </div>
-                                    ))}
+                                    </div>
+
+                                    {/* Notifications Section */}
+                                    <div className="card">
+                                        <div className="card-header"><h2 className="card-title">Alerts & Notifications</h2></div>
+                                        {[
+                                            { id: 'email', label: 'Email Communication', desc: 'Receive important updates and weekly reports logically', checked: notifPreferences.email },
+                                            { id: 'site', label: 'Site Notifications', desc: 'Show toast alerts and popups during live activity', checked: notifPreferences.site },
+                                            { id: 'sound', label: 'Sound Notifications', desc: 'Play brief audio when Marko AI finishes tasks', checked: notifPreferences.sound },
+                                        ].map((item, i) => (
+                                            <div key={item.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', borderBottom: i < 2 ? '1px solid var(--border-default)' : 'none' }}>
+                                                <div>
+                                                    <div style={{ fontWeight: 500, fontSize: '14px', color: 'var(--text-primary)', marginBottom: '2px' }}>{item.label}</div>
+                                                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{item.desc}</div>
+                                                </div>
+                                                <label style={{ position: 'relative', width: '44px', height: '24px', cursor: 'pointer' }}>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={item.checked}
+                                                        onChange={(e) => handlePrefChange(item.id, e.target.checked)}
+                                                        style={{ opacity: 0, width: 0, height: 0 }}
+                                                    />
+                                                    <span style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: item.checked ? 'var(--accent-primary)' : 'var(--bg-elevated)', borderRadius: '12px', transition: 'background 0.2s' }}>
+                                                        <span style={{ position: 'absolute', width: '18px', height: '18px', borderRadius: '50%', background: 'white', top: '3px', left: item.checked ? '23px' : '3px', transition: 'left 0.2s' }} />
+                                                    </span>
+                                                </label>
+                                            </div>
+                                        ))}
+                                    </div>
+
                                 </div>
                             )}
                         </div>
