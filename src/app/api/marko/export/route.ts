@@ -2,22 +2,17 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/app/api/auth/[...nextauth]/route';
 
 // ═══════════════════════════════════════════════════════════════
-// MARKO AI — File Export API v4
-// Now fetches REAL data from connected accounts + Public Analyzer
-// Two-step download: POST creates file → GET serves file
-// This ensures files are NEVER blank.
+// MARKO AI — File Export API v5 — Professional Report Generator
+// Structured PPT (weekly analytics format) & Excel/CSV workbooks
 // ═══════════════════════════════════════════════════════════════
 
 // In-memory file store (auto-expires after 5 minutes)
 const fileStore = new Map<string, { data: Uint8Array; fileName: string; mimeType: string; createdAt: number }>();
 
-// Cleanup expired files every 60 seconds
 setInterval(() => {
     const now = Date.now();
     for (const [id, file] of fileStore.entries()) {
-        if (now - file.createdAt > 5 * 60 * 1000) {
-            fileStore.delete(id);
-        }
+        if (now - file.createdAt > 5 * 60 * 1000) fileStore.delete(id);
     }
 }, 60000);
 
@@ -37,23 +32,8 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'No content provided' }, { status: 400 });
         }
 
-        // ── Step 1: Try to extract structured data from the AI response ──
-        let csvContent = generateCSVContent(content);
-        const csvLines = csvContent.split('\n').filter(l => l.trim());
-
-        // ── Step 2: If CSV is basically empty, fetch live data from APIs ──
-        if (csvLines.length <= 2) {
-            try {
-                const origin = new URL(request.url).origin;
-                const cookieHeader = request.headers.get('cookie') || '';
-                const liveData = await fetchLiveReportData(origin, cookieHeader);
-                if (liveData) {
-                    csvContent = liveData.csv;
-                }
-            } catch (e) {
-                console.error('[Marko Export] Failed to fetch live data fallback:', e);
-            }
-        }
+        // Parse structured data from AI response
+        const parsedData = parseMarkdownContent(content);
 
         let fileData: Uint8Array;
         let fileName: string;
@@ -62,8 +42,9 @@ export async function POST(request: Request) {
         const dateStr = new Date().toISOString().slice(0, 10);
 
         if (format === 'csv') {
+            const csvContent = generateProfessionalCSV(parsedData, title);
             const encoder = new TextEncoder();
-            const BOM = new Uint8Array([0xEF, 0xBB, 0xBF]); // UTF-8 BOM
+            const BOM = new Uint8Array([0xEF, 0xBB, 0xBF]);
             const csvBytes = encoder.encode(csvContent);
             fileData = new Uint8Array(BOM.length + csvBytes.length);
             fileData.set(BOM, 0);
@@ -71,44 +52,21 @@ export async function POST(request: Request) {
             fileName = `${safeTitle}_${dateStr}.csv`;
             mimeType = 'text/csv; charset=utf-8';
         } else if (format === 'pptx' || format === 'ppt') {
-            // For PPTX, also try enriching with live data if content is sparse
-            let enrichedContent = content;
-            const contentLines = content.split('\n').filter((l: string) => l.trim());
-            if (contentLines.length < 10) {
-                try {
-                    const origin = new URL(request.url).origin;
-                    const cookieHeader = request.headers.get('cookie') || '';
-                    const liveData = await fetchLiveReportData(origin, cookieHeader);
-                    if (liveData) {
-                        enrichedContent = liveData.markdown;
-                    }
-                } catch (e) {
-                    console.error('[Marko Export] Failed to fetch live data for PPTX:', e);
-                }
-            }
-            fileData = await generatePPTXContent(enrichedContent, title);
+            fileData = await generateProfessionalPPTX(parsedData, title);
             fileName = `${safeTitle}_${dateStr}.pptx`;
             mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
         } else {
             return NextResponse.json({ error: 'Unsupported format. Use csv or pptx.' }, { status: 400 });
         }
 
-        // Store the file
         const downloadId = generateId();
-        fileStore.set(downloadId, {
-            data: fileData,
-            fileName,
-            mimeType,
-            createdAt: Date.now(),
-        });
+        fileStore.set(downloadId, { data: fileData, fileName, mimeType, createdAt: Date.now() });
 
-        // Return download URL
         const origin = new URL(request.url).origin;
         return NextResponse.json({
             success: true,
             downloadUrl: `${origin}/api/marko/export?id=${downloadId}`,
-            downloadId,
-            fileName,
+            downloadId, fileName,
             fileSize: fileData.length,
         });
 
@@ -119,277 +77,290 @@ export async function POST(request: Request) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// GET: Serve the generated file with proper headers
-// Browser will download with correct filename and extension
+// GET: Serve the generated file
 // ═══════════════════════════════════════════════════════════════
 export async function GET(request: Request) {
-    try {
-        const url = new URL(request.url);
-        const downloadId = url.searchParams.get('id');
+    const url = new URL(request.url);
+    const downloadId = url.searchParams.get('id');
+    if (!downloadId) return NextResponse.json({ error: 'Missing download ID' }, { status: 400 });
 
-        if (!downloadId) {
-            return NextResponse.json({ error: 'Missing download ID' }, { status: 400 });
-        }
+    const file = fileStore.get(downloadId);
+    if (!file) return NextResponse.json({ error: 'File expired or not found. Please regenerate.' }, { status: 404 });
 
-        const file = fileStore.get(downloadId);
-        if (!file) {
-            return NextResponse.json({ error: 'File not found or expired. Please regenerate.' }, { status: 404 });
-        }
-
-        // Delete the file after serving (one-time download)
-        fileStore.delete(downloadId);
-
-        // Return the file with proper headers for browser download
-        return new NextResponse(Buffer.from(file.data), {
-            status: 200,
-            headers: {
-                'Content-Type': file.mimeType,
-                'Content-Disposition': `attachment; filename="${file.fileName}"`,
-                'Content-Length': String(file.data.length),
-                'Cache-Control': 'no-cache, no-store, must-revalidate',
-                'Pragma': 'no-cache',
-                'Expires': '0',
-            },
-        });
-    } catch (err: any) {
-        console.error('[Marko Download Error]', err);
-        return NextResponse.json({ error: 'Download failed' }, { status: 500 });
-    }
+    return new NextResponse(file.data, {
+        headers: {
+            'Content-Type': file.mimeType,
+            'Content-Disposition': `attachment; filename="${file.fileName}"`,
+            'Content-Length': file.data.length.toString(),
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+        },
+    });
 }
 
 // ═══════════════════════════════════════════════════════════════
-// Fetch live data from connected accounts (same system as reports page)
-// This ensures exports are NEVER blank
+// DATA PARSER — Extract structured data from AI markdown
 // ═══════════════════════════════════════════════════════════════
-async function fetchLiveReportData(origin: string, cookieHeader: string): Promise<{ csv: string; markdown: string } | null> {
-    try {
-        const res = await fetch(`${origin}/api/integrations/live`, {
-            headers: { 'Cookie': cookieHeader },
-            signal: AbortSignal.timeout(12000),
-        });
-
-        if (!res.ok) return null;
-        const data = await res.json();
-
-        const csvRows: string[] = [];
-        const mdLines: string[] = [];
-        const now = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-
-        csvRows.push('VikDash Marketing - Analytics Report');
-        csvRows.push(`Generated,${now}`);
-        csvRows.push('');
-
-        mdLines.push(`## VikDash Analytics Report`);
-        mdLines.push(`**Generated:** ${now}`);
-        mdLines.push('');
-
-        // ── YouTube ──
-        if (data.google?.youtube && !data.google.youtube.error) {
-            const yt = data.google.youtube;
-            csvRows.push('YouTube Analytics');
-            csvRows.push('Metric,Value');
-            csvRows.push(`Channel Name,${yt.channelName || 'N/A'}`);
-            csvRows.push(`Subscribers,${numFmt(yt.subscribers)}`);
-            csvRows.push(`Total Views,${numFmt(yt.views)}`);
-            csvRows.push(`Total Videos,${yt.videos || 0}`);
-            csvRows.push(`Country,${yt.country || 'N/A'}`);
-            csvRows.push(`Channel Created,${yt.publishedAt ? new Date(yt.publishedAt).toLocaleDateString() : 'N/A'}`);
-
-            mdLines.push('### 📺 YouTube Analytics');
-            mdLines.push('| Metric | Value |');
-            mdLines.push('|---|---|');
-            mdLines.push(`| Channel Name | **${yt.channelName}** |`);
-            mdLines.push(`| Subscribers | **${numFmt(yt.subscribers)}** |`);
-            mdLines.push(`| Total Views | **${numFmt(yt.views)}** |`);
-            mdLines.push(`| Total Videos | **${yt.videos}** |`);
-            mdLines.push(`| Country | ${yt.country || 'N/A'} |`);
-            mdLines.push('');
-
-            if (yt.recentVideos?.length > 0) {
-                csvRows.push('');
-                csvRows.push('Recent Videos');
-                csvRows.push('Title,Views,Likes,Comments');
-                mdLines.push('### Recent Videos');
-                mdLines.push('| Title | Views | Likes | Comments |');
-                mdLines.push('|---|---|---|---|');
-                for (const v of yt.recentVideos.slice(0, 10)) {
-                    const safeTitle = (v.title || '').replace(/,/g, ' ').replace(/"/g, "'");
-                    csvRows.push(`"${safeTitle}",${numFmt(v.views)},${numFmt(v.likes)},${numFmt(v.comments)}`);
-                    mdLines.push(`| ${v.title} | ${numFmt(v.views)} | ${numFmt(v.likes)} | ${numFmt(v.comments)} |`);
-                }
-                mdLines.push('');
-            }
-            csvRows.push('');
-        }
-
-        // ── Google Ads ──
-        if (data.google?.googleAds && !data.google.googleAds.error && data.google.googleAds.accounts?.length > 0) {
-            csvRows.push('Google Ads');
-            csvRows.push('Account,Impressions,Clicks,Spend,CTR,Conversions');
-            mdLines.push('### 📢 Google Ads');
-            mdLines.push('| Account | Impressions | Clicks | Spend | CTR | Conversions |');
-            mdLines.push('|---|---|---|---|---|---|');
-
-            for (const acc of data.google.googleAds.accounts) {
-                const m = acc.metrics || {};
-                csvRows.push(`"${acc.name || acc.customerId}",${numFmt(m.impressions)},${numFmt(m.clicks)},$${m.cost || 0},${m.ctr || 'N/A'},${m.conversions || 0}`);
-                mdLines.push(`| ${acc.name || acc.customerId} | ${numFmt(m.impressions)} | ${numFmt(m.clicks)} | $${m.cost || 0} | ${m.ctr || 'N/A'} | ${m.conversions || 0} |`);
-            }
-            csvRows.push('');
-            mdLines.push('');
-        }
-
-        // ── Google Analytics ──
-        if (data.google?.analytics && !data.google.analytics.error && data.google.analytics.report) {
-            const ga = data.google.analytics.report;
-            csvRows.push('Google Analytics (GA4)');
-            csvRows.push('Metric,Value');
-            csvRows.push(`Active Users (28d),${numFmt(ga.activeUsers)}`);
-            csvRows.push(`Sessions,${numFmt(ga.sessions)}`);
-            csvRows.push(`Page Views,${numFmt(ga.pageViews)}`);
-            csvRows.push(`Bounce Rate,${ga.bounceRate || 'N/A'}`);
-            csvRows.push(`Avg Session Duration,${ga.avgSessionDuration || 'N/A'}`);
-            csvRows.push('');
-
-            mdLines.push('### 📈 Google Analytics (GA4)');
-            mdLines.push('| Metric | Value |');
-            mdLines.push('|---|---|');
-            mdLines.push(`| Active Users (28d) | **${numFmt(ga.activeUsers)}** |`);
-            mdLines.push(`| Sessions | **${numFmt(ga.sessions)}** |`);
-            mdLines.push(`| Page Views | **${numFmt(ga.pageViews)}** |`);
-            mdLines.push(`| Bounce Rate | ${ga.bounceRate || 'N/A'} |`);
-            mdLines.push(`| Avg Session Duration | ${ga.avgSessionDuration || 'N/A'} |`);
-            mdLines.push('');
-        }
-
-        // ── Facebook ──
-        if (data.meta?.pages?.pages?.length > 0) {
-            csvRows.push('Facebook Pages');
-            csvRows.push('Page Name,Category,Fans/Likes,Followers');
-            mdLines.push('### 👥 Facebook Pages');
-            mdLines.push('| Page Name | Category | Fans/Likes | Followers |');
-            mdLines.push('|---|---|---|---|');
-
-            for (const page of data.meta.pages.pages) {
-                csvRows.push(`"${page.name}","${page.category || 'N/A'}",${numFmt(page.fans)},${numFmt(page.followers)}`);
-                mdLines.push(`| ${page.name} | ${page.category || 'N/A'} | ${numFmt(page.fans)} | ${numFmt(page.followers)} |`);
-            }
-            csvRows.push('');
-            mdLines.push('');
-        }
-
-        // ── Instagram ──
-        if (data.meta?.instagram?.accounts?.length > 0) {
-            csvRows.push('Instagram Accounts');
-            csvRows.push('Username,Name,Followers,Following,Total Posts');
-            mdLines.push('### 📸 Instagram');
-            mdLines.push('| Username | Name | Followers | Following | Posts |');
-            mdLines.push('|---|---|---|---|---|');
-
-            for (const ig of data.meta.instagram.accounts) {
-                csvRows.push(`@${ig.username},"${ig.name || ''}",${numFmt(ig.followers)},${numFmt(ig.following)},${ig.totalPosts || 0}`);
-                mdLines.push(`| @${ig.username} | ${ig.name || ''} | ${numFmt(ig.followers)} | ${numFmt(ig.following)} | ${ig.totalPosts || 0} |`);
-            }
-            csvRows.push('');
-            mdLines.push('');
-        }
-
-        // ── Copyright footer ──
-        csvRows.push('');
-        csvRows.push(`"© ${new Date().getFullYear()} WeDash Marketing. Data powered by VikDash Intelligence Engine."`);
-        csvRows.push(`"Generated by Marko AI. All data is fetched in real-time from connected platforms."`);
-        csvRows.push(`"Report ID: RPT-${Date.now().toString(36).toUpperCase()}"`);
-
-        mdLines.push('---');
-        mdLines.push(`*© ${new Date().getFullYear()} WeDash Marketing — Powered by VikDash Intelligence Engine*`);
-        mdLines.push(`*Report ID: RPT-${Date.now().toString(36).toUpperCase()}*`);
-
-        if (csvRows.length <= 5) return null; // No actual data found
-
-        return {
-            csv: csvRows.join('\r\n'),
-            markdown: mdLines.join('\n'),
-        };
-    } catch (e) {
-        console.error('[Marko Export] Live data fetch error:', e);
-        return null;
-    }
+interface ParsedSection {
+    title: string;
+    type: 'summary' | 'platform' | 'highlights' | 'recommendations' | 'general';
+    platform?: string;
+    tables: string[][];
+    bullets: string[];
+    keyMetrics: { label: string; value: string }[];
 }
 
-function numFmt(n: string | number): string {
-    const num = typeof n === 'string' ? parseInt(n) : n;
-    if (isNaN(num)) return String(n || '0');
-    return num.toLocaleString('en-US');
+interface ParsedData {
+    sections: ParsedSection[];
+    allTables: string[][];
+    allBullets: string[];
+    rawContent: string;
+    platforms: string[];
+    dateRange: string;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// Generate CSV content from markdown text
-// ═══════════════════════════════════════════════════════════════
-function generateCSVContent(content: string): string {
+function parseMarkdownContent(content: string): ParsedData {
     const lines = content.split('\n');
-    const csvRows: string[] = [];
+    const sections: ParsedSection[] = [];
+    let currentSection: ParsedSection = { title: 'Overview', type: 'general', tables: [], bullets: [], keyMetrics: [] };
+    const allTables: string[][] = [];
+    const allBullets: string[] = [];
+    const platforms: string[] = [];
 
-    // Extract ALL table data from markdown
-    let inTable = false;
+    // Detect platforms mentioned
+    const platformMap: Record<string, string> = {
+        youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook',
+        twitter: 'Twitter / X', tiktok: 'TikTok', 'google ads': 'Google Ads',
+    };
+    const lowerContent = content.toLowerCase();
+    for (const [key, name] of Object.entries(platformMap)) {
+        if (lowerContent.includes(key)) platforms.push(name);
+    }
+
+    // Detect date range
+    let dateRange = 'Last 30 Days';
+    const dateMatch = content.match(/(?:last|past)\s+(\d+)\s+(?:days?|weeks?|months?)/i);
+    if (dateMatch) dateRange = `Last ${dateMatch[1]} ${dateMatch[2] || 'Days'}`;
+
+    for (const line of lines) {
+        const trimmed = line.trim();
+
+        // Section headers
+        if (trimmed.startsWith('### ') || trimmed.startsWith('## ') || trimmed.startsWith('# ')) {
+            if (currentSection.title || currentSection.bullets.length > 0 || currentSection.tables.length > 0) {
+                sections.push(currentSection);
+            }
+            const sectionTitle = trimmed.replace(/^#+\s*/, '').replace(/\*\*/g, '').replace(/[🎯📊💰📈⚡🔥🏆💡🎬📱]/g, '').trim();
+
+            // Detect section type
+            let type: ParsedSection['type'] = 'general';
+            let platform: string | undefined;
+            const lower = sectionTitle.toLowerCase();
+            if (lower.includes('summary') || lower.includes('overview') || lower.includes('executive')) type = 'summary';
+            else if (lower.includes('highlight') || lower.includes('top perform') || lower.includes('best')) type = 'highlights';
+            else if (lower.includes('recommend') || lower.includes('takeaway') || lower.includes('conclusion') || lower.includes('next step') || lower.includes('strategic')) type = 'recommendations';
+            else {
+                for (const [key, name] of Object.entries(platformMap)) {
+                    if (lower.includes(key)) { type = 'platform'; platform = name; break; }
+                }
+            }
+
+            currentSection = { title: sectionTitle, type, platform, tables: [], bullets: [], keyMetrics: [] };
+        }
+        // Table rows
+        else if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+            const cells = trimmed.split('|').filter(c => c.trim());
+            if (!cells.every(c => /^[\s\-:]+$/.test(c))) {
+                const cleanCells = cells.map(c => c.trim().replace(/\*\*/g, ''));
+                currentSection.tables.push(cleanCells);
+                allTables.push(cleanCells);
+            }
+        }
+        // Bullet points
+        else if (trimmed.match(/^[\d]+\.\s+/) || trimmed.match(/^[\-*•]\s+/)) {
+            const text = trimmed.replace(/^[\d]+\.\s+/, '').replace(/^[\-*•]\s+/, '').replace(/\*\*/g, '').trim();
+            if (text && text.length > 2) {
+                currentSection.bullets.push(text);
+                allBullets.push(text);
+
+                // Extract key metrics from bullets like "Followers: 2.2M"
+                const kvMatch = text.match(/^(.+?):\s*(.+)$/);
+                if (kvMatch) {
+                    currentSection.keyMetrics.push({ label: kvMatch[1].trim(), value: kvMatch[2].trim() });
+                }
+            }
+        }
+        // Inline key-value (bold key: value)
+        else if (trimmed.match(/^\*\*.+?\*\*:\s*.+/)) {
+            const kvMatch = trimmed.match(/^\*\*(.+?)\*\*:\s*(.+)/);
+            if (kvMatch) {
+                currentSection.keyMetrics.push({ label: kvMatch[1], value: kvMatch[2] });
+            }
+        }
+    }
+
+    if (currentSection.title || currentSection.bullets.length > 0 || currentSection.tables.length > 0) {
+        sections.push(currentSection);
+    }
+
+    return { sections, allTables, allBullets, rawContent: content, platforms, dateRange };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PROFESSIONAL CSV GENERATOR
+// Multi-sheet structure: Dashboard → Platform sheets → Highlights
+// ═══════════════════════════════════════════════════════════════
+function generateProfessionalCSV(data: ParsedData, title: string): string {
+    const rows: string[] = [];
+    const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+    // ── DASHBOARD SECTION ──
+    rows.push('═══════════════════════════════════════════════════════');
+    rows.push(`"REPORT: ${title}"`);
+    rows.push(`"Generated: ${dateStr}"`);
+    rows.push(`"Period: ${data.dateRange}"`);
+    rows.push(`"Platforms: ${data.platforms.join(', ') || 'All'}"`);
+    rows.push('═══════════════════════════════════════════════════════');
+    rows.push('');
+
+    // ── SUMMARY TABLE ──
+    const summarySection = data.sections.find(s => s.type === 'summary');
+    if (summarySection) {
+        rows.push('"EXECUTIVE SUMMARY"');
+        rows.push('');
+        if (summarySection.tables.length > 0) {
+            for (const row of summarySection.tables) {
+                rows.push(row.map(c => `"${c.replace(/"/g, '""')}"`).join(','));
+            }
+        }
+        if (summarySection.keyMetrics.length > 0) {
+            rows.push('"Metric","Value"');
+            for (const m of summarySection.keyMetrics) {
+                rows.push(`"${m.label.replace(/"/g, '""')}","${m.value.replace(/"/g, '""')}"`);
+            }
+        }
+        if (summarySection.bullets.length > 0 && summarySection.keyMetrics.length === 0) {
+            rows.push('"Key Insight"');
+            for (const b of summarySection.bullets) {
+                rows.push(`"${b.replace(/"/g, '""')}"`);
+            }
+        }
+        rows.push('');
+    }
+
+    // ── PLATFORM SECTIONS ──
+    const platformSections = data.sections.filter(s => s.type === 'platform');
+    for (const section of platformSections) {
+        rows.push('───────────────────────────────────────────────────');
+        rows.push(`"${(section.platform || section.title).toUpperCase()} ANALYTICS"`);
+        rows.push('───────────────────────────────────────────────────');
+
+        if (section.tables.length > 0) {
+            for (const row of section.tables) {
+                rows.push(row.map(c => `"${c.replace(/"/g, '""')}"`).join(','));
+            }
+        }
+        if (section.keyMetrics.length > 0) {
+            rows.push('"Metric","Value"');
+            for (const m of section.keyMetrics) {
+                rows.push(`"${m.label.replace(/"/g, '""')}","${m.value.replace(/"/g, '""')}"`);
+            }
+        }
+        if (section.bullets.length > 0) {
+            rows.push('');
+            rows.push(`"${section.platform || section.title} Insights"`);
+            for (const b of section.bullets) {
+                rows.push(`"• ${b.replace(/"/g, '""')}"`);
+            }
+        }
+        rows.push('');
+    }
+
+    // ── ALL REMAINING TABLES ──
+    const generalSections = data.sections.filter(s => s.type === 'general' && s.tables.length > 0);
+    for (const section of generalSections) {
+        if (section.tables.length > 0) {
+            rows.push('───────────────────────────────────────────────────');
+            rows.push(`"${section.title}"`);
+            for (const row of section.tables) {
+                rows.push(row.map(c => `"${c.replace(/"/g, '""')}"`).join(','));
+            }
+            rows.push('');
+        }
+    }
+
+    // ── HIGHLIGHTS SECTION ──
+    const highlightSection = data.sections.find(s => s.type === 'highlights');
+    if (highlightSection) {
+        rows.push('───────────────────────────────────────────────────');
+        rows.push('"HIGHLIGHTS & TOP PERFORMERS"');
+        if (highlightSection.tables.length > 0) {
+            for (const row of highlightSection.tables) {
+                rows.push(row.map(c => `"${c.replace(/"/g, '""')}"`).join(','));
+            }
+        }
+        for (const b of highlightSection.bullets) {
+            rows.push(`"⭐ ${b.replace(/"/g, '""')}"`);
+        }
+        rows.push('');
+    }
+
+    // ── RECOMMENDATIONS ──
+    const recSection = data.sections.find(s => s.type === 'recommendations');
+    if (recSection) {
+        rows.push('───────────────────────────────────────────────────');
+        rows.push('"STRATEGIC RECOMMENDATIONS"');
+        for (let i = 0; i < recSection.bullets.length; i++) {
+            rows.push(`"${i + 1}. ${recSection.bullets[i].replace(/"/g, '""')}"`);
+        }
+        rows.push('');
+    }
+
+    // ── NOTES ──
+    rows.push('═══════════════════════════════════════════════════════');
+    rows.push('"NOTES & DEFINITIONS"');
+    rows.push('"All data is fetched in real-time from connected platforms via VikDash"');
+    rows.push('"Engagement Rate = (Likes + Comments) / Followers × 100"');
+    rows.push('"Grade = VikDash proprietary rating based on engagement, growth, and consistency"');
+    rows.push(`"Report generated by Marko AI on ${dateStr}"`);
+    rows.push('"© WeDash Marketing — Confidential"');
+
+    // If somehow empty, fall back to raw extraction
+    if (rows.length < 10) {
+        return fallbackCSVExtraction(data.rawContent);
+    }
+
+    return rows.join('\r\n');
+}
+
+function fallbackCSVExtraction(content: string): string {
+    const rows: string[] = ['Metric,Value'];
+    const lines = content.split('\n');
     for (const line of lines) {
         const trimmed = line.trim();
         if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
             const cells = trimmed.split('|').filter(c => c.trim());
-            // Skip separator rows (|---|---|)
-            if (cells.every(c => /^[\s\-:]+$/.test(c))) continue;
-            const cleanCells = cells.map(c => {
-                let val = c.trim().replace(/\*\*/g, '').replace(/\*/g, '').replace(/`/g, '');
-                if (val.includes(',') || val.includes('"') || val.includes('\n')) {
-                    val = '"' + val.replace(/"/g, '""') + '"';
-                }
-                return val;
-            });
-            csvRows.push(cleanCells.join(','));
-            inTable = true;
-        } else if (inTable && trimmed === '') {
-            inTable = false;
-        }
-    }
-
-    // If no tables found, extract key-value pairs from bullets
-    if (csvRows.length === 0) {
-        csvRows.push('Metric,Value');
-        for (const line of lines) {
-            const bulletMatch = line.match(/^[\s*\-•]+\s*\**(.+?)\**:\s*\**(.+?)\**\s*$/);
+            if (!cells.every(c => /^[\s\-:]+$/.test(c))) {
+                rows.push(cells.map(c => `"${c.trim().replace(/\*\*/g, '').replace(/"/g, '""')}"`).join(','));
+            }
+        } else {
+            const bulletMatch = trimmed.match(/^[\s*\-•]+\s*\**(.+?)\**:\s*\**(.+?)\**\s*$/);
             if (bulletMatch) {
-                const key = bulletMatch[1].replace(/"/g, '""').trim();
-                const val = bulletMatch[2].replace(/"/g, '""').trim();
-                csvRows.push(`"${key}","${val}"`);
+                rows.push(`"${bulletMatch[1].replace(/"/g, '""').trim()}","${bulletMatch[2].replace(/"/g, '""').trim()}"`);
             }
         }
     }
-
-    // If still empty, extract sections
-    if (csvRows.length <= 1) {
-        csvRows.length = 0;
-        csvRows.push('Section,Content');
-        const sections = content.split('\n\n').filter(s => s.trim());
-        for (const section of sections.slice(0, 30)) {
-            const firstLine = section.split('\n')[0].replace(/[#*]/g, '').trim();
-            const restContent = section.split('\n').slice(1).join(' ').replace(/[*#]/g, '').trim();
-            if (firstLine) {
-                csvRows.push(`"${firstLine.replace(/"/g, '""')}","${restContent.slice(0, 500).replace(/"/g, '""')}"`);
-            }
-        }
-    }
-
-    return csvRows.join('\r\n');
+    return rows.join('\r\n');
 }
 
 // ═══════════════════════════════════════════════════════════════
-// Generate REAL PPTX binary using pptxgenjs
-// Professional quality with branding, data tables, insights
+// PROFESSIONAL PPTX GENERATOR
+// Structure: Title → Executive Summary → Platform Sections →
+//            Highlights → Recommendations → Thank You
 // ═══════════════════════════════════════════════════════════════
-async function generatePPTXContent(content: string, title: string): Promise<Uint8Array> {
+async function generateProfessionalPPTX(data: ParsedData, title: string): Promise<Uint8Array> {
     const PptxGenJS = (await import('pptxgenjs')).default;
     const pptx = new PptxGenJS();
 
-    // Get current user session for branding
     let userName = 'User';
     try {
         const session = await auth();
@@ -400,10 +371,12 @@ async function generatePPTXContent(content: string, title: string): Promise<Uint
     pptx.company = 'WeDash Marketing';
     pptx.subject = title;
     pptx.title = title;
-    pptx.layout = 'LAYOUT_WIDE'; // 13.33x7.5 widescreen
+    pptx.layout = 'LAYOUT_WIDE';
 
+    // ── DESIGN TOKENS ──
     const DARK_BG = '0C0C1D';
     const DARK_CARD = '141428';
+    const DARK_CARD_ALT = '1A1A2E';
     const RED = 'FF0000';
     const ORANGE = 'FF6B35';
     const WHITE = 'FFFFFF';
@@ -412,18 +385,165 @@ async function generatePPTXContent(content: string, title: string): Promise<Uint
     const GREEN = '00E676';
     const BLUE = '448AFF';
     const YELLOW = 'FFD600';
+    const CYAN = '00BCD4';
 
-    // ── TITLE SLIDE ──
+    const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+    // Helper: Add standard footer to any slide
+    function addFooter(slide: any, slideNum: number, totalSlides: number) {
+        slide.addShape(pptx.ShapeType.rect, {
+            x: 0, y: 7.0, w: 13.33, h: 0.5,
+            fill: { type: 'solid', color: '0A0A16' },
+        });
+        slide.addText('WeDash Marketing  •  Marko AI Intelligence  •  Confidential', {
+            x: 0.5, y: 7.0, w: 8.0, h: 0.5, fontSize: 8, color: '444444', valign: 'middle',
+        });
+        slide.addText(`${slideNum} / ${totalSlides}  •  ${dateStr}`, {
+            x: 9.0, y: 7.0, w: 4.0, h: 0.5, fontSize: 8, color: '444444', align: 'right', valign: 'middle',
+        });
+    }
+
+    // Helper: Add accent bar & header
+    function addHeader(slide: any, slideTitle: string, subtitle?: string) {
+        slide.addShape(pptx.ShapeType.rect, {
+            x: 0, y: 0, w: 13.33, h: 0.05, fill: { type: 'solid', color: RED },
+        });
+        slide.addShape(pptx.ShapeType.rect, {
+            x: 0.5, y: 0.45, w: 0.08, h: 0.5, fill: { type: 'solid', color: RED },
+        });
+        slide.addText(slideTitle, {
+            x: 0.8, y: 0.35, w: 11.0, h: 0.7, fontSize: 24, bold: true, color: ORANGE,
+        });
+        if (subtitle) {
+            slide.addText(subtitle, {
+                x: 0.8, y: 1.0, w: 11.0, h: 0.35, fontSize: 11, color: GRAY, italic: true,
+            });
+        }
+    }
+
+    // Helper: Add a professional table
+    function addTable(slide: any, tableData: string[][], startY: number, maxRows?: number) {
+        const rows = maxRows ? tableData.slice(0, maxRows) : tableData;
+        if (rows.length === 0) return startY;
+
+        const tableRows: any[][] = rows.map((row, ri) =>
+            row.map(cell => ({
+                text: cell,
+                options: {
+                    fontSize: ri === 0 ? 11 : 10,
+                    bold: ri === 0,
+                    color: ri === 0 ? WHITE : LIGHT_GRAY,
+                    fill: { color: ri === 0 ? RED : (ri % 2 === 0 ? DARK_CARD_ALT : DARK_CARD) },
+                    border: { pt: 0.5, color: '2A2A3E' },
+                    margin: [5, 8, 5, 8],
+                    valign: 'middle' as const,
+                },
+            }))
+        );
+
+        const colCount = rows[0].length;
+        slide.addTable(tableRows, {
+            x: 0.5, y: startY, w: 12.33,
+            colW: new Array(colCount).fill(12.33 / colCount),
+            border: { pt: 0.5, color: '2A2A3E' },
+            autoPage: false,
+            rowH: 0.38,
+        });
+
+        return startY + rows.length * 0.38 + 0.2;
+    }
+
+    // Helper: Add bullets
+    function addBullets(slide: any, bullets: string[], startY: number, maxBullets?: number) {
+        const items = maxBullets ? bullets.slice(0, maxBullets) : bullets;
+        if (items.length === 0) return startY;
+
+        const bulletTexts = items.map(b => ({
+            text: b,
+            options: {
+                fontSize: 12, color: LIGHT_GRAY,
+                bullet: { type: 'bullet' as const, code: '25B8', color: ORANGE },
+                paraSpaceAfter: 8, lineSpacing: 20,
+            },
+        }));
+        slide.addText(bulletTexts, {
+            x: 0.5, y: startY, w: 12.33, h: Math.min(5.5, items.length * 0.45), valign: 'top',
+        });
+
+        return startY + items.length * 0.4;
+    }
+
+    // Helper: Add KPI cards row
+    function addKPICards(slide: any, metrics: { label: string; value: string }[], startY: number) {
+        const cardWidth = Math.min(2.8, (12.33 - 0.3 * (metrics.length - 1)) / metrics.length);
+        const colors = [RED, BLUE, GREEN, ORANGE, CYAN, YELLOW];
+
+        for (let i = 0; i < Math.min(metrics.length, 5); i++) {
+            const x = 0.5 + i * (cardWidth + 0.3);
+            const accentColor = colors[i % colors.length];
+
+            // Card background
+            slide.addShape(pptx.ShapeType.rect, {
+                x, y: startY, w: cardWidth, h: 1.3,
+                fill: { type: 'solid', color: DARK_CARD },
+                rectRadius: 0.1,
+                shadow: { type: 'outer', blur: 6, offset: 2, color: '000000', opacity: 0.3 },
+            });
+            // Accent top line
+            slide.addShape(pptx.ShapeType.rect, {
+                x: x + 0.05, y: startY, w: cardWidth - 0.1, h: 0.04,
+                fill: { type: 'solid', color: accentColor },
+            });
+            // Value
+            slide.addText(metrics[i].value, {
+                x, y: startY + 0.15, w: cardWidth, h: 0.65,
+                fontSize: 22, bold: true, color: WHITE, align: 'center', valign: 'middle',
+            });
+            // Label
+            slide.addText(metrics[i].label, {
+                x, y: startY + 0.8, w: cardWidth, h: 0.4,
+                fontSize: 9, color: GRAY, align: 'center', valign: 'top',
+            });
+        }
+
+        return startY + 1.6;
+    }
+
+    // ════════════════════════════════════════════
+    // BUILD SLIDES
+    // ════════════════════════════════════════════
+
+    // Count total slides first
+    const slideBlueprints: string[] = ['title'];
+    const summarySection = data.sections.find(s => s.type === 'summary');
+    if (summarySection) slideBlueprints.push('summary');
+
+    const platformSections = data.sections.filter(s => s.type === 'platform');
+    for (const ps of platformSections) {
+        slideBlueprints.push('platform-' + (ps.platform || ps.title));
+    }
+
+    // General sections with tables
+    const generalWithData = data.sections.filter(s => s.type === 'general' && (s.tables.length > 0 || s.keyMetrics.length > 0));
+    for (const gs of generalWithData) {
+        slideBlueprints.push('data-' + gs.title);
+    }
+
+    const highlightSection = data.sections.find(s => s.type === 'highlights');
+    if (highlightSection) slideBlueprints.push('highlights');
+
+    const recSection = data.sections.find(s => s.type === 'recommendations');
+    if (recSection) slideBlueprints.push('recommendations');
+
+    slideBlueprints.push('closing');
+    const totalSlides = slideBlueprints.length;
+
+    // ── SLIDE 1: TITLE ──
     const titleSlide = pptx.addSlide();
     titleSlide.background = { color: DARK_BG };
+    titleSlide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.33, h: 0.06, fill: { type: 'solid', color: RED } });
 
-    // Top accent bar
-    titleSlide.addShape(pptx.ShapeType.rect, {
-        x: 0, y: 0, w: 13.33, h: 0.06,
-        fill: { type: 'solid', color: RED },
-    });
-
-    // Logo circle
+    // Logo
     titleSlide.addShape(pptx.ShapeType.ellipse, {
         x: 5.65, y: 1.0, w: 1.4, h: 1.4,
         fill: { type: 'solid', color: RED },
@@ -434,165 +554,166 @@ async function generatePPTXContent(content: string, title: string): Promise<Uint
         fontSize: 48, bold: true, color: WHITE, align: 'center', valign: 'middle',
     });
 
-    // Title
     titleSlide.addText(title, {
         x: 1.0, y: 2.7, w: 11.33, h: 1.0,
         fontSize: 32, bold: true, color: WHITE, align: 'center',
     });
-
-    // Subtitle
-    titleSlide.addText(`Prepared by Marko AI for ${userName}`, {
-        x: 1.0, y: 3.6, w: 11.33, h: 0.5,
-        fontSize: 14, color: GRAY, align: 'center',
+    titleSlide.addText(`Reporting Period: ${data.dateRange}`, {
+        x: 1.0, y: 3.6, w: 11.33, h: 0.4,
+        fontSize: 14, color: ORANGE, align: 'center',
     });
-
-    // Date + branding
-    titleSlide.addText(new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), {
+    titleSlide.addText(`Prepared by Marko AI for ${userName}  •  ${dateStr}`, {
         x: 1.0, y: 4.1, w: 11.33, h: 0.4,
         fontSize: 12, color: GRAY, align: 'center',
     });
+    if (data.platforms.length > 0) {
+        titleSlide.addText(`Platforms Analyzed: ${data.platforms.join('  •  ')}`, {
+            x: 1.0, y: 4.6, w: 11.33, h: 0.4,
+            fontSize: 11, color: GRAY, align: 'center',
+        });
+    }
+    addFooter(titleSlide, 1, totalSlides);
 
-    // Bottom bar with copyright
-    titleSlide.addShape(pptx.ShapeType.rect, {
-        x: 0, y: 6.9, w: 13.33, h: 0.6,
-        fill: { type: 'solid', color: '0A0A16' },
-    });
-    titleSlide.addText('© WeDash Marketing  •  Powered by VikDash Intelligence Engine  •  Confidential', {
-        x: 1.0, y: 6.9, w: 11.33, h: 0.6,
-        fontSize: 9, color: '555555', align: 'center', valign: 'middle',
-    });
+    let slideNum = 2;
 
-    // ── PARSE INTO SLIDES ──
-    const lines = content.split('\n');
-    const slideData: { title: string; bullets: string[]; table?: string[][] }[] = [];
-    let currentSlide: { title: string; bullets: string[]; table?: string[][] } = { title: '', bullets: [] };
+    // ── SLIDE 2: EXECUTIVE SUMMARY ──
+    if (summarySection) {
+        const sumSlide = pptx.addSlide();
+        sumSlide.background = { color: DARK_BG };
+        addHeader(sumSlide, '📊 Executive Summary', `Key metrics and performance overview — ${data.dateRange}`);
 
-    for (const line of lines) {
-        const trimmed = line.trim();
-        if (trimmed.startsWith('### ') || trimmed.startsWith('## ')) {
-            if (currentSlide.title || currentSlide.bullets.length > 0 || currentSlide.table) {
-                slideData.push(currentSlide);
+        let y = 1.5;
+        if (summarySection.keyMetrics.length > 0) {
+            y = addKPICards(sumSlide, summarySection.keyMetrics.slice(0, 5), y);
+        }
+        if (summarySection.tables.length > 0) {
+            y = addTable(sumSlide, summarySection.tables, y, 8);
+        }
+        if (summarySection.bullets.length > 0) {
+            addBullets(sumSlide, summarySection.bullets, y, 6);
+        }
+        addFooter(sumSlide, slideNum++, totalSlides);
+    }
+
+    // ── PLATFORM SLIDES ──
+    for (const section of platformSections) {
+        const platSlide = pptx.addSlide();
+        platSlide.background = { color: DARK_BG };
+        const platformTitle = section.platform || section.title;
+        addHeader(platSlide, `${platformTitle} Performance`, `Detailed analytics and metrics`);
+
+        let y = 1.5;
+
+        // KPI cards if available
+        if (section.keyMetrics.length >= 3) {
+            y = addKPICards(platSlide, section.keyMetrics.slice(0, 5), y);
+        }
+
+        // Table
+        if (section.tables.length > 0) {
+            y = addTable(platSlide, section.tables, y, 12);
+        }
+
+        // Insights bullets
+        if (section.bullets.length > 0) {
+            addBullets(platSlide, section.bullets, y, 5);
+        }
+
+        addFooter(platSlide, slideNum++, totalSlides);
+    }
+
+    // ── GENERAL DATA SLIDES ──
+    for (const section of generalWithData) {
+        const dataSlide = pptx.addSlide();
+        dataSlide.background = { color: DARK_BG };
+        addHeader(dataSlide, section.title);
+
+        let y = 1.5;
+        if (section.keyMetrics.length >= 3) {
+            y = addKPICards(dataSlide, section.keyMetrics.slice(0, 5), y);
+        }
+        if (section.tables.length > 0) {
+            y = addTable(dataSlide, section.tables, y, 12);
+        }
+        if (section.bullets.length > 0) {
+            addBullets(dataSlide, section.bullets, y, 6);
+        }
+        addFooter(dataSlide, slideNum++, totalSlides);
+    }
+
+    // ── HIGHLIGHTS SLIDE ──
+    if (highlightSection) {
+        const hiSlide = pptx.addSlide();
+        hiSlide.background = { color: DARK_BG };
+        addHeader(hiSlide, '🏆 Highlights & Top Performers', 'Best performing content and metrics');
+
+        let y = 1.5;
+        if (highlightSection.tables.length > 0) {
+            y = addTable(hiSlide, highlightSection.tables, y, 8);
+        }
+        if (highlightSection.bullets.length > 0) {
+            addBullets(hiSlide, highlightSection.bullets, y, 8);
+        }
+        addFooter(hiSlide, slideNum++, totalSlides);
+    }
+
+    // ── RECOMMENDATIONS SLIDE ──
+    if (recSection) {
+        const recSlide = pptx.addSlide();
+        recSlide.background = { color: DARK_BG };
+        addHeader(recSlide, '💡 Strategic Recommendations', 'Actionable insights based on data analysis');
+
+        // Numbered recommendations with cards
+        const recs = recSection.bullets.slice(0, 6);
+        const recColors = [RED, BLUE, GREEN, ORANGE, CYAN, YELLOW];
+        for (let i = 0; i < recs.length; i++) {
+            const y = 1.5 + i * 0.85;
+            // Number badge
+            recSlide.addShape(pptx.ShapeType.ellipse, {
+                x: 0.5, y: y + 0.05, w: 0.45, h: 0.45,
+                fill: { type: 'solid', color: recColors[i % recColors.length] },
+            });
+            recSlide.addText(`${i + 1}`, {
+                x: 0.5, y: y + 0.05, w: 0.45, h: 0.45,
+                fontSize: 14, bold: true, color: WHITE, align: 'center', valign: 'middle',
+            });
+            // Recommendation text
+            recSlide.addText(recs[i], {
+                x: 1.15, y: y, w: 11.68, h: 0.65,
+                fontSize: 12, color: LIGHT_GRAY, valign: 'middle',
+            });
+            // Divider line
+            if (i < recs.length - 1) {
+                recSlide.addShape(pptx.ShapeType.rect, {
+                    x: 1.15, y: y + 0.7, w: 11.68, h: 0.01,
+                    fill: { type: 'solid', color: '2A2A3E' },
+                });
             }
-            currentSlide = { title: trimmed.replace(/^#+\s*/, '').replace(/\*\*/g, ''), bullets: [] };
-        } else if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
-            const cells = trimmed.split('|').filter(c => c.trim());
-            if (!cells.every(c => /^[\s\-:]+$/.test(c))) {
-                if (!currentSlide.table) currentSlide.table = [];
-                currentSlide.table.push(cells.map(c => c.trim().replace(/\*\*/g, '')));
-            }
-        } else if (trimmed.match(/^[\d]+\.\s+/) || trimmed.match(/^[\-*•]\s+/)) {
-            const text = trimmed.replace(/^[\d]+\.\s+/, '').replace(/^[\-*•]\s+/, '').replace(/\*\*/g, '').trim();
-            if (text && text.length > 2) currentSlide.bullets.push(text);
         }
-    }
-    if (currentSlide.title || currentSlide.bullets.length > 0 || currentSlide.table) {
-        slideData.push(currentSlide);
+        addFooter(recSlide, slideNum++, totalSlides);
     }
 
-    if (slideData.length === 0) {
-        slideData.push({
-            title: 'Analysis Report',
-            bullets: content.split('\n')
-                .filter(l => l.trim() && !l.startsWith('#'))
-                .slice(0, 12)
-                .map(l => l.replace(/[*#\-•]/g, '').trim()),
-        });
-    }
+    // ── If no structured slides were created, make content slides from raw data ──
+    if (slideNum <= 2) {
+        // Fallback: create slides from raw content
+        const rawLines = data.rawContent.split('\n').filter(l => l.trim());
+        const chunkSize = 10;
+        for (let i = 0; i < rawLines.length; i += chunkSize) {
+            const chunk = rawLines.slice(i, i + chunkSize);
+            const slide = pptx.addSlide();
+            slide.background = { color: DARK_BG };
+            addHeader(slide, i === 0 ? 'Analysis Report' : `Analysis (continued)`);
 
-    // ── CONTENT SLIDES ──
-    const totalSlides = slideData.length + 2; // +1 title, +1 closing
-    for (let i = 0; i < slideData.length; i++) {
-        const sd = slideData[i];
-        const slide = pptx.addSlide();
-        slide.background = { color: DARK_BG };
-
-        // Top accent bar
-        slide.addShape(pptx.ShapeType.rect, {
-            x: 0, y: 0, w: 13.33, h: 0.05, fill: { type: 'solid', color: RED },
-        });
-
-        // Slide number
-        slide.addText(`${i + 2} / ${totalSlides}`, {
-            x: 11.0, y: 0.15, w: 2.0, h: 0.25,
-            fontSize: 9, color: GRAY, align: 'right',
-        });
-
-        // Footer branding
-        slide.addShape(pptx.ShapeType.rect, {
-            x: 0, y: 7.0, w: 13.33, h: 0.5,
-            fill: { type: 'solid', color: '0A0A16' },
-        });
-        slide.addText('WeDash Marketing  •  Marko AI Intelligence Engine  •  Confidential', {
-            x: 0.5, y: 7.0, w: 8.0, h: 0.5, fontSize: 8, color: '444444', valign: 'middle',
-        });
-        slide.addText(`${new Date().toLocaleDateString()}`, {
-            x: 9.0, y: 7.0, w: 4.0, h: 0.5, fontSize: 8, color: '444444', align: 'right', valign: 'middle',
-        });
-
-        // Slide title
-        if (sd.title) {
-            // Left accent line
-            slide.addShape(pptx.ShapeType.rect, {
-                x: 0.5, y: 0.45, w: 0.08, h: 0.5, fill: { type: 'solid', color: RED },
-            });
-            slide.addText(sd.title, {
-                x: 0.8, y: 0.35, w: 10.0, h: 0.7,
-                fontSize: 24, bold: true, color: ORANGE,
-            });
-        }
-
-        // Table with professional styling
-        if (sd.table && sd.table.length > 0) {
-            const tableRows: any[][] = sd.table.map((row, ri) =>
-                row.map(cell => ({
-                    text: cell,
-                    options: {
-                        fontSize: ri === 0 ? 11 : 10,
-                        bold: ri === 0,
-                        color: ri === 0 ? WHITE : LIGHT_GRAY,
-                        fill: { color: ri === 0 ? RED : (ri % 2 === 0 ? '1A1A2E' : DARK_CARD) },
-                        border: { pt: 0.5, color: '2A2A3E' },
-                        margin: [5, 8, 5, 8],
-                        valign: 'middle' as const,
-                    },
-                }))
-            );
-            slide.addTable(tableRows, {
-                x: 0.5, y: sd.title ? 1.3 : 0.5, w: 12.33,
-                colW: new Array(sd.table[0].length).fill(12.33 / sd.table[0].length),
-                border: { pt: 0.5, color: '2A2A3E' },
-                autoPage: false,
-                rowH: 0.35,
-            });
-        }
-
-        // Bullets with icons
-        if (sd.bullets.length > 0) {
-            const bulletY = sd.table
-                ? (sd.title ? 1.3 + sd.table.length * 0.38 + 0.3 : 0.5 + sd.table.length * 0.38 + 0.3)
-                : (sd.title ? 1.3 : 0.5);
-            const bulletTexts = sd.bullets.slice(0, 10).map(b => ({
-                text: b,
-                options: {
-                    fontSize: 12, color: LIGHT_GRAY,
-                    bullet: { type: 'bullet' as const, code: '25B8', color: ORANGE },
-                    paraSpaceAfter: 8,
-                    lineSpacing: 20,
-                },
-            }));
-            slide.addText(bulletTexts, {
-                x: 0.5, y: bulletY, w: 12.33, h: 6.5 - bulletY, valign: 'top',
-            });
+            const bullets = chunk.map(l => l.replace(/[#*\-•]/g, '').trim()).filter(l => l.length > 2);
+            addBullets(slide, bullets, 1.5, 8);
+            addFooter(slide, slideNum++, totalSlides);
         }
     }
 
     // ── CLOSING SLIDE ──
     const closingSlide = pptx.addSlide();
     closingSlide.background = { color: DARK_BG };
-
-    closingSlide.addShape(pptx.ShapeType.rect, {
-        x: 0, y: 0, w: 13.33, h: 0.06, fill: { type: 'solid', color: RED },
-    });
+    closingSlide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.33, h: 0.06, fill: { type: 'solid', color: RED } });
 
     closingSlide.addShape(pptx.ShapeType.ellipse, {
         x: 5.65, y: 1.5, w: 1.4, h: 1.4,
@@ -608,41 +729,28 @@ async function generatePPTXContent(content: string, title: string): Promise<Uint
         x: 1.0, y: 3.2, w: 11.33, h: 0.8,
         fontSize: 36, bold: true, color: WHITE, align: 'center',
     });
-
     closingSlide.addText(`Report prepared by Marko AI for ${userName}`, {
         x: 1.0, y: 4.0, w: 11.33, h: 0.5,
         fontSize: 14, color: GRAY, align: 'center',
     });
-
-    closingSlide.addText(`${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`, {
+    closingSlide.addText(dateStr, {
         x: 1.0, y: 4.5, w: 11.33, h: 0.4,
         fontSize: 12, color: GRAY, align: 'center',
     });
 
-    // Copyright & security notice
+    // Security notice
     closingSlide.addShape(pptx.ShapeType.rect, {
         x: 3.0, y: 5.3, w: 7.33, h: 1.0,
-        fill: { type: 'solid', color: DARK_CARD },
-        rectRadius: 0.15,
+        fill: { type: 'solid', color: DARK_CARD }, rectRadius: 0.15,
     });
     closingSlide.addText([
         { text: '🔒 Data Security Notice\n', options: { fontSize: 10, bold: true, color: YELLOW } },
         { text: 'This report contains confidential analytics data. Unauthorized distribution is prohibited.\n', options: { fontSize: 9, color: LIGHT_GRAY } },
         { text: `Report ID: RPT-${Date.now().toString(36).toUpperCase()}`, options: { fontSize: 8, color: GRAY } },
-    ], {
-        x: 3.2, y: 5.4, w: 6.93, h: 0.85, valign: 'middle',
-    });
+    ], { x: 3.2, y: 5.4, w: 6.93, h: 0.85, valign: 'middle' });
 
-    closingSlide.addShape(pptx.ShapeType.rect, {
-        x: 0, y: 6.9, w: 13.33, h: 0.6,
-        fill: { type: 'solid', color: '0A0A16' },
-    });
-    closingSlide.addText('© WeDash Marketing  •  Powered by VikDash Intelligence Engine  •  All Rights Reserved', {
-        x: 1.0, y: 6.9, w: 11.33, h: 0.6,
-        fontSize: 9, color: '555555', align: 'center', valign: 'middle',
-    });
+    addFooter(closingSlide, totalSlides, totalSlides);
 
-    // Generate binary
     const pptxBuffer = await pptx.write({ outputType: 'nodebuffer' }) as Buffer;
     return new Uint8Array(pptxBuffer);
 }

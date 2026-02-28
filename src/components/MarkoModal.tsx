@@ -36,6 +36,38 @@ function saveHistory(msgs: Message[]) {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(toSave));
 }
 
+// Helper to collect saved Insights profiles from localStorage
+function collectSavedProfiles(): Record<string, { username: string; data: any }[]> {
+    const savedProfiles: Record<string, { username: string; data: any }[]> = {};
+    const platforms = ['youtube', 'instagram', 'facebook', 'twitter', 'tiktok'];
+    platforms.forEach(platform => {
+        try {
+            const raw = localStorage.getItem(`vikdash_accounts_${platform}`);
+            if (raw) {
+                const accounts = JSON.parse(raw);
+                if (accounts.length > 0) {
+                    savedProfiles[platform] = accounts.map((a: any) => ({
+                        username: a.username,
+                        data: a.data ? {
+                            displayName: a.data.displayName || a.data.name || a.data.channelName,
+                            followers: a.data.followers || a.data.subscribers,
+                            following: a.data.following,
+                            totalPosts: a.data.totalPosts || a.data.videos,
+                            totalViews: a.data.totalViews || a.data.views,
+                            engagementRate: a.data.engagementRate,
+                            bio: a.data.bio,
+                            handle: a.data.handle,
+                            grade: a.data.grade,
+                            verified: a.data.verified,
+                        } : null,
+                    }));
+                }
+            }
+        } catch { }
+    });
+    return savedProfiles;
+}
+
 const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
     const [input, setInput] = useState('');
     const [messages, setMessages] = useState<Message[]>([]);
@@ -179,6 +211,7 @@ const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
                         memory: mem.slice(-5).join('; '),
                         sessionCount,
                     },
+                    savedProfiles: collectSavedProfiles(),
                 }),
             });
 
@@ -364,7 +397,7 @@ const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
                                                 fetch('/api/marko/query', {
                                                     method: 'POST',
                                                     headers: { 'Content-Type': 'application/json' },
-                                                    body: JSON.stringify({ query: p.text, history: [], context: {} }),
+                                                    body: JSON.stringify({ query: p.text, history: [], context: {}, savedProfiles: collectSavedProfiles() }),
                                                 })
                                                     .then(r => r.json())
                                                     .then(data => {

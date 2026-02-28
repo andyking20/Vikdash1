@@ -265,8 +265,14 @@ export default function MarkoPage() {
                         }));
                     }
                 }
-            } catch { }
+            } catch (e) {
+                console.warn(`[Marko Frontend] Failed to read ${platform} from localStorage:`, e);
+            }
         });
+
+        // DEBUG: Log what we're sending
+        const profileCount = Object.values(savedProfiles).reduce((sum, arr) => sum + arr.length, 0);
+        console.log(`[Marko Frontend] Collected ${profileCount} profiles from Insights:`, JSON.stringify(savedProfiles, null, 2));
 
         try {
             const res = await fetch('/api/marko/query', {
@@ -348,7 +354,40 @@ export default function MarkoPage() {
         setIsTyping(true);
         const newId = `session_${Date.now()}`;
         setActiveSessionId(newId);
-        fetch('/api/marko/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: text, history: [], context: { memory: `User: ${userId}` } }) })
+
+        // Collect saved Insights profiles from localStorage (same as handleSubmit)
+        const savedProfiles: Record<string, { username: string; data: any }[]> = {};
+        const platforms = ['youtube', 'instagram', 'facebook', 'twitter', 'tiktok'];
+        platforms.forEach(platform => {
+            try {
+                const raw = localStorage.getItem(`vikdash_accounts_${platform}`);
+                if (raw) {
+                    const accounts = JSON.parse(raw);
+                    if (accounts.length > 0) {
+                        savedProfiles[platform] = accounts.map((a: any) => ({
+                            username: a.username,
+                            data: a.data ? {
+                                displayName: a.data.displayName || a.data.name || a.data.channelName,
+                                followers: a.data.followers || a.data.subscribers,
+                                following: a.data.following,
+                                totalPosts: a.data.totalPosts || a.data.videos,
+                                totalViews: a.data.totalViews || a.data.views,
+                                engagementRate: a.data.engagementRate,
+                                bio: a.data.bio,
+                                avatar: a.data.avatar,
+                                handle: a.data.handle,
+                                grade: a.data.grade,
+                                verified: a.data.verified,
+                            } : null,
+                        }));
+                    }
+                }
+            } catch { }
+        });
+
+        console.log(`[Marko QuickPrompt] Sending with ${Object.values(savedProfiles).reduce((s, a) => s + a.length, 0)} profiles`);
+
+        fetch('/api/marko/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: text, history: [], context: { memory: `User: ${userId}` }, savedProfiles }) })
             .then(r => r.json())
             .then(data => {
                 const am: Message = { role: 'assistant', content: data.answer || 'Please try again.', timestamp: new Date(), source: data.source, hasDownloadableData: data.hasDownloadableData };
@@ -739,66 +778,66 @@ export default function MarkoPage() {
                         {/* ══════════════════════════════════ */}
                         {/* INPUT AREA — with Grok Voice UI   */}
                         {/* ══════════════════════════════════ */}
-                        <div style={{ padding: '16px 24px 20px', borderTop: '1px solid var(--border-default)', background: 'var(--bg-card)' }}>
+                        <div style={{ padding: '0 24px 32px', background: 'transparent' }}>
                             <div style={{ maxWidth: '800px', margin: '0 auto' }}>
+                                <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '24px', padding: '10px 14px', boxShadow: '0 8px 32px rgba(0,0,0,0.15)', transition: 'all 0.2s' }}>
 
-                                {/* Voice Recording Bar (Grok-style) */}
-                                {isListening && (
-                                    <div className="marko-voice-bar">
-                                        <div className="marko-voice-timer">{formatVoiceTime(voiceTime)}</div>
-                                        <div className="marko-voice-waveform">
-                                            {waveformLevels.map((level, i) => (
-                                                <div key={i} className="marko-wave-bar" style={{ height: `${Math.max(4, level * 28)}px` }} />
-                                            ))}
-                                        </div>
-                                        <button className="marko-voice-cancel" onClick={cancelVoice} title="Cancel">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 6L6 18M6 6l12 12" /></svg>
-                                        </button>
-                                        <button className="marko-voice-confirm" onClick={confirmVoice} title="Confirm">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 6L9 17l-5-5" /></svg>
-                                        </button>
-                                    </div>
-                                )}
-
-                                {/* Voice text preview */}
-                                {isListening && voiceText && (
-                                    <div style={{ padding: '8px 14px', marginBottom: '8px', background: 'var(--bg-elevated)', borderRadius: '10px', fontSize: '13px', color: 'var(--text-primary)', fontStyle: 'italic', border: '1px solid rgba(255,0,0,0.15)' }}>
-                                        &quot;{voiceText}&quot;
-                                    </div>
-                                )}
-
-                                {/* Regular input (hidden during voice) */}
-                                {!isListening && (
-                                    <div style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
-                                        <textarea ref={inputRef} value={input} onChange={handleInputChange} onKeyDown={handleKeyDown} placeholder="Ask Marko anything..." rows={1}
-                                            style={{ flex: 1, padding: '14px 18px', background: 'var(--bg-elevated)', border: '1.5px solid var(--border-default)', borderRadius: '16px', color: 'var(--text-primary)', fontSize: '14px', fontFamily: 'inherit', outline: 'none', resize: 'none', minHeight: '48px', maxHeight: '200px', transition: 'border-color 0.2s, box-shadow 0.2s' }}
-                                            onFocus={e => { e.target.style.borderColor = 'rgba(255,0,0,0.4)'; e.target.style.boxShadow = '0 0 0 3px rgba(255,0,0,0.08)'; }}
-                                            onBlur={e => { e.target.style.borderColor = 'var(--border-default)'; e.target.style.boxShadow = 'none'; }}
-                                        />
-                                        <button onClick={handleSubmit} disabled={!input.trim() && !attachedFile}
-                                            style={{ width: '48px', height: '48px', borderRadius: '16px', background: (input.trim() || attachedFile) ? 'linear-gradient(135deg, #FF0000, #FF6B35)' : 'var(--bg-elevated)', border: 'none', color: (input.trim() || attachedFile) ? 'white' : 'var(--text-muted)', cursor: (input.trim() || attachedFile) ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'all 0.2s', boxShadow: (input.trim() || attachedFile) ? '0 4px 16px rgba(255,0,0,0.3)' : 'none' }}
-                                        >
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg>
-                                        </button>
-                                    </div>
-                                )}
-
-                                {/* Toolbar */}
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                    <div style={{ display: 'flex', gap: '4px' }}>
-                                        <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls,.pdf,.txt,.json,.md,.log" onChange={handleFileSelect} hidden />
-                                        <button onClick={() => fileInputRef.current?.click()} className="marko-toolbar-btn">
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></svg>
-                                            Upload File (max 5MB)
-                                        </button>
-                                        {!isListening && (
-                                            <button onClick={startVoice} className="marko-toolbar-btn">
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><path d="M12 19v4M8 23h8" /></svg>
-                                                Voice
+                                    {/* Voice Recording Bar (Grok-style) */}
+                                    {isListening && (
+                                        <div className="marko-voice-bar">
+                                            <div className="marko-voice-timer">{formatVoiceTime(voiceTime)}</div>
+                                            <div className="marko-voice-waveform">
+                                                {waveformLevels.map((level, i) => (
+                                                    <div key={i} className="marko-wave-bar" style={{ height: `${Math.max(4, level * 28)}px` }} />
+                                                ))}
+                                            </div>
+                                            <button className="marko-voice-cancel" onClick={cancelVoice} title="Cancel">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 6L6 18M6 6l12 12" /></svg>
                                             </button>
-                                        )}
+                                            <button className="marko-voice-confirm" onClick={confirmVoice} title="Confirm">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 6L9 17l-5-5" /></svg>
+                                            </button>
+                                        </div>
+                                    )}
+
+                                    {/* Voice text preview */}
+                                    {isListening && voiceText && (
+                                        <div style={{ padding: '8px 14px', marginBottom: '8px', background: 'var(--bg-elevated)', borderRadius: '10px', fontSize: '13px', color: 'var(--text-primary)', fontStyle: 'italic', border: '1px solid rgba(255,0,0,0.15)' }}>
+                                            &quot;{voiceText}&quot;
+                                        </div>
+                                    )}
+
+                                    {/* Regular input (hidden during voice) */}
+                                    {!isListening && (
+                                        <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end', marginBottom: '8px' }}>
+                                            <textarea ref={inputRef} value={input} onChange={handleInputChange} onKeyDown={handleKeyDown} placeholder="Ask Marko anything..." rows={1}
+                                                style={{ flex: 1, padding: '12px 12px 12px 8px', background: 'transparent', border: 'none', color: 'var(--text-primary)', fontSize: '15px', fontFamily: 'inherit', outline: 'none', resize: 'none', minHeight: '44px', maxHeight: '200px' }}
+                                            />
+                                            <button onClick={handleSubmit} disabled={!input.trim() && !attachedFile}
+                                                style={{ width: '40px', height: '40px', borderRadius: '50%', background: (input.trim() || attachedFile) ? 'linear-gradient(135deg, #FF0000, #FF6B35)' : 'var(--bg-elevated)', border: 'none', color: (input.trim() || attachedFile) ? 'white' : 'var(--text-muted)', cursor: (input.trim() || attachedFile) ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'all 0.2s', boxShadow: (input.trim() || attachedFile) ? '0 4px 12px rgba(255,0,0,0.3)' : 'none', marginBottom: '4px' }}
+                                            >
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ marginLeft: '-2px', marginTop: '2px' }}><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg>
+                                            </button>
+                                        </div>
+                                    )}
+
+                                    {/* Toolbar */}
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingLeft: '4px', paddingBottom: '2px' }}>
+                                        <div style={{ display: 'flex', gap: '4px' }}>
+                                            <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls,.pdf,.txt,.json,.md,.log" onChange={handleFileSelect} hidden />
+                                            <button onClick={() => fileInputRef.current?.click()} className="marko-toolbar-btn">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></svg>
+                                                Upload File (max 5MB)
+                                            </button>
+                                            {!isListening && (
+                                                <button onClick={startVoice} className="marko-toolbar-btn">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><path d="M12 19v4M8 23h8" /></svg>
+                                                    Voice
+                                                </button>
+                                            )}
+                                        </div>
+                                        <span style={{ fontSize: '10px', color: 'var(--text-muted)', opacity: 0.5, paddingRight: '12px' }}>Powered by VikDash AI Engine</span>
                                     </div>
-                                    <span style={{ fontSize: '10px', color: 'var(--text-muted)', opacity: 0.5 }}>Powered by VikDash AI Engine</span>
                                 </div>
                             </div>
                         </div>

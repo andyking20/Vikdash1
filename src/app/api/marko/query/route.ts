@@ -12,7 +12,7 @@ import path from 'path';
 // ═══════════════════════════════════════════════════════════════
 
 const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY || '';
-const MODEL = 'stepfun/step-3.5-flash';
+const MODEL = 'stepfun/step-3.5-flash:free';
 
 // ─────────────────────────────────────────────────────────
 // MEMORY STORE — Persistent brand/user associations
@@ -74,10 +74,11 @@ const SYSTEM_PROMPT = `You are **Marko** — VikDash's proprietary super-intelli
 - If PUBLIC data is NOT available for an external brand, ask the user for the exact username/handle or URL so you can look it up.
 
 **GENERAL RULES:**
-- **NEVER tell the user their accounts aren't connected if ANY data (Insights OR OAuth) is provided.**
-- **NEVER ask the user for their OWN account names** — you already have them from VikDash.
-- When the user says "my brand", "my account", "my channel", "share me my usernames" — use the Insights + OAuth data.
+- **NEVER tell the user their accounts aren't connected if ANY data (Insights) is provided.**
+- **NEVER ask the user for their OWN account names** — you already have them from VikDash if they are saved.
+- When the user says "my brand", "my account", "my channel", "share me my usernames" — use the Insights data provided.
 - When the user asks about ANY external brand — use the public profile data.
+- **IF NO DATA IS FOUND (either own brand or external brand):** Say "I couldn't find the data for this profile. Please share the correct link or username of the account you need the analytics report for." Do NOT ask them to check settings.
 
 ═══ FILE GENERATION ═══
 When a user asks for data in a downloadable format (report, CSV, Excel, PPT, presentation):
@@ -141,6 +142,20 @@ export async function POST(request: Request) {
         const body = await request.json();
         const { query, history = [], context = {}, fileContent = '', savedProfiles = {} } = body;
 
+        // DEBUG: Log what we received from frontend
+        const spKeys = Object.keys(savedProfiles || {});
+        const spCount = spKeys.reduce((sum: number, k: string) => sum + (Array.isArray(savedProfiles[k]) ? savedProfiles[k].length : 0), 0);
+        console.log(`[Marko v6 BACKEND] Received savedProfiles: ${spCount} profiles across [${spKeys.join(', ')}]`);
+        if (spCount > 0) {
+            for (const [p, accs] of Object.entries(savedProfiles)) {
+                if (Array.isArray(accs)) {
+                    console.log(`  → ${p}: ${(accs as any[]).map((a: any) => '@' + a.username).join(', ')}`);
+                }
+            }
+        } else {
+            console.log(`[Marko v6 BACKEND] ⚠️ savedProfiles is EMPTY — frontend may not have Insights data in localStorage`);
+        }
+
         if (!query || typeof query !== 'string') {
             return NextResponse.json({ error: 'validation_error', message: 'query is required' }, { status: 400 });
         }
@@ -189,28 +204,33 @@ export async function POST(request: Request) {
         let insightsProfilesData = '';
         let publicAnalyzerData = '';
 
-        // 2a. Own brand: FIRST try Insights profiles (manually saved), THEN try OAuth tokens
-        if (isAskingAboutOwnBrand) {
-            // Primary: Use saved Insights profiles (these are the user's own brands)
-            if (hasSavedProfiles) {
-                insightsProfilesData = await fetchInsightsProfilesData(savedProfiles, request);
-                console.log(`[Marko v6] Insights profiles data length: ${insightsProfilesData.length}`);
-            }
+        // *** CRITICAL FIX: ALWAYS process savedProfiles if they exist ***
+        // This is the user's own brand data from Insights section
+        // We ALWAYS want to make this available to the AI, regardless of detection
+        if (hasSavedProfiles) {
+            console.log(`[Marko v6] ✅ Processing ${Object.values(savedProfiles).flat().length} saved Insights profiles`);
+            insightsProfilesData = await fetchInsightsProfilesData(savedProfiles, request);
+            console.log(`[Marko v6] ✅ Insights data generated: ${insightsProfilesData.length} chars`);
+        } else {
+            console.log(`[Marko v6] ⚠️ No savedProfiles received from frontend`);
+        }
 
-            // Secondary: Also try OAuth connected accounts (Google/Meta tokens)
+        // 2a. Own brand: Do NOT fallback to OAuth Sources!
+        // As per new requirements, Insights MUST be the single source of truth for owned brands.
+        if (isAskingAboutOwnBrand) {
             if (!insightsProfilesData || insightsProfilesData.length < 50) {
-                connectedAccountsData = await fetchConnectedAccountsDirect(session, request);
+                console.log(`[Marko v6] Insights data is thin, but skipping Sources/OAuth fallback per user requirement.`);
             }
         }
 
         // 2b. External brand: Fetch via Public Analyzer
         if (externalBrand) {
             publicAnalyzerData = await fetchFromPublicAnalyzer(externalBrand.platform, externalBrand.name, request);
-            // If public analyzer returned nothing, try web search as fallback
+            // If public analyzer returned nothing, DO NOT fallback to web search.
+            // As per instructions, if we can't find it via public analyzer, ask for the link.
             if (!publicAnalyzerData || publicAnalyzerData.length < 30) {
-                console.log(`[Marko v6] Public Analyzer returned no data for ${externalBrand.name}, trying web search fallback`);
-                const webFallback = await searchWeb(`${externalBrand.name} ${externalBrand.platform} statistics subscribers followers 2026`);
-                if (webFallback) publicAnalyzerData = webFallback;
+                console.log(`[Marko v6] Public Analyzer failed to find data for ${externalBrand.name}, prompting user for link/username.`);
+                publicAnalyzerData = ''; // Clear it so we trigger the empty state
             }
         }
 
@@ -229,41 +249,31 @@ export async function POST(request: Request) {
         // ── Step 5: Build conversation ──
         let dataSection = '';
 
-        // Insights profiles data injection (user's own brands from Insights section)
+        // *** ALWAYS inject Insights data when available (regardless of detection) ***
         if (insightsProfilesData && insightsProfilesData.length > 50) {
+            console.log(`[Marko v6] ✅ INJECTING Insights data into AI prompt (${insightsProfilesData.length} chars)`);
             dataSection += `\n\n═══ 📊 USER'S OWN BRAND PROFILES (FROM INSIGHTS SECTION) ═══
-IMPORTANT: The data below is from the user's OWN BRAND profiles that they have manually saved in their VikDash Insights section.
-- These ARE the user's own accounts/brands. Treat them as the user's own profiles.
-- DO NOT ask the user to "add" or "connect" these — they are ALREADY saved.
-- DO NOT ask for usernames — they are PROVIDED below.
-- IMMEDIATELY generate the report/analysis using this ACTUAL data.
-- Present this data in markdown tables so download buttons work.
-- Use ALL metrics available: followers, views, engagement, recent posts, etc.
+IMPORTANT: The data below is from the user's OWN BRAND profiles that they have manually saved.
+- IF the user asks to analyze their own accounts/brand, immediately generate the report using this data.
+- IN THAT CASE: present in markdown tables and use all metrics available.
+- HOWEVER, IF the user is asking a general question (e.g. "What are the best marketing tools?"), you should IGNORE this data and just answer their actual question normally!
 
 HERE IS THE USER'S OWN BRAND DATA:
-${insightsProfilesData}
-
-Now generate a comprehensive report using the above data. Include tables, insights, and recommendations.`;
-        }
-
-        // Connected accounts data injection (OAuth-linked Google/Meta)
-        if (connectedAccountsData && connectedAccountsData.length > 50) {
-            dataSection += `\n\n═══ 🔗 USER'S OAUTH-CONNECTED ACCOUNTS DATA ═══
-IMPORTANT: The data below is REAL data from the user's CONNECTED social media accounts via Google/Meta OAuth.
-- DO NOT ask the user for their username, handles, or account names — they are ALREADY provided below.
-- DO NOT tell the user to "connect their accounts" — they are ALREADY connected.
-- IMMEDIATELY generate the report using this ACTUAL data.
-- Present this data in markdown tables so download buttons work.
-
-HERE IS THE USER'S CONNECTED ACCOUNT DATA:
-${connectedAccountsData}
-
-Now generate a comprehensive report using the above data. Include tables, insights, and recommendations.`;
+${insightsProfilesData}`;
+        } else {
+            console.log(`[Marko v6] ❌ No Insights data to inject (length: ${insightsProfilesData?.length || 0})`);
         }
 
         // No data at all for own brand query
-        if (isAskingAboutOwnBrand && !externalBrand && (!insightsProfilesData || insightsProfilesData.length < 50) && (!connectedAccountsData || connectedAccountsData.length < 50)) {
-            dataSection += '\n\n═══ NO ACCOUNTS FOUND ═══\nThe user has NOT added any profiles in their Insights section and has not connected any OAuth accounts. Ask them to either:\n1. Go to Insights → Add their social media usernames/handles to track analytics\n2. Or connect their Google/Meta accounts in Settings → Connected Accounts\nDo NOT make up data.';
+        if (isAskingAboutOwnBrand && !externalBrand && (!insightsProfilesData || insightsProfilesData.length < 50)) {
+            console.log(`[Marko v6] ❌ NO DATA AT ALL (OWN BRAND) — injecting smart fallback prompt`);
+            dataSection += `\n\n═══ SYSTEM NOTE on DATA ═══\nThe user has NOT connected any profiles in the Insights platform. \nIF their query is explicitly asking for a report/analytics of their accounts, respond exactly with "You haven't connected any accounts in your VikDash Insights platform yet. Please share the link or username of the account you need the analytics report for, and I will analyze it directly."\nHOWEVER, if they are just chatting normally, asking general marketing questions, or talking about other topics, ignore this missing data issue and behave as a helpful, intelligent AI assistant to answer their question fully. Do NOT make up analytics data.`;
+        }
+
+        // No data at all for external brand query
+        if (externalBrand && (!publicAnalyzerData || publicAnalyzerData.length < 50)) {
+            console.log(`[Marko v6] ❌ NO DATA AT ALL (EXTERNAL BRAND) — injecting smart fallback prompt`);
+            dataSection += `\n\n═══ SYSTEM NOTE on DATA ═══\nWe could not fetch data for the external brand **${externalBrand.name}**. \nIF their query is explicitly asking for a report on this brand, respond exactly with "I couldn't locate the data for **${externalBrand.name}**. Please share the exact link or username of the account you want me to analyze."\nHOWEVER, if they are just chatting generally, answer them normally. Do NOT hallucinate data.`;
         }
 
         // Public analyzer data injection
@@ -346,7 +356,7 @@ Now present a comprehensive analysis with tables, insights, and recommendations.
         }
 
         // ── Fallback ──
-        const answer = generateSmartFallback(query, fileContent, connectedAccountsData, publicAnalyzerData);
+        const answer = generateSmartFallback(query, fileContent, insightsProfilesData, publicAnalyzerData, isAskingAboutOwnBrand, externalBrand);
 
         return NextResponse.json({
             answer,
@@ -406,11 +416,12 @@ function detectExternalBrand(query: string): { name: string; platform: string } 
         if (match && match[1]) {
             let name = match[1].trim()
                 .replace(/^(a|an|the|for|of|about)\s+/i, '')
-                .replace(/\s+(channel|profile|account|page|on\s+\w+)$/i, '')
+                .replace(/\s+(channel|profile|account|page|on\s+\w+|last|this|next)$/i, '')
                 .trim();
 
             // Clean up
-            if (name.endsWith("'s") || name.endsWith("'s")) name = name.slice(0, -2).trim();
+            if (name.endsWith("'s") || name.endsWith("’s")) name = name.slice(0, -2).trim();
+            if (name.endsWith(" last")) name = name.slice(0, -5).trim();
             if (name.startsWith('@')) name = name.slice(1);
 
             // Validate: must be a real name, not a generic word
@@ -970,15 +981,27 @@ function updateMemory(userId: string, memory: Record<string, any>, query: string
 
 // ═══════════════════════════════════════════════════════════════
 // Fetch data for user's saved Insights profiles (own brands)
-// These profiles come from localStorage via the frontend
+// Now uses the SAME LIVE logic as the Reports section (/api/profiles/fetch),
+// falling back to cached frontend data only if live fetch fails.
 // ═══════════════════════════════════════════════════════════════
 async function fetchInsightsProfilesData(savedProfiles: Record<string, { username: string; data: any }[]>, request: Request): Promise<string> {
     let report = '';
-    const origin = new URL(request.url).origin;
     const platformNames: Record<string, string> = {
         youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook',
         twitter: 'Twitter / X', tiktok: 'TikTok',
     };
+    let origin = new URL(request.url).origin;
+    if (origin.includes('localhost')) {
+        origin = origin.replace('localhost', '127.0.0.1');
+    }
+    let userId = 'marko_agent';
+    try {
+        const session = await auth();
+        if (session?.user?.id) userId = session.user.id;
+    } catch { }
+
+    // Count total profiles to know if we have data
+    let totalProfiles = 0;
 
     for (const [platform, accounts] of Object.entries(savedProfiles)) {
         if (!accounts || accounts.length === 0) continue;
@@ -988,118 +1011,156 @@ async function fetchInsightsProfilesData(savedProfiles: Record<string, { usernam
         for (const account of accounts) {
             const username = account.username;
             if (!username) continue;
+            totalProfiles++;
 
-            // Try to fetch LIVE data from Public Analyzer for each account
-            let liveData: any = null;
+            let fetchedLive = false;
+
+            // ── PRIMARY: Try to fetch LIVE data using Reports API ──
             try {
-                console.log(`[Marko v6] Fetching live data for own brand: ${platform}/@${username}`);
-                const res = await fetch(`${origin}/api/public/analyze`, {
+                const res = await fetch(`${origin}/api/profiles/fetch`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ platform, handle: username }),
-                    signal: AbortSignal.timeout(12000),
+                    body: JSON.stringify({ platform, handle: username, userId }),
+                    signal: AbortSignal.timeout(15000),
                 });
+
                 if (res.ok) {
                     const resp = await res.json();
-                    if (resp?.success && resp?.data) {
-                        liveData = resp.data;
+                    if (resp && resp.success && resp.profile && resp.snapshot) {
+                        const p = resp.profile;
+                        const m = resp.snapshot.metrics_json ? (typeof resp.snapshot.metrics_json === 'string' ? JSON.parse(resp.snapshot.metrics_json) : resp.snapshot.metrics_json) : (resp.snapshot || {});
+
+                        report += `\n**${p.displayName || p.handle || username}** (@${p.handle || username})\n`;
+                        report += `| Metric | Value |\n|--------|-------|\n`;
+                        report += `| Platform | ${platformNames[platform] || platform} |\n`;
+                        report += `| Username | @${p.handle || username} |\n`;
+                        report += `| Followers/Subscribers | ${formatNum(m.followers || m.subscribers || 0)} |\n`;
+                        if (m.following) report += `| Following | ${formatNum(m.following)} |\n`;
+                        const totalContent = m.totalPosts || m.videos || m.posts;
+                        if (totalContent) report += `| Total ${platform === 'youtube' ? 'Videos' : 'Posts'} | ${formatNum(totalContent)} |\n`;
+                        const totalViews = m.totalViews || m.views || m.total_views;
+                        if (totalViews) report += `| Total Views | ${formatNum(totalViews)} |\n`;
+                        report += `| Engagement Rate | ${(m.engagementRate || m.engagement_rate || 0).toFixed(2)}% |\n`;
+                        report += `| Grade | ${m.grade || 'N/A'} |\n`;
+                        report += `| Verified | ${p.verified ? 'Yes' : 'No'} |\n`;
+                        if (p.bio) report += `| Bio | ${p.bio.substring(0, 200)} |\n`;
+                        report += `\n---\n`;
+
+                        console.log(`[Marko v6] ✅ Live fetch succeeded for Insights account ${username} on ${platform}`);
+                        fetchedLive = true;
                     }
                 }
             } catch (e: any) {
-                console.error(`[Marko v6] Failed to fetch live data for ${platform}/@${username}:`, e.message);
+                console.error(`[Marko v6] ⚠️ Live fetch failed for Insights account ${username} on ${platform}:`, e.message);
             }
 
-            // Use live data if available, otherwise fall back to cached data from frontend
-            const d = liveData || account.data || {};
-            const displayName = d.displayName || d.display_name || d.name || d.channelName || username;
-            const followers = d.followers || d.subscribers || 0;
-            const following = d.following || 0;
-            const totalPosts = d.totalPosts || d.total_posts || d.videos || 0;
-            const totalViews = d.totalViews || d.total_views || d.views || 0;
-            const engagement = d.engagementRate || d.engagement_rate || '0';
-            const bio = d.bio || d.description || '';
-            const grade = d.grade || d.estimated_grade || 'N/A';
-            const verified = d.verified ? 'Yes' : 'No';
-            const handle = d.handle || d.username || `@${username}`;
+            // ── FALLBACK: If live fetch fails, use cached frontend data ──
+            if (!fetchedLive) {
+                const d = account.data || {};
+                const displayName = d.displayName || d.name || d.channelName || username;
+                const followers = d.followers || d.subscribers || 0;
+                const following = d.following || 0;
+                const totalPosts = d.totalPosts || d.videos || 0;
+                const totalViews = d.totalViews || d.views || 0;
+                const engagement = d.engagementRate || '0';
+                const bio = d.bio || '';
+                const grade = d.grade || 'N/A';
+                const verified = d.verified ? 'Yes' : 'No';
+                const handle = d.handle || `@${username}`;
 
-            report += `\n**${displayName}** (${handle})\n`;
-            report += `| Metric | Value |\n|--------|-------|\n`;
-            report += `| Platform | ${platformNames[platform] || platform} |\n`;
-            report += `| Followers/Subscribers | ${formatNum(followers)} |\n`;
-            if (following) report += `| Following | ${formatNum(following)} |\n`;
-            if (totalPosts) report += `| Total ${platform === 'youtube' ? 'Videos' : 'Posts'} | ${formatNum(totalPosts)} |\n`;
-            if (totalViews) report += `| Total Views | ${formatNum(totalViews)} |\n`;
-            report += `| Engagement Rate | ${engagement}% |\n`;
-            report += `| Grade | ${grade} |\n`;
-            report += `| Verified | ${verified} |\n`;
-            if (bio) report += `| Bio | ${bio.substring(0, 200)} |\n`;
+                report += `\n**${displayName}** (${handle})\n`;
+                report += `| Metric | Value |\n|--------|-------|\n`;
+                report += `| Platform | ${platformNames[platform] || platform} |\n`;
+                report += `| Username | @${username} |\n`;
+                report += `| Followers/Subscribers | ${formatNum(followers)} |\n`;
+                if (following) report += `| Following | ${formatNum(following)} |\n`;
+                if (totalPosts) report += `| Total ${platform === 'youtube' ? 'Videos' : 'Posts'} | ${formatNum(totalPosts)} |\n`;
+                if (totalViews) report += `| Total Views | ${formatNum(totalViews)} |\n`;
+                report += `| Engagement Rate | ${engagement}% |\n`;
+                report += `| Grade | ${grade} |\n`;
+                report += `| Verified | ${verified} |\n`;
+                if (bio) report += `| Bio | ${bio.substring(0, 200)} |\n`;
+                report += `\n---\n`;
 
-            // Recent posts/videos
-            const recentPosts = d.recentPosts || d.recent_posts || d.recentVideos || [];
-            if (recentPosts.length > 0) {
-                report += `\nRecent ${platform === 'youtube' ? 'Videos' : 'Posts'}:\n`;
-                report += `| Title | Views | Likes | Comments |\n|-------|-------|-------|----------|\n`;
-                for (const post of recentPosts.slice(0, 5)) {
-                    const title = (post.title || post.caption || 'Untitled').substring(0, 60);
-                    report += `| ${title} | ${formatNum(post.views || post.viewCount || 0)} | ${formatNum(post.likes || post.likeCount || 0)} | ${formatNum(post.comments || post.commentCount || 0)} |\n`;
-                }
+                console.log(`[Marko v6] 🔄 Used cached frontend data for Insights account ${username} on ${platform}`);
             }
-
-            report += `\n---\n`;
         }
     }
 
+    // If we had profiles but all data was empty, still list usernames
+    if (totalProfiles > 0 && report.length < 100) {
+        report = '\n### Your Saved Profiles\n';
+        for (const [platform, accounts] of Object.entries(savedProfiles)) {
+            if (!accounts || accounts.length === 0) continue;
+            for (const account of accounts) {
+                report += `- **${platformNames[platform] || platform}**: @${account.username}\n`;
+            }
+        }
+    }
+
+    console.log(`[Marko v6] Insights profiles report: ${totalProfiles} profiles, ${report.length} chars`);
     return report;
 }
 
 // ═══════════════════════════════════════════════════════════════
-// Public Analyzer Integration (for competitor/external brands)
+// Public Profiles Integration (for competitor/external brands)
+// Now uses the SAME logic as the Reports section (/api/profiles/fetch)
 // ═══════════════════════════════════════════════════════════════
 async function fetchFromPublicAnalyzer(platform: string, username: string, request: Request): Promise<string> {
     try {
         const origin = new URL(request.url).origin;
-        console.log(`[Marko v5] Fetching from Public Analyzer: platform=${platform}, username=${username}`);
+        console.log(`[Marko v6] Fetching profile via Reports API: platform=${platform}, username=${username}`);
 
-        const res = await fetch(`${origin}/api/public/analyze`, {
+        // Extract user session to attribute the fetch correctly, else fallback to 'marko_agent'
+        let userId = 'marko_agent';
+        try {
+            const session = await auth();
+            if (session?.user?.id) userId = session.user.id;
+        } catch { }
+
+        const res = await fetch(`${origin}/api/profiles/fetch`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ platform, handle: username }),
-            signal: AbortSignal.timeout(15000),
+            body: JSON.stringify({ platform, handle: username, userId }),
+            signal: AbortSignal.timeout(20000),
         });
 
         if (res.ok) {
             const resp = await res.json();
-            if (resp && resp.success && resp.data) {
-                const pd = resp.data;
-                let result = `Platform: ${pd.platform || platform}\n`;
-                result += `Profile: ${pd.displayName || pd.display_name || pd.name || username}\n`;
-                result += `Username: @${pd.username || username}\n`;
-                result += `Subscribers/Followers: ${formatNum(pd.followers || pd.subscribers || 0)}\n`;
-                result += `Following: ${formatNum(pd.following || 0)}\n`;
-                result += `Total Videos/Posts: ${formatNum(pd.totalPosts || pd.total_posts || pd.videos || pd.posts || 0)}\n`;
-                result += `Total Views: ${formatNum(pd.totalViews || pd.total_views || pd.views || 0)}\n`;
-                result += `Engagement Rate: ${pd.engagementRate || pd.engagement_rate || 'N/A'}%\n`;
-                result += `Description: ${(pd.bio || pd.description || 'N/A').substring(0, 300)}\n`;
-                result += `Verified: ${pd.verified ? 'Yes' : 'No'}\n`;
-                result += `Profile URL: ${pd.profileUrl || pd.profile_url || 'N/A'}\n`;
+            if (resp && resp.success && resp.profile && resp.snapshot) {
+                const p = resp.profile;
+                const m = resp.snapshot.metrics_json || {};
 
-                // Recent content
-                if (pd.recent_posts?.length > 0) {
+                let result = `Platform: ${p.platform || platform}\n`;
+                result += `Profile: ${p.displayName || p.handle || username}\n`;
+                result += `Username: @${p.handle || username}\n`;
+                result += `Subscribers/Followers: ${formatNum(m.followers || m.subscribers || 0)}\n`;
+                result += `Following: ${formatNum(m.following || 0)}\n`;
+                result += `Total Videos/Posts: ${formatNum(m.totalPosts || m.videos || m.posts || 0)}\n`;
+                result += `Total Views: ${formatNum(m.totalViews || m.total_views || m.views || 0)}\n`;
+                result += `Engagement Rate: ${(m.engagementRate || m.engagement_rate || 0).toFixed(2)}%\n`;
+                result += `Description: ${(p.bio || 'N/A').substring(0, 300)}\n`;
+                result += `Verified: ${p.verified ? 'Yes' : 'No'}\n`;
+                result += `Profile URL: ${p.profileUrl || 'N/A'}\n`;
+
+                // Recent content (if available in the snapshot)
+                const recent = resp.snapshot.recent_posts_json || resp.snapshot.recent_posts;
+                if (recent && Array.isArray(recent) && recent.length > 0) {
                     result += `\nRecent Content:\n`;
-                    for (const post of pd.recent_posts.slice(0, 5)) {
+                    for (const post of recent.slice(0, 5)) {
                         result += `  - "${(post.title || post.caption || 'Untitled').substring(0, 80)}" — Views: ${formatNum(post.views || 0)}, Likes: ${formatNum(post.likes || 0)}\n`;
                     }
                 }
 
-                console.log(`[Marko v5] ✅ Public Analyzer returned data for ${username}: ${formatNum(pd.followers || 0)} followers`);
+                console.log(`[Marko v6] ✅ Reports API returned data for ${username}: ${formatNum(m.followers || 0)} followers`);
                 return result;
             }
         } else {
             const errText = await res.text();
-            console.error(`[Marko v5] Public Analyzer returned ${res.status}:`, errText.substring(0, 200));
+            console.error(`[Marko v6] Reports API returned ${res.status}:`, errText.substring(0, 200));
         }
     } catch (e: any) {
-        console.error('[Marko PublicAnalyzer Error]', e.message);
+        console.error('[Marko public fetch Error]', e.message);
     }
     return '';
 }
@@ -1110,9 +1171,9 @@ async function fetchFromPublicAnalyzer(platform: string, username: string, reque
 function shouldSearchWeb(query: string): boolean {
     const q = query.toLowerCase();
     const triggers = ['latest', 'trending', 'news', 'today', 'current', 'recent',
-        'what is', 'who is', 'how to', 'competitor', 'market', 'industry',
-        'benchmark', '2024', '2025', '2026', 'price', 'cost', 'rate', 'update'];
-    return triggers.some(t => q.includes(t));
+        'what', 'who', 'how', 'competitor', 'market', 'industry', 'best', 'top',
+        'benchmark', '2024', '2025', '2026', 'price', 'cost', 'rate', 'update', 'compare', 'difference'];
+    return triggers.some(t => q.includes(t)) || q.length > 20; // broad fallback for web data
 }
 
 async function searchWeb(query: string): Promise<string> {
@@ -1139,7 +1200,7 @@ async function searchWeb(query: string): Promise<string> {
 // ═══════════════════════════════════════════════════════════════
 // Smart Fallback
 // ═══════════════════════════════════════════════════════════════
-function generateSmartFallback(query: string, fileContent?: string, accountsData?: string, publicData?: string): string {
+function generateSmartFallback(query: string, fileContent?: string, accountsData?: string, publicData?: string, isAskingAboutOwnBrand?: boolean, externalBrand?: any): string {
     if (publicData && publicData.length > 50) {
         return `📊 **Public Profile Analysis**
 
@@ -1155,10 +1216,10 @@ ${publicData}
 📍 *Marko Intelligence Engine — VikDash*`;
     }
 
-    if (accountsData && accountsData.length > 100) {
+    if (accountsData && accountsData.length > 50) {
         return `📊 **Your Brand Analytics Report**
 
-I've retrieved your connected accounts data. Here's what I found:
+I've retrieved your Insights connected accounts data. Here's what I found:
 
 ${accountsData}
 
@@ -1183,19 +1244,15 @@ Would you like a detailed breakdown or export in CSV/Excel format?
 📍 *Marko Intelligence Engine — VikDash*`;
     }
 
-    return `🧠 **Marko Intelligence Engine**
+    // Explicit User Defined Errors For Missing Data
+    if (isAskingAboutOwnBrand && !externalBrand) {
+        return `You haven't connected any accounts in your VikDash Insights platform yet. Please share the link or username of the account you need the analytics report for, and I will analyze it directly.`;
+    }
 
-I've received your query. To give you the best analysis, please ensure:
+    if (externalBrand) {
+        return `I couldn't locate the data for **${externalBrand.name}**. Please share the exact link or username of the account you want me to analyze.`;
+    }
 
-1. Your social media accounts are connected in VikDash settings
-2. You're logged in with the correct account
-
-I can help with:
-- 📊 **Brand Analytics** — "Show me my 30-day analytics"
-- 📈 **Competitor Intelligence** — "Analyze MrBeast on YouTube" (no setup needed)
-- 🎯 **Strategy** — "Create a growth plan for my Instagram"
-- 📄 **File Analysis** — Upload any file for analysis
-- 📊 **Export** — Generate CSV, Excel, or PPT reports
-
-📍 *Marko Intelligence Engine — VikDash*`;
+    // Generic fallback for unintelligible queries when LLM is down
+    return `You haven't connected any accounts in your VikDash Insights platform yet. Please share the link or username of the account you need the analytics report for, and I will analyze it directly.`;
 }
