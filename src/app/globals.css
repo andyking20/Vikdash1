@@ -861,6 +861,7 @@ body {
   height: 120px;
   background: rgba(255, 255, 255, 0.1);
   border-radius: 50%;
+  z-index: 1;
 }
 
 .referral-title {
@@ -868,16 +869,20 @@ body {
   font-weight: 600;
   color: white;
   margin-bottom: 4px;
+  position: relative;
+  z-index: 2;
 }
 
 .referral-text {
   font-size: 12px;
   color: rgba(255, 255, 255, 0.8);
-  margin-bottom: 12px;
+  margin-bottom: 20px;
+  position: relative;
+  z-index: 2;
 }
 
 .referral-btn {
-  padding: 8px 16px;
+  padding: 10px 18px;
   background: white;
   color: var(--accent-primary);
   border: none;
@@ -886,6 +891,9 @@ body {
   font-weight: 600;
   cursor: pointer;
   transition: all var(--transition-fast);
+  position: relative;
+  z-index: 2;
+  display: inline-block;
 }
 
 .referral-btn:hover {

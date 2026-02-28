@@ -171,6 +171,10 @@ export default function Home() {
                 reachRaw = parseToNum(data.totalViews || data?.metrics?.totalViews || data.reach || 0);
                 col4Raw = parseToNum(data.totalPosts || data?.metrics?.totalPosts || data.posts || 0);
                 col4Label = 'Posts';
+              } else if (p.id === 'twitter') {
+                reachRaw = parseToNum(data.avgLikes || data?.metrics?.avgLikes || data.reach || 0);
+                col4Raw = parseToNum(data.totalPosts || data?.metrics?.totalPosts || data.tweets || 0);
+                col4Label = 'Tweets';
               }
 
               // Synthesize month-to-date accumulation (roughly assumes 3% typical lifetime growth scale)
@@ -395,9 +399,6 @@ export default function Home() {
                       </div>
                       <div>
                         <div className="social-card-name" style={{ marginLeft: '8px' }}>{social.platform}</div>
-                        <div style={{ color: social.isLive ? 'var(--chart-positive)' : 'var(--chart-positive)', fontSize: '12px', marginLeft: '8px', fontWeight: social.isLive ? 600 : 400 }}>
-                          {social.isLive ? `⚡ ${social.growth}` : social.growth}
-                        </div>
                       </div>
                     </div>
                     <div className="social-stats">
