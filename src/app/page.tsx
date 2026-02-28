@@ -9,9 +9,11 @@ import UpgradePopup from '@/components/UpgradePopup';
 import { getPlatformIcon } from '@/components/PlatformIcons';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { getOrCreateVikDashId } from '@/lib/vikdashId';
 
 export default function Home() {
+  const router = useRouter();
   const { data: session, status } = useSession();
   const [isMarkoModalOpen, setIsMarkoModalOpen] = useState(false);
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
@@ -60,67 +62,107 @@ export default function Home() {
     { label: 'Dimensions', value: '15', icon: '📐', trend: 5 },
   ];
 
-  const recentActivity = [
-    { icon: '📊', title: 'Campaign Effectiveness Analysis', meta: '2 minutes ago updated by you' },
-    { icon: '📈', title: 'Q4 Revenue Report', meta: '1 hour ago updated by you' },
-    { icon: '🎯', title: 'Instagram Growth Dashboard', meta: '3 hours ago updated by you' },
-    { icon: '💰', title: 'ROAS Optimization Report', meta: '5 hours ago updated by you' },
-  ];
-
-  const aiInsights = [
-    { title: 'ROAS Optimization Alert', text: 'Your Google Ads campaigns are showing 23% higher ROAS than Meta this week. Consider reallocating budget.', severity: 'high' },
-    { title: 'Trending Content Impact', text: 'Your viral TikTok post drove 2,340 website visits with a 4.2% conversion rate. Total attributed revenue: $3,200.', severity: 'positive' },
-    { title: 'Audience Insight', text: '35-44 age group shows 40% higher LTV. Recommend increasing targeting weight for this demographic.', severity: 'info' },
-  ];
-
-  const [socialMetrics, setSocialMetrics] = useState([
-    { platform: 'Instagram', iconClass: 'instagram', followers: '45.2K', engagement: '4.8%', reach: '125K', growth: '+12%', isLive: false },
-    { platform: 'YouTube', iconClass: 'youtube', followers: '23.1K', engagement: '6.2%', reach: '89K', growth: '+8%', isLive: false },
-    { platform: 'TikTok', iconClass: 'tiktok', followers: '67.8K', engagement: '8.4%', reach: '340K', growth: '+25%', isLive: false },
-    { platform: 'Facebook Page', iconClass: 'facebook', followers: '12.4K', engagement: '3.2%', reach: '45K', growth: '+5%', isLive: false },
-  ]);
+  const [aiInsights, setAiInsights] = useState<{ title: string, text: string, severity: string }[]>([]);
+  const [socialMetrics, setSocialMetrics] = useState<any[]>([]);
 
   useEffect(() => {
-    // Attempt to pull real live external integration data from the backend
-    async function fetchLiveAnalytics() {
-      if (!session) return;
+    async function fetchAiInsights() {
+      if (!session?.user?.email) return;
+
+      const cacheKey = `vikdash_ai_insights_${session.user.email}`;
+      const cacheDateKey = `vikdash_ai_insights_date_${session.user.email}`;
+
+      const cached = localStorage.getItem(cacheKey);
+      const cachedDate = localStorage.getItem(cacheDateKey);
+
+      // 7 days = 604800000 ms
+      if (cached && cachedDate && (Date.now() - parseInt(cachedDate) < 604800000)) {
+        setAiInsights(JSON.parse(cached));
+        return;
+      }
+
       try {
-        const res = await fetch('/api/integrations/live');
-        if (!res.ok) return;
-        const data = await res.json();
-
-        // If Google is connected and YouTube stats came back through the OAuth scope successfully:
-        if (data.analytics && data.provider === 'google' && data.analytics.youtube) {
-          const yt = data.analytics.youtube;
-          setSocialMetrics(prev => prev.map(m =>
-            m.platform === 'YouTube' ? {
-              ...m,
-              followers: Number(yt.subscribers).toLocaleString(),
-              reach: Number(yt.views).toLocaleString() + ' views',
-              engagement: `${yt.videos} videos`,
-              growth: 'LIVE SYNC',
-              isLive: true
-            } : m
-          ));
-        }
-
-        // If Meta is connected and Graph API responded:
-        if (data.analytics && data.provider === 'facebook') {
-          setSocialMetrics(prev => prev.map(m =>
-            m.platform === 'Facebook Page' ? {
-              ...m,
-              followers: data.analytics.metaName || 'Connected',
-              engagement: 'Active API Sync',
-              growth: 'LIVE SYNC',
-              isLive: true
-            } : m
-          ));
+        const res = await fetch('/api/home-insights');
+        if (res.ok) {
+          const data = await res.json();
+          const insights = data.insights || [];
+          setAiInsights(insights);
+          localStorage.setItem(cacheKey, JSON.stringify(insights));
+          localStorage.setItem(cacheDateKey, Date.now().toString());
         }
       } catch (e) {
-        console.error("Live integration fetch error:", e);
+        console.error('Failed to fetch AI insights');
       }
     }
-    fetchLiveAnalytics();
+    fetchAiInsights();
+  }, [session]);
+
+  useEffect(() => {
+    if (!session) return;
+
+    const loadSavedAccounts = () => {
+      const platformMap = [
+        { id: 'instagram', name: 'Instagram' },
+        { id: 'youtube', name: 'YouTube' },
+        { id: 'tiktok', name: 'TikTok' },
+        { id: 'facebook', name: 'Facebook Page' }
+      ];
+
+      const validMetrics: any[] = [];
+
+      platformMap.forEach(p => {
+        try {
+          const raw = localStorage.getItem(`vikdash_accounts_${p.id}`);
+          if (raw) {
+            const accounts = JSON.parse(raw);
+            if (accounts && accounts.length > 0) {
+              const firstAcc = accounts[0];
+              const data = firstAcc.data || {};
+
+              const formatNum = (v: any) => {
+                if (!v) return '0';
+                if (typeof v === 'string' && v.match(/[A-Za-z]/)) return v;
+                const n = Number(v);
+                return isNaN(n) ? '0' : new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+              };
+
+              const followers = formatNum(data.followers || data.subscribers || data.fan_count || 0);
+              const engagement = data.engagement || (data.engagement_rate) || '0%';
+              let reach = formatNum(data.reach || data.average_likes || data.avg_likes || 0);
+
+              let col4Label = '';
+              let col4Value = '';
+
+              if (p.id === 'youtube') {
+                col4Label = 'Views';
+                col4Value = formatNum(data.views || data.total_views || 0);
+              } else if (p.id === 'tiktok') {
+                col4Label = 'Views';
+                col4Value = formatNum(data.views || data.total_views || data.total_likes || 0);
+              } else if (p.id === 'facebook') {
+                col4Label = 'Posts';
+                col4Value = formatNum(data.posts || data.media_count || 0);
+              }
+
+              validMetrics.push({
+                platform: p.name,
+                followers,
+                engagement,
+                reach,
+                col4Label,
+                col4Value,
+                growth: 'LIVE',
+                isLive: true
+              });
+            }
+          }
+        } catch (e) { }
+      });
+
+      setSocialMetrics(validMetrics);
+    };
+
+    loadSavedAccounts();
   }, [session]);
 
   const kpiCards = [
@@ -298,29 +340,95 @@ export default function Home() {
             ))}
           </div>
 
+          {/* Social Media Insights */}
+          {socialMetrics.length > 0 && (
+            <div className="card animate-fade-in" style={{ marginBottom: '24px', animationDelay: '0.15s' }}>
+              <div className="card-header">
+                <h2 className="card-title">Social Media Insights</h2>
+                <span className="nav-badge new">Live</span>
+              </div>
+              <div className="social-grid">
+                {socialMetrics.map((social, index) => (
+                  <div key={index} className="social-card">
+                    <div className="social-card-header">
+                      <div className={`social-card-icon`} style={{ width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        {getPlatformIcon(social.platform, 32)}
+                      </div>
+                      <div>
+                        <div className="social-card-name" style={{ marginLeft: '8px' }}>{social.platform}</div>
+                        <div style={{ color: social.isLive ? 'var(--chart-positive)' : 'var(--chart-positive)', fontSize: '12px', marginLeft: '8px', fontWeight: social.isLive ? 600 : 400 }}>
+                          {social.isLive ? `⚡ ${social.growth}` : social.growth}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="social-stats">
+                      <div className="social-stat">
+                        <div className="social-stat-value">{social.followers}</div>
+                        <div className="social-stat-label">Followers</div>
+                      </div>
+                      <div className="social-stat">
+                        <div className="social-stat-value">{social.engagement}</div>
+                        <div className="social-stat-label">Engagement</div>
+                      </div>
+                      <div className="social-stat">
+                        <div className="social-stat-value">{social.reach}</div>
+                        <div className="social-stat-label">Reach</div>
+                      </div>
+                      {social.col4Label && (
+                        <div className="social-stat">
+                          <div className="social-stat-value">{social.col4Value}</div>
+                          <div className="social-stat-label">{social.col4Label}</div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Main Dashboard Grid */}
           <div className="dashboard-grid" style={{ marginBottom: '24px' }}>
-            {/* Recent Activity */}
-            <div className="card animate-fade-in" style={{ animationDelay: '0.2s' }}>
+            {/* AI Insights Section - Left Column */}
+            <div className="ai-insights-card animate-fade-in" style={{ animationDelay: '0.2s', height: '100%', display: 'flex', flexDirection: 'column' }}>
               <div className="card-header">
-                <h2 className="card-title">Recent Activity</h2>
+                <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{
+                    background: 'var(--gradient-ai)',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis'
+                  }}>
+                    🤖 Marko Super Intelligent AI Insights
+                  </span>
+                </h2>
+                <button className="btn btn-ai" onClick={() => router.push('/marko')}>
+                  Ask Marko
+                </button>
               </div>
-              <div className="activity-list">
-                {recentActivity.map((item, index) => (
-                  <div key={index} className="activity-item">
-                    <div className="activity-icon">{item.icon}</div>
-                    <div className="activity-content">
-                      <div className="activity-title">{item.title}</div>
-                      <div className="activity-meta">{item.meta}</div>
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' }}>
+                {aiInsights.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
+                    <div className="analyzer-spinner" style={{ width: '24px', height: '24px', borderTopColor: 'var(--accent-primary)', margin: '0 auto 12px' }} />
+                    Analyzing your connected platforms...
+                  </div>
+                ) : aiInsights.map((insight, index) => (
+                  <div key={index} className="ai-insight-item">
+                    <div className="ai-insight-icon">💡</div>
+                    <div className="ai-insight-content">
+                      <div className="ai-insight-title">{insight.title}</div>
+                      <div className="ai-insight-text">{insight.text}</div>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Account Summary */}
-            <div className="animate-fade-in" style={{ animationDelay: '0.3s' }}>
-              <div className="account-summary" style={{ marginBottom: '16px' }}>
+            {/* Account Summary - Right Column */}
+            <div className="animate-fade-in" style={{ animationDelay: '0.3s', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className="account-summary" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
                 <div className="card-header">
                   <h2 className="card-title">Account Summary</h2>
                 </div>
@@ -335,7 +443,7 @@ export default function Home() {
                     Add a member
                   </button>
                 </div>
-                <div className="credits-info">
+                <div className="credits-info" style={{ flexGrow: 1 }}>
                   <div className="account-label">Credits earned via Referrals</div>
                   <div className="credits-value" style={{ color: 'var(--chart-positive)' }}>${referralStats.credits}</div>
                 </div>
@@ -350,72 +458,6 @@ export default function Home() {
                 <div className="referral-text">Invite your network to earn $5 per referral!</div>
                 <button className="referral-btn" onClick={handleReferral}>Refer Now</button>
               </div>
-            </div>
-          </div>
-
-          {/* AI Insights Section */}
-          <div className="ai-insights-card animate-fade-in" style={{ marginBottom: '24px', animationDelay: '0.4s' }}>
-            <div className="card-header">
-              <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{
-                  background: 'var(--gradient-ai)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent'
-                }}>
-                  🤖 Marko AI Insights
-                </span>
-              </h2>
-              <button className="btn btn-ai" onClick={() => setIsMarkoModalOpen(true)}>
-                Ask Marko
-              </button>
-            </div>
-            {aiInsights.map((insight, index) => (
-              <div key={index} className="ai-insight-item">
-                <div className="ai-insight-icon">💡</div>
-                <div className="ai-insight-content">
-                  <div className="ai-insight-title">{insight.title}</div>
-                  <div className="ai-insight-text">{insight.text}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Social Media Insights */}
-          <div className="card animate-fade-in" style={{ marginBottom: '24px', animationDelay: '0.5s' }}>
-            <div className="card-header">
-              <h2 className="card-title">Social Media Insights</h2>
-              <span className="nav-badge new">Live</span>
-            </div>
-            <div className="social-grid">
-              {socialMetrics.map((social, index) => (
-                <div key={index} className="social-card">
-                  <div className="social-card-header">
-                    <div className={`social-card-icon`} style={{ width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      {getPlatformIcon(social.platform, 32)}
-                    </div>
-                    <div>
-                      <div className="social-card-name" style={{ marginLeft: '8px' }}>{social.platform}</div>
-                      <div style={{ color: social.isLive ? 'var(--chart-positive)' : 'var(--chart-positive)', fontSize: '12px', marginLeft: '8px', fontWeight: social.isLive ? 600 : 400 }}>
-                        {social.isLive ? `⚡ ${social.growth}` : social.growth}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="social-stats">
-                    <div className="social-stat">
-                      <div className="social-stat-value">{social.followers}</div>
-                      <div className="social-stat-label">Followers</div>
-                    </div>
-                    <div className="social-stat">
-                      <div className="social-stat-value">{social.engagement}</div>
-                      <div className="social-stat-label">Engagement</div>
-                    </div>
-                    <div className="social-stat">
-                      <div className="social-stat-value">{social.reach}</div>
-                      <div className="social-stat-label">Reach</div>
-                    </div>
-                  </div>
-                </div>
-              ))}
             </div>
           </div>
         </div>
