@@ -147,7 +147,7 @@ export default function Home() {
   };
 
   const copyReferral = () => {
-    navigator.clipboard.writeText(`Check out VikDash! Use my link: ${referralLink}`);
+    navigator.clipboard.writeText(referralLink);
     alert('Referral link copied to clipboard!');
   };
 
