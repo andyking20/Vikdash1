@@ -66,6 +66,18 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
             `[DOWNLOAD] ${metadata.originalName} | ${decompressedBuffer.length} bytes decompressed | user: ${metadata.uploader}`
         );
 
+        // ── 3.5. Delete file exactly as requested after reading it ────
+        try {
+            await supabase.from('vikdash_files').delete().eq('id', id);
+        } catch (e) { console.error('Failed to rm db record'); }
+        try {
+            const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+            const reportsDir = path.join(isProd ? require('os').tmpdir() : process.cwd(), isProd ? 'reports' : 'data/reports');
+            await fs.unlink(path.join(reportsDir, `${id}.gz`)).catch(() => null);
+            await fs.unlink(path.join(reportsDir, `${id}.zlib`)).catch(() => null);
+            await fs.unlink(path.join(reportsDir, `${id}.meta.json`)).catch(() => null);
+        } catch (e) { }
+
         // ── 4. Serve the exact original file ──────────────────────────
         // Use RFC 5987 encoding for Unicode filenames (handles spaces, Hindi characters, etc.)
         const encodedName = encodeURIComponent(metadata.originalName).replace(/%20/g, '%20');
