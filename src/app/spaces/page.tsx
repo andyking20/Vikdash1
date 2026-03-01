@@ -66,11 +66,11 @@ const ROLE_COLORS: Record<string, string> = { Owner: '#FF0000', Admin: '#FFD600'
 // Removed Marko Inline Chat logic, replaced with redirect block below.
 
 // --- Space Detail View --------------------------------------------
-function SpaceDetail({ space, onBack, onUpdate, onDelete, userPlan, currentUserVikDashId, currentUserName }: {
-    space: Space; onBack: () => void; onUpdate: (s: Space) => void; onDelete: () => void;
-    userPlan: 'basic' | 'pro'; currentUserVikDashId: string; currentUserName: string;
+function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, currentUserVikDashId, currentUserName }: {
+    space: Space; allSpaces: Space[]; onBack: () => void; onUpdate: (s: Space) => void; onDelete: () => void;
+    userPlan: 'basic' | 'pro' | 'enterprise'; currentUserVikDashId: string; currentUserName: string;
 }) {
-    const [tab, setTab] = useState<'overview' | 'members' | 'reports' | 'chat'>('overview');
+    const [tab, setTab] = useState<'overview' | 'members' | 'reports' | 'chat' | 'files'>('overview');
     const [showSettings, setShowSettings] = useState(false);
     const [showInvite, setShowInvite] = useState(false);
     const [showUpload, setShowUpload] = useState(false);
@@ -106,10 +106,40 @@ function SpaceDetail({ space, onBack, onUpdate, onDelete, userPlan, currentUserV
     const mediaRecorderRef = useRef<MediaRecorder | null>(null);
     const audioChunksRef = useRef<Blob[]>([]);
 
-    const PLAN_LIMIT = userPlan === 'pro' ? 6 : 3;
+    const PLAN_LIMIT = userPlan === 'enterprise' ? Infinity : userPlan === 'pro' ? 5 : 3;
+    const STORAGE_LIMIT_MB = userPlan === 'enterprise' ? 300 : userPlan === 'pro' ? 200 : 100;
+
     const canInvite = space.members.length < PLAN_LIMIT;
     const currentUserRole = space.members.find(m => m.name === currentUserName)?.role || 'Viewer';
     const isAdmin = currentUserRole === 'Owner' || currentUserRole === 'Admin';
+
+    // Calculate Storage Used Across All Workspaces by this user
+    const parseMB = (sizeStr: string) => {
+        const match = sizeStr.match(/([\d.]+)/);
+        return match ? parseFloat(match[1]) : 0;
+    };
+
+    let totalStorageUsedMB = 0;
+    const myAllFiles: { file: SpaceReport, spaceId: string, spaceName: string }[] = [];
+    allSpaces.forEach(s => {
+        s.reports.forEach(r => {
+            if (r.addedBy === currentUserName) {
+                totalStorageUsedMB += parseMB(r.size);
+                myAllFiles.push({ file: r, spaceId: s.id, spaceName: s.name });
+            }
+        });
+    });
+    // Add Chat Activity Files overhead
+    allSpaces.forEach(s => {
+        s.activity.forEach(a => {
+            if (a.user === currentUserName && a.action === 'shared a file' && a.target.includes('|||')) {
+                const match = a.target.match(/\(([\d.]+)MB\)/);
+                if (match) {
+                    totalStorageUsedMB += parseFloat(match[1]);
+                }
+            }
+        });
+    });
 
     const totalDownloads = space.reports.reduce((a, r) => a + r.downloads, 0);
     const platforms = [...new Set(space.members.flatMap(m => m.platforms))];
@@ -200,6 +230,16 @@ function SpaceDetail({ space, onBack, onUpdate, onDelete, userPlan, currentUserV
 
     const handleUpload = async () => {
         if (!uploadTitle.trim() || isUploading) return;
+
+        // PRE-UPLOAD STORAGE CHECK
+        const approxNewMB = uploadFile ? (uploadFile.size / 1024 / 1024) * 0.3 : 0.1; // 0.3 estimates compression overhead
+        if (totalStorageUsedMB + approxNewMB > STORAGE_LIMIT_MB) {
+            alert(`Your file storage is full (${totalStorageUsedMB.toFixed(1)}MB / ${STORAGE_LIMIT_MB}MB used). Please remove your files from the My Files Manager to free up storage, or upgrade your plan.`);
+            // Automatically push them to files tab to delete files, or show upgrade.
+            setTab('files');
+            setShowUpload(false);
+            return;
+        }
 
         setIsUploading(true);
         let reportId = `r-${Date.now()}`;
@@ -351,9 +391,17 @@ function SpaceDetail({ space, onBack, onUpdate, onDelete, userPlan, currentUserV
     const handleSendChat = async () => {
         if (!chatInput.trim() && !chatFile) return;
 
-        // If file > 10MB block it as per user requirement
+        // If file exceeds general file upload limits
         if (chatFile && chatFile.size > 10 * 1024 * 1024) {
-            alert("File exceeds 10MB limit for chat uploads.");
+            alert("File exceeds 10MB limit for single chat uploads.");
+            return;
+        }
+
+        // PRE-UPLOAD STORAGE CHECK FOR CHAT
+        const approxNewMB = chatFile ? (chatFile.size / 1024 / 1024) * 0.3 : 0; // 0.3 estimates compression overhead
+        if (chatFile && totalStorageUsedMB + approxNewMB > STORAGE_LIMIT_MB) {
+            alert(`Your file storage is full (${totalStorageUsedMB.toFixed(1)}MB / ${STORAGE_LIMIT_MB}MB used). Please remove your files from the My Files Manager to free up storage, or upgrade your plan.`);
+            setTab('files');
             return;
         }
 
@@ -503,11 +551,11 @@ function SpaceDetail({ space, onBack, onUpdate, onDelete, userPlan, currentUserV
             </div>
 
             {/* Tab Nav */}
-            <div style={{ display: 'flex', gap: '4px', marginBottom: '20px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '12px', padding: '4px', width: 'fit-content' }}>
-                {(['overview', 'members', 'reports', 'chat'] as const).map(t => (
+            <div style={{ display: 'flex', gap: '4px', marginBottom: '20px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '12px', padding: '4px', width: 'fit-content', overflowX: 'auto' }}>
+                {(['overview', 'members', 'reports', 'chat', 'files'] as const).map(t => (
                     <button key={t} onClick={() => setTab(t)}
-                        style={{ padding: '7px 18px', borderRadius: '9px', border: 'none', background: tab === t ? space.color : 'transparent', color: tab === t ? 'white' : 'var(--text-muted)', fontSize: '13px', fontWeight: 600, cursor: 'pointer', textTransform: 'capitalize', transition: 'all 0.2s' }}>
-                        {t === 'overview' ? '📊 Overview' : t === 'members' ? '👥 Members' : t === 'reports' ? '📄 Reports' : '💬 Chat'}
+                        style={{ whiteSpace: 'nowrap', padding: '7px 18px', borderRadius: '9px', border: 'none', background: tab === t ? space.color : 'transparent', color: tab === t ? 'white' : 'var(--text-muted)', fontSize: '13px', fontWeight: 600, cursor: 'pointer', textTransform: 'capitalize', transition: 'all 0.2s' }}>
+                        {t === 'overview' ? '📊 Overview' : t === 'members' ? '👥 Members' : t === 'reports' ? '📄 Reports' : t === 'files' ? '📁 My Files' : '💬 Chat'}
                     </button>
                 ))}
             </div>
@@ -621,6 +669,63 @@ function SpaceDetail({ space, onBack, onUpdate, onDelete, userPlan, currentUserV
                                 {(isAdmin || r.addedBy === currentUserName) && (
                                     <button onClick={() => handleDeleteReport(r.id, r.addedBy)} style={{ padding: '6px 10px', borderRadius: '8px', background: 'rgba(255,0,0,0.08)', color: '#FF5252', border: '1px solid rgba(255,0,0,0.15)', cursor: 'pointer', fontSize: '13px' }}>🗑️</button>
                                 )}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            {/* Tab: My Files (File Manager) */}
+            {tab === 'files' && (
+                <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', overflow: 'hidden' }}>
+                    <div style={{ padding: '24px', borderBottom: '1px solid var(--border-default)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                            <div>
+                                <h3 style={{ margin: 0, fontWeight: 800, fontSize: '18px', color: 'var(--text-primary)' }}>Storage Manager</h3>
+                                <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--text-secondary)' }}>Manage your personal file storage across all your workspaces.</p>
+                            </div>
+                            <div style={{ textAlign: 'right' }}>
+                                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Storage Limits</div>
+                                <div style={{ fontSize: '18px', fontWeight: 800, color: totalStorageUsedMB > STORAGE_LIMIT_MB * 0.9 ? '#FF5252' : '#00E676' }}>
+                                    {totalStorageUsedMB.toFixed(1)} MB <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>/ {STORAGE_LIMIT_MB} MB</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Progress Bar */}
+                        <div style={{ width: '100%', height: '8px', background: 'var(--bg-main)', borderRadius: '99px', overflow: 'hidden' }}>
+                            <div style={{ width: `${Math.min(100, (totalStorageUsedMB / STORAGE_LIMIT_MB) * 100)}%`, height: '100%', background: totalStorageUsedMB > STORAGE_LIMIT_MB * 0.9 ? '#FF5252' : totalStorageUsedMB > STORAGE_LIMIT_MB * 0.7 ? '#FFD600' : '#00E676', transition: 'width 0.3s ease' }} />
+                        </div>
+
+                        {totalStorageUsedMB >= STORAGE_LIMIT_MB && (
+                            <div style={{ padding: '16px', background: 'rgba(255,0,0,0.06)', borderRadius: '12px', border: '1px solid rgba(255,0,0,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <div>
+                                    <div style={{ fontSize: '14px', fontWeight: 700, color: '#FF5252', marginBottom: '4px' }}>Storage Full</div>
+                                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Please delete some files below or upgrade to Enterprise.</div>
+                                </div>
+                                {userPlan !== 'enterprise' && <button onClick={() => window.location.href = '/pricing'} style={{ padding: '8px 16px', background: '#FFD600', color: '#000', border: 'none', borderRadius: '8px', fontWeight: 700, cursor: 'pointer' }}>Upgrade to Max Enterprise</button>}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* File List */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 100px', gap: '12px', padding: '10px 24px', background: 'var(--bg-main)' }}>
+                        {['File Name', 'Workspace', 'Size', 'Action'].map(h => (
+                            <span key={h} style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{h}</span>
+                        ))}
+                    </div>
+                    {myAllFiles.length === 0 ? (
+                        <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>You haven't uploaded any reports across your workspaces.</div>
+                    ) : myAllFiles.map(({ file, spaceName, spaceId }, i) => (
+                        <div key={file.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 100px', gap: '12px', padding: '16px 24px', borderBottom: i < myAllFiles.length - 1 ? '1px solid var(--border-default)' : 'none', alignItems: 'center' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <span style={{ fontSize: '16px' }}>{file.id.startsWith('r-') ? '📄' : '📎'}</span>
+                                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{file.title}</div>
+                            </div>
+                            <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{spaceName}</span>
+                            <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>{file.size}</span>
+                            <div>
+                                <button onClick={() => handleDeleteReport(file.id, file.addedBy)} style={{ padding: '6px 12px', borderRadius: '8px', background: 'rgba(255,0,0,0.08)', color: '#FF5252', border: '1px solid rgba(255,0,0,0.15)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>Delete</button>
                             </div>
                         </div>
                     ))}
@@ -998,10 +1103,11 @@ export default function SpacesPage() {
                     {activeSpace ? (
                         <SpaceDetail
                             space={activeSpace}
+                            allSpaces={spaces}
                             onBack={() => setActiveSpaceId(null)}
                             onUpdate={updated => syncSpaceUpdate('update', updated)}
                             onDelete={() => { setActiveSpaceId(null); setSpaces(s => s.filter(x => x.id !== activeSpace.id)); }}
-                            userPlan={userPlan as 'basic' | 'pro'}
+                            userPlan={userPlan as 'basic' | 'pro' | 'enterprise'}
                             currentUserVikDashId={myVikDashId}
                             currentUserName={session?.user?.name || 'You'}
                         />
