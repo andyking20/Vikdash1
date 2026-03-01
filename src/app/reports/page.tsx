@@ -36,12 +36,12 @@ interface AutomatedReport {
     active: boolean;
 }
 
-// Plan limits
+// Plan limits (Enforced)
 const PLAN_LIMITS: Record<string, { maxReports: number; label: string }> = {
-    free: { maxReports: 3, label: 'Free' },
-    basic: { maxReports: 10, label: 'Basic' },
-    pro: { maxReports: 999999, label: 'Pro (Unlimited)' },
-    max: { maxReports: 999999, label: 'Max (3 Years)' },
+    free: { maxReports: 0, label: 'Free' },
+    basic: { maxReports: 30, label: 'Basic' },
+    pro: { maxReports: 100, label: 'Pro' },
+    max: { maxReports: 999999, label: 'Enterprise' },
 };
 
 const PLATFORMS = [
@@ -433,37 +433,77 @@ export default function ReportsPage() {
 
                     {/* ═══ AUTOMATED ═══ */}
                     {activeTab === 'automated' && (
-                        <div>
-                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
-                                <button onClick={() => setShowAutoCreate(true)} style={{ ...BTN_S, fontSize: '13px' }}>+ New Automation</button>
-                            </div>
-                            {automatedReports.length === 0 ? (
-                                <div className="card"><div className="empty-state">
-                                    <div className="empty-state-icon">⏰</div>
-                                    <h3 className="empty-state-title">No automated reports</h3>
-                                    <p className="empty-state-text">Set up recurring reports for any platform.</p>
-                                    <button onClick={() => setShowAutoCreate(true)} className="btn btn-secondary">+ Create Automation</button>
-                                </div></div>
-                            ) : (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                                    {automatedReports.map(ar => {
-                                        const p = pi(ar.platform);
-                                        return (
-                                            <div key={ar.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '14px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-                                                <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: `${p.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>{p.icon}</div>
-                                                <div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>{ar.title}</div><div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>@{ar.handle} · Every {ar.frequency} · Next: {ar.nextRun}</div></div>
-                                                <span style={{ fontSize: '11px', fontWeight: 700, padding: '4px 12px', borderRadius: '20px', background: ar.active ? 'rgba(0,230,118,0.1)' : 'rgba(255,82,82,0.1)', color: ar.active ? '#00E676' : '#FF5252', border: `1px solid ${ar.active ? 'rgba(0,230,118,0.2)' : 'rgba(255,82,82,0.2)'}` }}>{ar.active ? '● Active' : '○ Paused'}</span>
-                                                <button onClick={() => setAutomatedReports(prev => prev.map(a => a.id === ar.id ? { ...a, active: !a.active } : a))} style={{ ...BTN_S, padding: '6px 12px', fontSize: '11px' }}>{ar.active ? 'Pause' : 'Resume'}</button>
-                                                <button onClick={() => setAutomatedReports(prev => prev.filter(a => a.id !== ar.id))} style={{ padding: '6px 10px', borderRadius: '8px', background: 'transparent', color: 'var(--text-muted)', border: '1px solid var(--border-default)', fontSize: '12px', cursor: 'pointer' }}>✕</button>
-                                            </div>
-                                        );
-                                    })}
+                        <div style={{ position: 'relative' }}>
+                            {userPlan === 'free' && (
+                                <div style={{
+                                    position: 'absolute', inset: 0, zIndex: 10, backdropFilter: 'blur(3px)', background: 'rgba(10, 10, 10, 0.4)',
+                                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', textAlign: 'center', borderRadius: '16px'
+                                }}>
+                                    <div style={{ fontSize: '48px', marginBottom: '16px' }}>🔒</div>
+                                    <h3 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>Unlock Automated Reports</h3>
+                                    <p style={{ fontSize: '14px', color: 'var(--text-muted)', maxWidth: '400px', marginBottom: '20px' }}>
+                                        Set up daily, weekly, or monthly recurring reports and have them automatically delivered. Upgrade to Basic, Pro, or Enterprise to access.
+                                    </p>
+                                    <button onClick={() => router.push('/pricing')} style={BTN_P}>View Upgrade Plans</button>
                                 </div>
                             )}
+
+                            <div style={{ filter: userPlan === 'free' ? 'blur(2px) grayscale(100%)' : 'none', opacity: userPlan === 'free' ? 0.6 : 1, pointerEvents: userPlan === 'free' ? 'none' : 'auto' }}>
+                                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
+                                    <button onClick={() => setShowAutoCreate(true)} style={{ ...BTN_S, fontSize: '13px' }}>+ New Automation</button>
+                                </div>
+                                {automatedReports.length === 0 ? (
+                                    <div className="card"><div className="empty-state">
+                                        <div className="empty-state-icon">⏰</div>
+                                        <h3 className="empty-state-title">No automated reports</h3>
+                                        <p className="empty-state-text">Set up recurring reports for any platform.</p>
+                                        <button onClick={() => setShowAutoCreate(true)} className="btn btn-secondary">+ Create Automation</button>
+                                    </div></div>
+                                ) : (
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                        {automatedReports.map(ar => {
+                                            const p = pi(ar.platform);
+                                            return (
+                                                <div key={ar.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '14px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+                                                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: `${p.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>{p.icon}</div>
+                                                    <div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>{ar.title}</div><div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>@{ar.handle} · Every {ar.frequency} · Next: {ar.nextRun}</div></div>
+                                                    <span style={{ fontSize: '11px', fontWeight: 700, padding: '4px 12px', borderRadius: '20px', background: ar.active ? 'rgba(0,230,118,0.1)' : 'rgba(255,82,82,0.1)', color: ar.active ? '#00E676' : '#FF5252', border: `1px solid ${ar.active ? 'rgba(0,230,118,0.2)' : 'rgba(255,82,82,0.2)'}` }}>{ar.active ? '● Active' : '○ Paused'}</span>
+                                                    <button onClick={() => setAutomatedReports(prev => prev.map(a => a.id === ar.id ? { ...a, active: !a.active } : a))} style={{ ...BTN_S, padding: '6px 12px', fontSize: '11px' }}>{ar.active ? 'Pause' : 'Resume'}</button>
+                                                    <button onClick={() => setAutomatedReports(prev => prev.filter(a => a.id !== ar.id))} style={{ padding: '6px 10px', borderRadius: '8px', background: 'transparent', color: 'var(--text-muted)', border: '1px solid var(--border-default)', fontSize: '12px', cursor: 'pointer' }}>✕</button>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     )}
 
-                    {activeTab === 'templates' && <div className="card"><div className="empty-state"><div className="empty-state-icon">📋</div><h3 className="empty-state-title">Team Templates</h3><p className="empty-state-text">Save report configs as reusable templates.</p><button className="btn btn-secondary" disabled style={{ opacity: 0.5 }}>Coming Soon</button></div></div>}
+                    {activeTab === 'templates' && (
+                        <div style={{ position: 'relative' }}>
+                            {userPlan === 'free' && (
+                                <div style={{
+                                    position: 'absolute', inset: 0, zIndex: 10, backdropFilter: 'blur(3px)', background: 'rgba(10, 10, 10, 0.4)',
+                                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', textAlign: 'center', borderRadius: '16px'
+                                }}>
+                                    <div style={{ fontSize: '48px', marginBottom: '16px' }}>🔒</div>
+                                    <h3 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>Team Templates</h3>
+                                    <p style={{ fontSize: '14px', color: 'var(--text-muted)', maxWidth: '400px', marginBottom: '20px' }}>
+                                        Save report configurations as reusable templates for your marketing team workspace. Upgrade to access.
+                                    </p>
+                                    <button onClick={() => router.push('/pricing')} style={BTN_P}>View Upgrade Plans</button>
+                                </div>
+                            )}
+                            <div className="card" style={{ filter: userPlan === 'free' ? 'blur(2px) grayscale(100%)' : 'none', opacity: userPlan === 'free' ? 0.6 : 1, pointerEvents: userPlan === 'free' ? 'none' : 'auto' }}>
+                                <div className="empty-state">
+                                    <div className="empty-state-icon">📋</div>
+                                    <h3 className="empty-state-title">Team Templates</h3>
+                                    <p className="empty-state-text">Save report configs as reusable templates.</p>
+                                    <button className="btn btn-secondary" disabled style={{ opacity: 0.5 }}>Coming Soon</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                     {activeTab === 'archived' && <div className="card"><div className="empty-state"><div className="empty-state-icon">🗄️</div><h3 className="empty-state-title">Archived Reports</h3><p className="empty-state-text">Archived reports appear here.</p></div></div>}
                 </div>
             </main>
@@ -573,12 +613,12 @@ export default function ReportsPage() {
                         <div style={{ fontSize: '48px', marginBottom: '12px' }}>🔒</div>
                         <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 10px 0' }}>Report Limit Reached</h2>
                         <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 24px 0' }}>
-                            You've used <b style={{ color: '#FF5252' }}>{totalDownloads}/{limits.maxReports}</b> downloads on your <b style={{ color: '#FFD600' }}>{limits.label}</b> plan this month. Upgrade for more.
+                            You reached your limit of <b style={{ color: '#FF5252' }}>{limits.maxReports}</b> downloads on the <b style={{ color: '#FFD600' }}>{limits.label}</b> plan. Review plan features to download CSVs, Excel files, and presentations.
                         </p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', textAlign: 'left' as const, marginBottom: '24px' }}>
-                            <div style={{ padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(255,214,0,0.2)', background: 'rgba(255,214,0,0.04)' }}><div style={{ fontWeight: 700, color: '#FFD600' }}>Basic — $49/mo</div><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>10 reports · 1-year range · CSV/Excel</div></div>
-                            <div style={{ padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(255,0,0,0.3)', background: 'rgba(255,0,0,0.04)' }}><div style={{ fontWeight: 700, color: '#FF0000' }}>Pro — $200/mo ⭐</div><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Unlimited reports · 2-year range</div></div>
-                            <div style={{ padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(0,230,118,0.2)', background: 'rgba(0,230,118,0.04)' }}><div style={{ fontWeight: 700, color: '#00E676' }}>Max — Custom</div><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Unlimited · 3-year range · Enterprise SLA</div></div>
+                            <div style={{ padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(255,214,0,0.2)', background: 'rgba(255,214,0,0.04)' }}><div style={{ fontWeight: 700, color: '#FFD600' }}>Basic — $49/mo</div><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>30 reports · 30-day range · CSV/Excel</div></div>
+                            <div style={{ padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(255,0,0,0.3)', background: 'rgba(255,0,0,0.04)' }}><div style={{ fontWeight: 700, color: '#FF0000' }}>Pro — $200/mo ⭐</div><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>100 reports · 2-year range · PPT/CSV/Excel</div></div>
+                            <div style={{ padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(0,230,118,0.2)', background: 'rgba(0,230,118,0.04)' }}><div style={{ fontWeight: 700, color: '#00E676' }}>Enterprise — Custom</div><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Unlimited · 3-year range · Custom retention</div></div>
                         </div>
                         <a href="/pricing" style={{ ...BTN_P, display: 'block', textDecoration: 'none', textAlign: 'center' as const }}>View Plans & Upgrade</a>
                         <button onClick={() => setShowUpgradeModal(false)} style={{ ...BTN_S, width: '100%', marginTop: '10px' }}>Maybe Later</button>
