@@ -439,69 +439,84 @@ export default function SettingsPage() {
                                             Once logged in, your accounts are automatically linked securely.
                                         </p>
 
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-
-                                            {/* Google Ecosystem */}
-                                            <div style={{ border: '1px solid var(--border-default)', borderRadius: '12px', padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-elevated)' }}>
-                                                <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                                                    <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                                        <svg width="24" height="24" viewBox="0 0 48 48">
-                                                            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-                                                            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-                                                            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-                                                            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-                                                        </svg>
-                                                    </div>
-                                                    <div>
-                                                        <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>Google Ecosystem</h3>
-                                                        <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Automates YouTube Analytics & Google Ads Reporting.</p>
-                                                    </div>
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', position: 'relative' }}>
+                                            {/* Free Tier Lock Overlay */}
+                                            {currentPlanDetails.name === 'Free Plan' && (
+                                                <div style={{
+                                                    position: 'absolute', inset: 0, zIndex: 10, backdropFilter: 'blur(3px)', background: 'rgba(10, 10, 10, 0.4)',
+                                                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', textAlign: 'center', borderRadius: '16px'
+                                                }}>
+                                                    <div style={{ fontSize: '48px', marginBottom: '16px' }}>🔒</div>
+                                                    <h3 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>Unlock Platform Integrations</h3>
+                                                    <p style={{ fontSize: '14px', color: 'var(--text-muted)', maxWidth: '400px', marginBottom: '20px' }}>
+                                                        Connect multiple ad networks, social accounts, and data sources. Upgrade to Basic, Pro, or Enterprise to access live platform integration.
+                                                    </p>
+                                                    <button onClick={() => router.push('/pricing')} style={{ padding: '12px 24px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #FF0000, #e00)', color: 'white', fontWeight: 700, fontSize: '14px', cursor: 'pointer' }}>View Upgrade Plans</button>
                                                 </div>
+                                            )}
 
-                                                {user?.identities?.includes('google') ? (
-                                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
-                                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(0, 230, 118, 0.15)', color: 'var(--chart-positive)', borderRadius: '20px', fontSize: '12px', fontWeight: 600 }}>
-                                                            ✓ Connected via Google
-                                                        </span>
-                                                        <div style={{ display: 'flex', gap: '4px' }}>
-                                                            <span style={{ fontSize: '10px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>YouTube: Active</span>
-                                                            <span style={{ fontSize: '10px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>Google Ads: Active</span>
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', filter: currentPlanDetails.name === 'Free Plan' ? 'blur(2px) grayscale(100%)' : 'none', opacity: currentPlanDetails.name === 'Free Plan' ? 0.6 : 1, pointerEvents: currentPlanDetails.name === 'Free Plan' ? 'none' : 'auto' }}>
+                                                {/* Google Ecosystem */}
+                                                <div style={{ border: '1px solid var(--border-default)', borderRadius: '12px', padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-elevated)' }}>
+                                                    <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+                                                        <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                                            <svg width="24" height="24" viewBox="0 0 48 48">
+                                                                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                                                                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                                                                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                                                                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+                                                            </svg>
+                                                        </div>
+                                                        <div>
+                                                            <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>Google Ecosystem</h3>
+                                                            <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Automates YouTube Analytics & Google Ads Reporting.</p>
                                                         </div>
                                                     </div>
-                                                ) : (
-                                                    <button className="btn btn-primary" style={{ padding: '8px 16px', fontSize: '13px', background: '#3b82f6' }} onClick={() => signIn('google')}>Connect Google</button>
-                                                )}
-                                            </div>
 
-                                            {/* Meta Ecosystem */}
-                                            <div style={{ border: '1px solid var(--border-default)', borderRadius: '12px', padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-elevated)' }}>
-                                                <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                                                    <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: '#1877F2', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                                        <svg width="24" height="24" viewBox="0 0 24 24">
-                                                            <path fill="#ffffff" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-                                                        </svg>
-                                                    </div>
-                                                    <div>
-                                                        <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>Meta Ecosystem</h3>
-                                                        <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Automates Facebook, Instagram & Meta Ads Reporting.</p>
-                                                    </div>
+                                                    {user?.identities?.includes('google') ? (
+                                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+                                                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(0, 230, 118, 0.15)', color: 'var(--chart-positive)', borderRadius: '20px', fontSize: '12px', fontWeight: 600 }}>
+                                                                ✓ Connected via Google
+                                                            </span>
+                                                            <div style={{ display: 'flex', gap: '4px' }}>
+                                                                <span style={{ fontSize: '10px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>YouTube: Active</span>
+                                                                <span style={{ fontSize: '10px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>Google Ads: Active</span>
+                                                            </div>
+                                                        </div>
+                                                    ) : (
+                                                        <button className="btn btn-primary" style={{ padding: '8px 16px', fontSize: '13px', background: '#3b82f6' }} onClick={() => signIn('google')}>Connect Google</button>
+                                                    )}
                                                 </div>
 
-                                                {user?.identities?.includes('meta') ? (
-                                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
-                                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(0, 230, 118, 0.15)', color: 'var(--chart-positive)', borderRadius: '20px', fontSize: '12px', fontWeight: 600 }}>
-                                                            ✓ Connected via Meta
-                                                        </span>
-                                                        <div style={{ display: 'flex', gap: '4px' }}>
-                                                            <span style={{ fontSize: '10px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>Meta Ads: Active</span>
-                                                            <span style={{ fontSize: '10px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>Instagram: Active</span>
+                                                {/* Meta Ecosystem */}
+                                                <div style={{ border: '1px solid var(--border-default)', borderRadius: '12px', padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-elevated)' }}>
+                                                    <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+                                                        <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: '#1877F2', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                                            <svg width="24" height="24" viewBox="0 0 24 24">
+                                                                <path fill="#ffffff" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+                                                            </svg>
+                                                        </div>
+                                                        <div>
+                                                            <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>Meta Ecosystem</h3>
+                                                            <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Automates Facebook, Instagram & Meta Ads Reporting.</p>
                                                         </div>
                                                     </div>
-                                                ) : (
-                                                    <button className="btn btn-primary" style={{ padding: '8px 16px', fontSize: '13px', background: '#3b82f6' }} onClick={() => signIn('facebook')}>Connect Meta</button>
-                                                )}
-                                            </div>
 
+                                                    {user?.identities?.includes('meta') ? (
+                                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+                                                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(0, 230, 118, 0.15)', color: 'var(--chart-positive)', borderRadius: '20px', fontSize: '12px', fontWeight: 600 }}>
+                                                                ✓ Connected via Meta
+                                                            </span>
+                                                            <div style={{ display: 'flex', gap: '4px' }}>
+                                                                <span style={{ fontSize: '10px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>Meta Ads: Active</span>
+                                                                <span style={{ fontSize: '10px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>Instagram: Active</span>
+                                                            </div>
+                                                        </div>
+                                                    ) : (
+                                                        <button className="btn btn-primary" style={{ padding: '8px 16px', fontSize: '13px', background: '#3b82f6' }} onClick={() => signIn('facebook')}>Connect Meta</button>
+                                                    )}
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
