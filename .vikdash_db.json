@@ -1,0 +1,396 @@
+{
+  "users": {
+    "WD-9OJ1XX": {
+      "email": "rbane800@gmail.com",
+      "vikdashId": "WD-9OJ1XX",
+      "name": "rbane800"
+    }
+  },
+  "notifications": [
+    {
+      "type": "space_invite",
+      "title": "You've been invited to \"AN\"",
+      "body": "Aniket Darade . (WD-P47JGI) invited you as Member",
+      "spaceName": "AN",
+      "spaceId": "space-1772282140693",
+      "fromName": "Aniket Darade .",
+      "fromVikDashId": "WD-P47JGI",
+      "toVikDashId": "WD-MM52UHBO-X3G3",
+      "id": "notif-1772282160067",
+      "read": false,
+      "createdAt": "2026-02-28T12:36:00.067Z"
+    },
+    {
+      "type": "space_invite",
+      "title": "You've been invited to \"Backend Storage Fix\"",
+      "body": "Aniket Darade . (WD-P47JVS) invited you as Member",
+      "spaceName": "Backend Storage Fix",
+      "spaceId": "space-1772345426613",
+      "fromName": "Aniket Darade .",
+      "fromVikDashId": "WD-P47JVS",
+      "toVikDashId": "WD-MM6DGLO8",
+      "id": "notif-1772345461420",
+      "read": false,
+      "createdAt": "2026-03-01T06:11:01.420Z"
+    },
+    {
+      "type": "space_invite",
+      "title": "You've been invited to \"Backend Storage Fix\"",
+      "body": "Aniket Darade . (WD-P47JVS) invited you as Member",
+      "spaceName": "Backend Storage Fix",
+      "spaceId": "space-1772345426613",
+      "fromName": "Aniket Darade .",
+      "fromVikDashId": "WD-P47JVS",
+      "toVikDashId": "WD-MM6BW84S-4TF",
+      "id": "notif-1772346557695",
+      "read": false,
+      "createdAt": "2026-03-01T06:29:17.695Z"
+    },
+    {
+      "type": "space_invite",
+      "title": "You've been invited to \"Backend Storage Fix\"",
+      "body": "Aniket Darade . (WD-P47JVS) invited you as Member",
+      "spaceName": "Backend Storage Fix",
+      "spaceId": "space-1772345426613",
+      "fromName": "Aniket Darade .",
+      "fromVikDashId": "WD-P47JVS",
+      "toVikDashId": "WD-MM6BW84S-4TF",
+      "id": "notif-1772346685529",
+      "read": false,
+      "createdAt": "2026-03-01T06:31:25.529Z"
+    },
+    {
+      "type": "space_invite",
+      "title": "You've been invited to \"Backend Storage Fix\"",
+      "body": "Aniket Darade . (WD-P47JVS) invited you as Member",
+      "spaceName": "Backend Storage Fix",
+      "spaceId": "space-1772345426613",
+      "fromName": "Aniket Darade .",
+      "fromVikDashId": "WD-P47JVS",
+      "toVikDashId": "WD-MM6BW84S-4TFH",
+      "id": "notif-1772346707734",
+      "read": false,
+      "createdAt": "2026-03-01T06:31:47.734Z"
+    },
+    {
+      "type": "space_invite",
+      "title": "You've been invited to \"Backend Storage Fix\"",
+      "body": "Aniket Darade . (WD-P47JVS) invited you as Member",
+      "spaceName": "Backend Storage Fix",
+      "spaceId": "space-1772345426613",
+      "fromName": "Aniket Darade .",
+      "fromVikDashId": "WD-P47JVS",
+      "toVikDashId": "WD-MM6BW84S-4TFH",
+      "id": "notif-1772346719033",
+      "read": false,
+      "createdAt": "2026-03-01T06:31:59.033Z"
+    },
+    {
+      "type": "space_invite",
+      "title": "You've been invited to \"Backend Storage Fix\"",
+      "body": "Aniket Darade . (WD-P47JVS) invited you as Member",
+      "spaceName": "Backend Storage Fix",
+      "spaceId": "space-1772345426613",
+      "fromName": "Aniket Darade .",
+      "fromVikDashId": "WD-P47JVS",
+      "toVikDashId": "WD-MM6BW84S-4TF",
+      "id": "notif-1772346787704",
+      "read": false,
+      "createdAt": "2026-03-01T06:33:07.704Z"
+    },
+    {
+      "type": "space_invite",
+      "title": "You've been invited to \"Backend Storage Fix\"",
+      "body": "Aniket Darade . (WD-P47JVS) invited you as Member",
+      "spaceName": "Backend Storage Fix",
+      "spaceId": "space-1772345426613",
+      "fromName": "Aniket Darade .",
+      "fromVikDashId": "WD-P47JVS",
+      "toVikDashId": "WD-MM6BW84S-4TF",
+      "id": "notif-1772346800272",
+      "read": false,
+      "createdAt": "2026-03-01T06:33:20.272Z"
+    }
+  ],
+  "workspaces": [
+    {
+      "id": "space-1772345093835",
+      "name": "Demo Workspace Backend",
+      "description": "A new collaborative workspace",
+      "icon": "🏢",
+      "color": "#FF0000",
+      "createdAt": "2026-03-01",
+      "createdBy": "Aniket Darade .",
+      "members": [
+        {
+          "id": "me",
+          "name": "Aniket Darade .",
+          "email": "aniketdarade2000@gmail.com",
+          "avatar": "A",
+          "role": "Owner",
+          "reportsAdded": 0,
+          "lastActive": "Just now",
+          "platforms": []
+        }
+      ],
+      "reports": [],
+      "activity": []
+    },
+    {
+      "id": "space-1772345145718",
+      "name": "Demo Workspace Backend",
+      "description": "Persistence Test",
+      "icon": "🏢",
+      "color": "#FF0000",
+      "createdAt": "2026-03-01",
+      "createdBy": "Aniket Darade .",
+      "members": [
+        {
+          "id": "me",
+          "name": "Aniket Darade .",
+          "email": "aniketdarade2000@gmail.com",
+          "avatar": "A",
+          "role": "Owner",
+          "reportsAdded": 0,
+          "lastActive": "Just now",
+          "platforms": []
+        }
+      ],
+      "reports": [],
+      "activity": []
+    },
+    {
+      "id": "space-1772345188962",
+      "name": "Demo Workspace Backend",
+      "description": "A new collaborative workspace",
+      "icon": "🏢",
+      "color": "#FF0000",
+      "createdAt": "2026-03-01",
+      "createdBy": "Aniket Darade .",
+      "members": [
+        {
+          "id": "me",
+          "name": "Aniket Darade .",
+          "email": "aniketdarade2000@gmail.com",
+          "avatar": "A",
+          "role": "Owner",
+          "reportsAdded": 0,
+          "lastActive": "Just now",
+          "platforms": []
+        }
+      ],
+      "reports": [],
+      "activity": []
+    },
+    {
+      "id": "space-1772345219496",
+      "name": "Demo Workspace Backend",
+      "description": "A new collaborative workspace",
+      "icon": "🏢",
+      "color": "#FF0000",
+      "createdAt": "2026-03-01",
+      "createdBy": "Aniket Darade .",
+      "members": [
+        {
+          "id": "me",
+          "name": "Aniket Darade .",
+          "email": "aniketdarade2000@gmail.com",
+          "avatar": "A",
+          "role": "Owner",
+          "reportsAdded": 0,
+          "lastActive": "Just now",
+          "platforms": []
+        }
+      ],
+      "reports": [],
+      "activity": []
+    },
+    {
+      "id": "space-1772345267963",
+      "name": "Demo Workspace Backend",
+      "description": "A new collaborative workspace",
+      "icon": "🏢",
+      "color": "#FF0000",
+      "createdAt": "2026-03-01",
+      "createdBy": "Aniket Darade .",
+      "members": [
+        {
+          "id": "me",
+          "name": "Aniket Darade .",
+          "email": "aniketdarade2000@gmail.com",
+          "avatar": "A",
+          "role": "Owner",
+          "reportsAdded": 0,
+          "lastActive": "Just now",
+          "platforms": []
+        }
+      ],
+      "reports": [],
+      "activity": []
+    },
+    {
+      "id": "space-1772345426613",
+      "name": "Backend Storage Fix",
+      "description": "Testing persistence and invitations.",
+      "icon": "🤖",
+      "color": "#833AB4",
+      "createdAt": "2026-03-01",
+      "createdBy": "Aniket Darade .",
+      "members": [
+        {
+          "id": "me",
+          "name": "Aniket Darade .",
+          "email": "aniketdarade2000@gmail.com",
+          "avatar": "A",
+          "role": "Owner",
+          "reportsAdded": 0,
+          "lastActive": "Just now",
+          "platforms": []
+        },
+        {
+          "id": "m-1772346800254",
+          "name": "WD-MM6BW84S-4TF",
+          "email": "",
+          "avatar": "W",
+          "role": "Member",
+          "reportsAdded": 0,
+          "lastActive": "Invited",
+          "platforms": [],
+          "vikdashId": "WD-MM6BW84S-4TF"
+        }
+      ],
+      "reports": [],
+      "activity": [
+        {
+          "id": "a-1772346800254",
+          "user": "Aniket Darade .",
+          "action": "invited",
+          "target": "WD-MM6BW84S-4TF",
+          "time": "Just now",
+          "icon": "📩"
+        },
+        {
+          "id": "a-1772346795424",
+          "user": "Aniket Darade .",
+          "action": "removed",
+          "target": "WD-MM6BW84S-4TFH",
+          "time": "Just now",
+          "icon": "❌"
+        },
+        {
+          "id": "a-1772346794603",
+          "user": "Aniket Darade .",
+          "action": "removed",
+          "target": "WD-MM6BW84S-4TF",
+          "time": "Just now",
+          "icon": "❌"
+        },
+        {
+          "id": "a-1772346787683",
+          "user": "Aniket Darade .",
+          "action": "invited",
+          "target": "WD-MM6BW84S-4TF",
+          "time": "Just now",
+          "icon": "📩"
+        },
+        {
+          "id": "a-1772346719020",
+          "user": "Aniket Darade .",
+          "action": "invited",
+          "target": "WD-MM6BW84S-4TFH",
+          "time": "Just now",
+          "icon": "📩"
+        },
+        {
+          "id": "a-1772346713083",
+          "user": "Aniket Darade .",
+          "action": "removed",
+          "target": "WD-MM6BW84S-4TF",
+          "time": "Just now",
+          "icon": "❌"
+        },
+        {
+          "id": "a-1772346712389",
+          "user": "Aniket Darade .",
+          "action": "removed",
+          "target": "WD-MM6BW84S-4TFH",
+          "time": "Just now",
+          "icon": "❌"
+        },
+        {
+          "id": "a-1772346707716",
+          "user": "Aniket Darade .",
+          "action": "invited",
+          "target": "WD-MM6BW84S-4TFH",
+          "time": "Just now",
+          "icon": "📩"
+        },
+        {
+          "id": "a-1772346685514",
+          "user": "Aniket Darade .",
+          "action": "invited",
+          "target": "WD-MM6BW84S-4TF",
+          "time": "Just now",
+          "icon": "📩"
+        },
+        {
+          "id": "a-1772346658070",
+          "user": "Aniket Darade .",
+          "action": "removed",
+          "target": "WD-MM6BW84S-4TF",
+          "time": "Just now",
+          "icon": "❌"
+        },
+        {
+          "id": "a-1772346657301",
+          "user": "Aniket Darade .",
+          "action": "removed",
+          "target": "WD-MM6DGLO8",
+          "time": "Just now",
+          "icon": "❌"
+        },
+        {
+          "id": "a-1772346557674",
+          "user": "Aniket Darade .",
+          "action": "invited",
+          "target": "WD-MM6BW84S-4TF",
+          "time": "Just now",
+          "icon": "📩"
+        },
+        {
+          "id": "a-1772345461401",
+          "user": "Aniket Darade .",
+          "action": "invited",
+          "target": "WD-MM6DGLO8",
+          "time": "Just now",
+          "icon": "📩"
+        }
+      ],
+      "createdByVikDashId": "WD-P47JVS"
+    },
+    {
+      "id": "space-1772347287765",
+      "name": "op",
+      "description": "i",
+      "icon": "🏢",
+      "color": "#FF0000",
+      "createdAt": "2026-03-01",
+      "createdBy": "Aniket Darade .",
+      "members": [
+        {
+          "id": "me",
+          "name": "Aniket Darade .",
+          "email": "aniketdarade2000@gmail.com",
+          "avatar": "A",
+          "role": "Owner",
+          "reportsAdded": 0,
+          "lastActive": "Just now",
+          "platforms": []
+        }
+      ],
+      "reports": [],
+      "activity": [],
+      "createdByVikDashId": "WD-P47JGI"
+    }
+  ]
+}

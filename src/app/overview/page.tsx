@@ -11,6 +11,8 @@ export default function OverviewPage() {
     const { data: session }: any = useSession();
     const [isMarkoModalOpen, setisMarkoModalOpen] = useState(false);
     const [dateRange, setDateRange] = useState('last7');
+    const [customStartDate, setCustomStartDate] = useState('');
+    const [customEndDate, setCustomEndDate] = useState('');
     const [loading, setLoading] = useState(true);
     const [adsData, setAdsData] = useState<any>(null);
 
@@ -27,7 +29,15 @@ export default function OverviewPage() {
     const fetchData = async () => {
         setLoading(true);
         try {
-            const res = await fetch(`/api/integrations/live?range=${dateRange}`);
+            let url = `/api/integrations/live?range=${dateRange}`;
+            if (dateRange === 'custom') {
+                if (customStartDate && customEndDate) {
+                    url += `&start=${customStartDate}&end=${customEndDate}`;
+                } else {
+                    url = `/api/integrations/live?range=last7`; // fallback
+                }
+            }
+            const res = await fetch(url);
             if (res.ok) {
                 const data = await res.json();
                 setAdsData(data?.google?.googleAds);
@@ -103,6 +113,16 @@ export default function OverviewPage() {
                         </div>
                     </div>
 
+                    {dateRange === 'custom' && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', borderRadius: '12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', marginBottom: '24px' }}>
+                            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>Select Custom Range:</span>
+                            <input type="date" value={customStartDate} onChange={e => setCustomStartDate(e.target.value)} style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-default)', background: 'var(--bg-main)', color: 'var(--text-primary)', outline: 'none', fontSize: '13px' }} />
+                            <span style={{ color: 'var(--text-muted)' }}>to</span>
+                            <input type="date" value={customEndDate} onChange={e => setCustomEndDate(e.target.value)} style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-default)', background: 'var(--bg-main)', color: 'var(--text-primary)', outline: 'none', fontSize: '13px' }} />
+                            <button onClick={() => fetchData()} style={{ padding: '8px 16px', borderRadius: '8px', background: 'var(--accent-primary)', color: 'white', border: 'none', fontWeight: 600, cursor: 'pointer', fontSize: '13px' }}>Apply Filter</button>
+                        </div>
+                    )}
+
                     {!isGoogleConnected ? (
                         <div style={{
                             marginBottom: '28px',
@@ -141,19 +161,35 @@ export default function OverviewPage() {
                         <div style={{
                             marginBottom: '28px',
                             padding: '24px',
-                            background: 'rgba(255, 50, 50, 0.05)',
+                            background: 'var(--bg-card)',
                             borderRadius: '16px',
                             border: '1px solid rgba(255, 50, 50, 0.2)',
-                            color: 'var(--text-primary)'
+                            color: 'var(--text-primary)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            textAlign: 'center',
+                            gap: '12px'
                         }}>
-                            <div style={{ fontWeight: 600, marginBottom: '4px' }}>Google Ads API Notice</div>
-                            <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{adsData.message || adsData.details || 'Error fetching ads data.'}</div>
-                            <button
-                                onClick={() => fetchData()}
-                                style={{ marginTop: '12px', fontSize: '12px', color: 'var(--accent-primary)', background: 'none', border: 'none', textDecoration: 'underline', cursor: 'pointer' }}
-                            >
-                                Try Refreshing
-                            </button>
+                            <div style={{ fontSize: '24px' }}>⚠️</div>
+                            <div style={{ fontWeight: 600, fontSize: '16px' }}>Google Ads Connection Error</div>
+                            <div style={{ fontSize: '13px', color: 'var(--text-muted)', maxWidth: '400px' }}>
+                                It looks like we're having trouble accessing your Google Ads data. Your session might have expired or you may need to grant additional permissions.
+                            </div>
+                            <div style={{ display: 'flex', gap: '12px', marginTop: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                                <button
+                                    onClick={() => signIn('google', { callbackUrl: '/overview', prompt: 'consent' })}
+                                    style={{ padding: '10px 20px', borderRadius: '8px', background: 'var(--accent-primary)', color: 'white', border: 'none', fontWeight: 600, cursor: 'pointer', fontSize: '13px' }}
+                                >
+                                    🔗 Login with Google Ads
+                                </button>
+                                <button
+                                    onClick={() => fetchData()}
+                                    style={{ padding: '10px 20px', borderRadius: '8px', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', border: '1px solid var(--border-default)', fontWeight: 600, cursor: 'pointer', fontSize: '13px' }}
+                                >
+                                    Try Refreshing
+                                </button>
+                            </div>
                         </div>
                     ) : null}
 

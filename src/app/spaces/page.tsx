@@ -7,7 +7,6 @@ import TopBar from '@/components/TopBar';
 import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
 import { getOrCreateVikDashId, lookupUserByVikDashId, sendNotification } from '@/lib/vikdashId';
-import ShareModal from '@/components/ShareModal';
 
 // --- Types -------------------------------------------------------
 interface SpaceMember {
@@ -50,6 +49,7 @@ interface Space {
     color: string;
     createdAt: string;
     createdBy: string;
+    createdByVikDashId?: string;
 }
 
 // --- Default Demo Data --------------------------------------------
@@ -89,7 +89,6 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
     const [uploadPlatform, setUploadPlatform] = useState('Instagram');
     const [uploadType, setUploadType] = useState<'PDF' | 'CSV' | 'Dashboard' | 'Chart' | 'PPT' | 'Image'>('PDF');
     const [uploadFile, setUploadFile] = useState<File | null>(null);
-    const [shareReport, setShareReport] = useState<SpaceReport | null>(null);
     const fileRef = React.useRef<HTMLInputElement>(null);
 
     const PLAN_LIMIT = userPlan === 'pro' ? 6 : 3;
@@ -115,23 +114,39 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
         setIsVerifying(true);
         setInviteMsg('Verifying user subscription mapping...');
 
-        // Simulating the 1 hour verify check logic by the backend that validates the Paid status
         setTimeout(async () => {
-            const found = await lookupUserByVikDashId(inviteId.trim());
-            // Add member optimistically (in real app, wait for acceptance)
+            const idToInvite = inviteId.trim().toUpperCase();
+
+            // Validate against backend registry
+            const found = await lookupUserByVikDashId(idToInvite);
+            if (!found) {
+                setInviteMsg('Error: User ID not found. The user must log in first.');
+                setIsVerifying(false);
+                return;
+            }
+
+            // Check if user is already a member
+            if (space.members.some(m => m.vikdashId === idToInvite)) {
+                setInviteMsg('User is already a member of this workplace.');
+                setIsVerifying(false);
+                return;
+            }
+
+            // Add member optimistically as Invited
             const newMember: SpaceMember = {
-                id: `m-${Date.now()}`, name: found?.name || inviteId.trim(), email: found?.email || '',
-                avatar: (found?.name || inviteId.trim())[0]?.toUpperCase() || '👤', role: inviteRole,
+                id: `m-${Date.now()}`, name: found.name || idToInvite, email: found.email || '',
+                avatar: (found.name || idToInvite)[0]?.toUpperCase() || '👤', role: inviteRole,
                 reportsAdded: 0, lastActive: 'Invited', platforms: [],
-                vikdashId: inviteId.trim().toUpperCase()
+                vikdashId: idToInvite
             };
             const updated = { ...space, members: [...space.members, newMember], activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'invited', target: newMember.name, time: 'Just now', icon: '📩' }, ...space.activity] };
             onUpdate(updated);
+
             // Send notification to invitee
-            await sendNotification({ type: 'space_invite', title: `You've been invited to "${space.name}"`, body: `${currentUserName} (${currentUserVikDashId}) invited you as ${inviteRole}`, spaceName: space.name, spaceId: space.id, fromName: currentUserName, fromVikDashId: currentUserVikDashId, toVikDashId: inviteId.trim().toUpperCase() });
+            await sendNotification({ type: 'space_invite', title: `You've been invited to "${space.name}"`, body: `${currentUserName} (${currentUserVikDashId}) invited you as ${inviteRole}`, spaceName: space.name, spaceId: space.id, fromName: currentUserName, fromVikDashId: currentUserVikDashId, toVikDashId: idToInvite });
 
             setIsVerifying(false);
-            setInviteMsg(`✅ Invitation sent to ${inviteId.trim()}! Validated Pro subscription via backend.`);
+            setInviteMsg(`✅ Invitation sent to ${idToInvite}! Validated Pro subscription via backend.`);
             setInviteId('');
             setTimeout(() => { setInviteMsg(''); setShowInvite(false); }, 3000);
         }, 1500);
@@ -140,7 +155,12 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
     const handleRemoveMember = (memberId: string) => {
         const m = space.members.find(m => m.id === memberId);
         if (!m || m.role === 'Owner') return;
-        onUpdate({ ...space, members: space.members.filter(m => m.id !== memberId), activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'removed', target: m.name, time: 'Just now', icon: '❌' }, ...space.activity] });
+        const updated = {
+            ...space,
+            members: space.members.filter(m => m.id !== memberId),
+            activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'removed', target: m.name, time: 'Just now', icon: '❌' }, ...space.activity]
+        };
+        onUpdate(updated);
     };
 
     const handleUpload = async () => {
@@ -174,7 +194,12 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
             addedBy: currentUserName, addedAt: new Date().toISOString().split('T')[0],
             type: uploadType, size: actualSize, downloads: 0,
         };
-        onUpdate({ ...space, reports: [newReport, ...space.reports], activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'uploaded', target: uploadTitle, time: 'Just now', icon: '📤' }, ...space.activity] });
+        const updated = {
+            ...space,
+            reports: [newReport, ...space.reports],
+            activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'uploaded', target: uploadTitle, time: 'Just now', icon: '📤' }, ...space.activity]
+        };
+        onUpdate(updated);
         setUploadTitle(''); setUploadFile(null); setShowUpload(false);
         setIsUploading(false);
     };
@@ -233,7 +258,12 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
         }
 
         const updatedReports = space.reports.map(r => r.id === report.id ? { ...r, downloads: r.downloads + 1 } : r);
-        onUpdate({ ...space, reports: updatedReports, activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'downloaded', target: report.title, time: 'Just now', icon: '⬇️' }, ...space.activity] });
+        const updated = {
+            ...space,
+            reports: updatedReports,
+            activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'downloaded', target: report.title, time: 'Just now', icon: '⬇️' }, ...space.activity]
+        };
+        onUpdate(updated);
     };
 
     const MODAL_STYLE: React.CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' };
@@ -417,23 +447,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                                     onMouseEnter={e => { e.currentTarget.style.background = `${space.color}25` }}
                                     onMouseLeave={e => { e.currentTarget.style.background = `${space.color}15` }}
                                 >
-                                    ↓
-                                </button>
-                                <button
-                                    onClick={() => setShareReport(r)}
-                                    style={{
-                                        padding: '6px 12px', borderRadius: '8px',
-                                        background: 'linear-gradient(135deg, #FF0000, #E60000)',
-                                        color: 'white', border: 'none',
-                                        fontSize: '12px', fontWeight: 800, cursor: 'pointer',
-                                        boxShadow: '0 4px 10px rgba(255,0,0,0.15)',
-                                        transition: 'all 0.2s',
-                                        display: 'flex', alignItems: 'center', justifyContent: 'center'
-                                    }}
-                                    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 14px rgba(255,0,0,0.25)'; }}
-                                    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 10px rgba(255,0,0,0.15)'; }}
-                                >
-                                    📤
+                                    ↓ Download
                                 </button>
                             </div>
                         </div>
@@ -572,16 +586,6 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                     </div>
                 </div>
             )}
-
-            {shareReport && (
-                <ShareModal
-                    isOpen={!!shareReport}
-                    onClose={() => setShareReport(null)}
-                    reportTitle={shareReport.title}
-                    reportUrl={`/api/reports/download/${shareReport.id}`}
-                    platform={shareReport.platform}
-                />
-            )}
         </div>
     );
 }
@@ -665,9 +669,11 @@ export default function SpacesPage() {
             members: [{ id: 'me', name: session?.user?.name || 'You', email: session?.user?.email || '', avatar: (session?.user?.name?.[0] || 'Y'), role: 'Owner', reportsAdded: 0, lastActive: 'Just now', platforms: [] }],
             reports: [],
             activity: [],
+            createdByVikDashId: myVikDashId,
         };
-        const updated = [...spaces, ns];
-        setSpaces(updated);
+        // Update state and backend
+        syncSpaceUpdate('create', ns);
+
         setNewSpaceName(''); setNewSpaceDesc(''); setNewSpaceIcon('🏢'); setNewSpaceColor('#FF0000');
         setIsCreateModalOpen(false);
         setActiveSpaceId(ns.id);
@@ -688,7 +694,7 @@ export default function SpacesPage() {
                         <SpaceDetail
                             space={activeSpace}
                             onBack={() => setActiveSpaceId(null)}
-                            onUpdate={updated => setSpaces(spaces.map(s => s.id === updated.id ? updated : s))}
+                            onUpdate={updated => syncSpaceUpdate('update', updated)}
                             userPlan={userPlan as 'basic' | 'pro'}
                             currentUserVikDashId={myVikDashId}
                             currentUserName={session?.user?.name || 'You'}

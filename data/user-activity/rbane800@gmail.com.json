@@ -1,0 +1,30 @@
+[
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772284135419_j4q05v",
+    "platform": "instagram",
+    "handle": "brandset___",
+    "format": "xls",
+    "dateFrom": "2025-01-29",
+    "dateTo": "2026-02-28",
+    "metrics": {
+      "followers": 28,
+      "grade": "B"
+    },
+    "timestamp": "2026-02-28T13:08:55.417Z"
+  },
+  {
+    "action": "report_generated",
+    "fileId": "rpt_1772284241312_cfawdp",
+    "platform": "instagram",
+    "handle": "brandset___",
+    "format": "xls",
+    "dateFrom": "2025-01-29",
+    "dateTo": "2026-02-28",
+    "metrics": {
+      "followers": 28,
+      "grade": "B"
+    },
+    "timestamp": "2026-02-28T13:10:41.311Z"
+  }
+]

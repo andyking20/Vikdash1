@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getDb, saveDb } from '@/lib/serverDb';
 
+export const dynamic = 'force-dynamic';
+
 // Handle Getting Notifications
 export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
@@ -63,17 +65,23 @@ export async function POST(req: Request) {
             // Ensure not already a member exactly 
             const existing = wp.members.find((m: any) => m.vikdashId === userId);
 
-            // Note: The role is inside notif string or default to 'Member'
-            // We'll just pass user info directly via body to make it robust
-
             if (!existing && body.userMemberRecord) {
                 wp.members.push(body.userMemberRecord);
-
-                // Optional: add activity
                 wp.activity.unshift({
                     id: `a-${Date.now()}`,
                     user: body.userMemberRecord.name,
                     action: 'joined',
+                    target: 'Workplace',
+                    time: 'Just now',
+                    icon: '👥'
+                });
+            } else if (existing) {
+                existing.lastActive = 'Joined';
+                existing.role = 'Member';
+                wp.activity.unshift({
+                    id: `a-${Date.now()}`,
+                    user: existing.name,
+                    action: 'accepted invite',
                     target: 'Workplace',
                     time: 'Just now',
                     icon: '👥'

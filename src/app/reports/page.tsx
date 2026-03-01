@@ -6,7 +6,7 @@ import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
-import ShareModal from '@/components/ShareModal';
+import { useRouter } from 'next/navigation';
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -94,6 +94,7 @@ function incrementMonthlyDownloads(email: string): number {
 
 export default function ReportsPage() {
     const { data: session } = useSession();
+    const router = useRouter();
     const [isMarkoModalOpen, setisMarkoModalOpen] = useState(false);
     const [activeTab, setActiveTab] = useState('my-reports');
     const userKey = session?.user?.email || 'guest';
@@ -142,9 +143,6 @@ export default function ReportsPage() {
 
     // Upgrade modal
     const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-
-    // Share modal
-    const [shareReport, setShareReport] = useState<GeneratedReport | null>(null);
 
     // Auto report modal
     const [showAutoCreate, setShowAutoCreate] = useState(false);
@@ -372,7 +370,7 @@ export default function ReportsPage() {
                                 <span>User ID: <b style={{ color: '#448AFF' }}>{userId}</b></span>
                             </div>
                         </div>
-                        <button onClick={() => canGenerate ? setShowCreate(true) : setShowUpgradeModal(true)} style={{ ...BTN_P, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <button onClick={() => router.push('/marko')} style={{ ...BTN_P, display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <span style={{ fontSize: '16px' }}>🤖</span>Create Report with Marko
                         </button>
                     </div>
@@ -428,22 +426,6 @@ export default function ReportsPage() {
                                                             >
                                                                 ↓ Download
                                                             </button>
-                                                            <button
-                                                                onClick={() => setShareReport(r)}
-                                                                style={{
-                                                                    padding: '6px 14px', borderRadius: '8px',
-                                                                    background: 'linear-gradient(135deg, #FF0000, #E60000)',
-                                                                    color: 'white', border: 'none',
-                                                                    fontSize: '12px', fontWeight: 800, cursor: 'pointer',
-                                                                    display: 'flex', alignItems: 'center', gap: '6px',
-                                                                    boxShadow: '0 4px 12px rgba(255,0,0,0.15)',
-                                                                    transition: 'all 0.2s'
-                                                                }}
-                                                                onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(255,0,0,0.25)'; }}
-                                                                onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(255,0,0,0.15)'; }}
-                                                            >
-                                                                <span style={{ fontSize: '14px' }}>📤</span> Share
-                                                            </button>
                                                         </>
                                                     )}
                                                     <button onClick={() => handleDelete(r.id)} style={{ padding: '6px 10px', borderRadius: '8px', background: 'transparent', color: 'var(--text-muted)', border: '1px solid var(--border-default)', fontSize: '12px', cursor: 'pointer' }}>✕</button>
@@ -452,7 +434,7 @@ export default function ReportsPage() {
                                         );
                                     })}
                                     <div style={{ textAlign: 'center', padding: '16px' }}>
-                                        <button onClick={() => canGenerate ? setShowCreate(true) : setShowUpgradeModal(true)} style={{ ...BTN_S, fontSize: '13px' }}>+ Create Another Report</button>
+                                        <button onClick={() => router.push('/marko')} style={{ ...BTN_S, fontSize: '13px' }}>+ Create Another Report</button>
                                     </div>
                                 </div>
                             )}
@@ -632,16 +614,6 @@ export default function ReportsPage() {
             )}
 
             <MarkoModal isOpen={isMarkoModalOpen} onClose={() => setisMarkoModalOpen(false)} />
-
-            {shareReport && (
-                <ShareModal
-                    isOpen={!!shareReport}
-                    onClose={() => setShareReport(null)}
-                    reportTitle={shareReport.title}
-                    reportUrl={shareReport.downloadUrl}
-                    platform={shareReport.platform}
-                />
-            )}
         </div>
     );
 }

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getDb, saveDb } from '@/lib/serverDb';
 
+export const dynamic = 'force-dynamic';
+
 // Handle user registry lookups and pushes
 export async function POST(req: Request) {
     const body = await req.json();

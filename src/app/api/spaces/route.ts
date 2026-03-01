@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getDb, saveDb } from '@/lib/serverDb';
 
+export const dynamic = 'force-dynamic';
+
 // Handle Getting Spaces
 export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
