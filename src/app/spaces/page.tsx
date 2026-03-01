@@ -66,8 +66,8 @@ const ROLE_COLORS: Record<string, string> = { Owner: '#FF0000', Admin: '#FFD600'
 // Removed Marko Inline Chat logic, replaced with redirect block below.
 
 // --- Space Detail View --------------------------------------------
-function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, currentUserName }: {
-    space: Space; onBack: () => void; onUpdate: (s: Space) => void;
+function SpaceDetail({ space, onBack, onUpdate, onDelete, userPlan, currentUserVikDashId, currentUserName }: {
+    space: Space; onBack: () => void; onUpdate: (s: Space) => void; onDelete: () => void;
     userPlan: 'basic' | 'pro'; currentUserVikDashId: string; currentUserName: string;
 }) {
     const [tab, setTab] = useState<'overview' | 'members' | 'reports' | 'chat'>('overview');
@@ -88,6 +88,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
 
     const [isUploading, setIsUploading] = useState(false);
     const [isVerifying, setIsVerifying] = useState(false);
+    const [deleteState, setDeleteState] = useState(0); // 0=none, 1=confirm 1, 2=confirm 2
 
     // Upload state
     const [uploadTitle, setUploadTitle] = useState('');
@@ -166,6 +167,26 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
             activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'removed', target: m.name, time: 'Just now', icon: '❌' }, ...space.activity]
         };
         onUpdate(updated);
+    };
+
+    const handleLeave = () => {
+        if (!confirm("Are you sure you want to leave this workplace? You will not be able to return unless invited again.")) return;
+        const updated = {
+            ...space,
+            members: space.members.filter(m => m.vikdashId !== currentUserVikDashId && m.name !== currentUserName),
+            activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'left', target: 'the workplace', time: new Date().toISOString(), icon: '🚪' }, ...space.activity]
+        };
+        onUpdate(updated);
+        onBack();
+    };
+
+    const handleDelete = async () => {
+        if (deleteState === 0) setDeleteState(1);
+        else if (deleteState === 1) setDeleteState(2);
+        else if (deleteState === 2) {
+            onDelete();
+            await fetch('/api/spaces', { method: 'POST', body: JSON.stringify({ action: 'delete', spaceId: space.id }), headers: { 'Content-Type': 'application/json' } });
+        }
     };
 
     const handleUpload = async () => {
@@ -271,7 +292,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
         onUpdate(updated);
     };
 
-    const handleSendChat = () => {
+    const handleSendChat = async () => {
         if (!chatInput.trim() && !chatFile) return;
 
         // If file > 10MB block it as per user requirement
@@ -280,11 +301,37 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
             return;
         }
 
+        setIsUploading(true);
+        let fileIdStr = '';
+        if (chatFile) {
+            const formData = new FormData();
+            formData.append('file', chatFile);
+            formData.append('uploader', currentUserName);
+            try {
+                const res = await fetch('/api/reports/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    fileIdStr = `|||${data.id}`;
+                } else {
+                    alert('Failed to upload file. Please try again.');
+                    setIsUploading(false);
+                    return;
+                }
+            } catch (err) {
+                console.error('Upload failed', err);
+                setIsUploading(false);
+                return;
+            }
+        }
+
         const chatMsg: SpaceActivity = {
             id: `msg-${Date.now()}`,
             user: currentUserName,
             action: chatFile ? 'shared a file' : 'chat',
-            target: chatFile ? `${chatFile.name} (${(chatFile.size / 1024 / 1024).toFixed(1)}MB)` : chatInput.trim(),
+            target: chatFile ? `${chatFile.name} (${(chatFile.size / 1024 / 1024).toFixed(1)}MB)${fileIdStr}` : chatInput.trim(),
             time: new Date().toISOString(),
             icon: chatFile ? '📎' : '💬'
         };
@@ -296,6 +343,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
 
         setChatInput('');
         setChatFile(null);
+        setIsUploading(false);
     };
 
     const MODAL_STYLE: React.CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' };
@@ -511,9 +559,14 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                                         <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px', padding: '0 4px' }}>
                                             {msg.user} • {timeFmt}
                                         </div>
-                                        <div style={{ background: isMe ? space.color : 'var(--bg-elevated)', border: isMe ? 'none' : '1px solid var(--border-default)', color: isMe ? 'white' : 'var(--text-primary)', padding: '12px 16px', borderRadius: '16px', borderTopRightRadius: isMe ? '4px' : '16px', borderTopLeftRadius: !isMe ? '4px' : '16px', fontSize: '14px', lineHeight: 1.5, wordBreak: 'break-word' }}>
-                                            {msg.icon === '📎' && <span style={{ marginRight: '8px' }}>📎</span>}
-                                            {msg.target}
+                                        <div style={{ background: isMe ? space.color : 'var(--bg-elevated)', border: isMe ? 'none' : '1px solid var(--border-default)', color: isMe ? 'white' : 'var(--text-primary)', padding: '12px 16px', borderRadius: '16px', borderTopRightRadius: isMe ? '4px' : '16px', borderTopLeftRadius: !isMe ? '4px' : '16px', fontSize: '14px', lineHeight: 1.5, wordBreak: 'break-word', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                                            {msg.icon === '📎' && <span style={{ marginRight: '4px' }}>📎</span>}
+                                            {msg.target.split('|||')[0]}
+                                            {msg.target.includes('|||') && (
+                                                <button onClick={() => handleDownload({ id: msg.target.split('|||')[1], title: msg.target.split('|||')[0], type: 'file' } as any)} style={{ background: 'rgba(255,255,255,0.2)', border: 'none', borderRadius: '4px', padding: '4px 10px', color: isMe ? '#fff' : space.color, cursor: 'pointer', fontSize: '11px', fontWeight: 'bold', marginLeft: 'auto' }}>
+                                                    Download
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -546,8 +599,8 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                                 placeholder="Type a message or drop voice/files..."
                                 style={{ flex: 1, padding: '0 16px', borderRadius: '12px', border: '1px solid var(--border-default)', background: 'var(--bg-main)', color: 'var(--text-primary)', fontSize: '14px', outline: 'none' }}
                             />
-                            <button onClick={handleSendChat} style={{ padding: '0 20px', borderRadius: '12px', background: (chatInput.trim() || chatFile) ? space.color : 'var(--bg-main)', color: (chatInput.trim() || chatFile) ? 'white' : 'var(--text-muted)', border: 'none', fontWeight: 700, cursor: (chatInput.trim() || chatFile) ? 'pointer' : 'not-allowed', transition: 'all 0.2s' }}>
-                                Send
+                            <button onClick={handleSendChat} disabled={isUploading} style={{ padding: '0 20px', borderRadius: '12px', background: (chatInput.trim() || chatFile) ? space.color : 'var(--bg-main)', color: (chatInput.trim() || chatFile) ? 'white' : 'var(--text-muted)', border: 'none', fontWeight: 700, cursor: (chatInput.trim() || chatFile) && !isUploading ? 'pointer' : 'not-allowed', transition: 'all 0.2s', opacity: isUploading ? 0.5 : 1 }}>
+                                {isUploading ? 'Sending...' : 'Send'}
                             </button>
                         </div>
                     </div>
@@ -628,7 +681,31 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                                 {userPlan === 'basic' && <span style={{ display: 'block', color: '#FFD600', marginTop: '4px', fontSize: '12px' }}>Upgrade to Pro for 6 members per space</span>}
                             </div>
                         </div>
-                        <button onClick={() => setShowSettings(false)} style={{ marginTop: '16px', width: '100%', padding: '11px', borderRadius: '11px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600 }}>Close</button>
+
+                        {/* Danger Zone */}
+                        <div style={{ marginTop: '20px', borderTop: '1px solid var(--border-default)', paddingTop: '20px' }}>
+                            <h4 style={{ fontSize: '13px', fontWeight: 700, color: '#FF5252', marginTop: 0, marginBottom: '12px' }}>Danger Zone</h4>
+
+                            {isAdmin && (
+                                <button
+                                    onClick={handleDelete}
+                                    style={{ width: '100%', padding: '11px', borderRadius: '11px', background: deleteState > 0 ? '#FF5252' : 'transparent', border: '1px solid #FF5252', color: deleteState > 0 ? 'white' : '#FF5252', cursor: 'pointer', fontWeight: 700, marginBottom: '10px', transition: 'all 0.2s' }}
+                                >
+                                    {deleteState === 0 ? 'Delete Workplace' : deleteState === 1 ? 'Are you absolutely sure? Click again' : 'Confirming...'}
+                                </button>
+                            )}
+
+                            {currentUserRole !== 'Owner' && (
+                                <button
+                                    onClick={handleLeave}
+                                    style={{ width: '100%', padding: '11px', borderRadius: '11px', background: 'transparent', border: '1px solid #FF9800', color: '#FF9800', cursor: 'pointer', fontWeight: 700, transition: 'all 0.2s' }}
+                                >
+                                    Leave Workplace
+                                </button>
+                            )}
+                        </div>
+
+                        <button onClick={() => { setShowSettings(false); setDeleteState(0); }} style={{ marginTop: '16px', width: '100%', padding: '11px', borderRadius: '11px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600 }}>Close</button>
                     </div>
                 </div>
             )}
@@ -723,23 +800,38 @@ export default function SpacesPage() {
 
     const [spaces, setSpaces] = useState<Space[]>(DEFAULT_SPACES);
 
-    // Initial load from file db
+    // Initial load from file db and Real-time Polling Engine
     useEffect(() => {
         if (!myVikDashId) return;
-        fetch(`/api/spaces?userId=${myVikDashId}`)
-            .then(r => r.json())
-            .then(data => {
-                // If the user has empty spaces, fallback to DEFAULT_SPACES but save them to backend
-                if (data && data.length > 0) {
-                    setSpaces(data);
-                } else if (data && data.length === 0) {
-                    // Seed the db with defaults for this user
-                    const seed = DEFAULT_SPACES.map(s => ({ ...s, createdByVikDashId: myVikDashId }));
-                    setSpaces(seed);
-                    seed.forEach(spc => fetch('/api/spaces', { method: 'POST', body: JSON.stringify({ action: 'create', space: spc }) }));
-                }
-            })
-            .catch(() => { });
+
+        const fetchSpaces = async () => {
+            try {
+                const res = await fetch(`/api/spaces?userId=${myVikDashId}`);
+                if (!res.ok) return;
+                const data = await res.json();
+
+                setSpaces(prev => {
+                    // Seed if entirely empty on first load
+                    if (prev.length === 0 && data.length === 0) {
+                        const seed = DEFAULT_SPACES.map(s => ({ ...s, createdByVikDashId: myVikDashId }));
+                        seed.forEach(spc => fetch('/api/spaces', { method: 'POST', body: JSON.stringify({ action: 'create', space: spc }), headers: { 'Content-Type': 'application/json' } }).catch(() => { }));
+                        return seed;
+                    }
+                    // Prevent replacing with strictly equal arrays to avoid UI redraw flashes
+                    // Just return fresh data natively, React hook handles standard reconciliation
+                    return data;
+                });
+            } catch (err) {
+                console.error("Failed to fetch spaces live sync", err);
+            }
+        };
+
+        // Fetch immediately
+        fetchSpaces();
+
+        // Start real-time live polling (WhatsApp Group style effect)
+        const intervalId = setInterval(fetchSpaces, 2500);
+        return () => clearInterval(intervalId);
     }, [myVikDashId]);
 
     const syncSpaceUpdate = (action: 'create' | 'update', spc: Space) => {
@@ -792,6 +884,7 @@ export default function SpacesPage() {
                             space={activeSpace}
                             onBack={() => setActiveSpaceId(null)}
                             onUpdate={updated => syncSpaceUpdate('update', updated)}
+                            onDelete={() => { setActiveSpaceId(null); setSpaces(s => s.filter(x => x.id !== activeSpace.id)); }}
                             userPlan={userPlan as 'basic' | 'pro'}
                             currentUserVikDashId={myVikDashId}
                             currentUserName={session?.user?.name || 'You'}

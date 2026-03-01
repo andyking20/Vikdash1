@@ -69,5 +69,16 @@ export async function POST(req: Request) {
         return NextResponse.json({ success: true, space });
     }
 
+    if (body.action === 'delete') {
+        const spaceId = body.spaceId;
+        const { error } = await supabase.from('vikdash_workspaces').delete().eq('id', spaceId);
+
+        const db = getDb();
+        db.workspaces = db.workspaces.filter(w => w.id !== spaceId);
+        saveDb(db);
+
+        return NextResponse.json({ success: true, spaceId });
+    }
+
     return NextResponse.json({ success: false, error: 'unknown action' });
 }
