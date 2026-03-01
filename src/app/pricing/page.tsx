@@ -17,8 +17,7 @@ export default function PricingPage() {
                 'Public Analyzer (20 profiles/mo)',
                 '0 connected platforms',
                 '30-day data range',
-                'Community support',
-                '10 Marko AI queries/mo'
+                'Community support'
             ],
             cta: 'Current Plan',
             highlighted: false,
@@ -33,10 +32,9 @@ export default function PricingPage() {
                 '30 reports/mo (CSV, Excel)',
                 'Public Analyzer access',
                 '3 connected platforms',
-                '7-day data range',
+                '30-day data range',
                 'Team Workspace (up to 3 members)',
-                'Engagement analytics',
-                '500 Marko AI queries/mo'
+                'Engagement analytics'
             ],
             cta: 'Upgrade to Basic',
             highlighted: false,
@@ -55,8 +53,7 @@ export default function PricingPage() {
                 'Team Workspace (up to 10 members)',
                 'Priority support',
                 'Custom branding',
-                'Advanced segment metrics',
-                '1,000 Marko AI queries/mo'
+                'Advanced segment metrics'
             ],
             cta: 'Upgrade to Pro',
             highlighted: true,
@@ -73,10 +70,7 @@ export default function PricingPage() {
                 'Unlimited team members',
                 '3-year data range',
                 'Dedicated account manager',
-                'SLA guarantees (99.9%)',
-                'Webhook notifications',
-                'Custom data retention',
-                '2,000 Marko AI queries/mo'
+                'Custom data retention'
             ],
             cta: 'Contact Sales',
             highlighted: false,
