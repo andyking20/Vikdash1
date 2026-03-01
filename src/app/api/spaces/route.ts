@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { supabase } from '@/lib/supabase';
 import { getDb, saveDb } from '@/lib/serverDb';
 
 export const dynamic = 'force-dynamic';
@@ -7,9 +8,25 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const userId = searchParams.get('userId');
-    const db = getDb();
 
-    let userSpaces = db.workspaces || [];
+    let userSpaces: any[] = [];
+
+    // Attempt Supabase fetch
+    const { data: dbData, error } = await supabase.from('vikdash_workspaces').select('*');
+
+    if (!error && dbData && dbData.length > 0) {
+        // Map snake_case to camelCase
+        userSpaces = dbData.map(w => ({
+            id: w.id, name: w.name, description: w.description, icon: w.icon, color: w.color,
+            createdAt: w.created_at, createdBy: w.created_by, createdByVikDashId: w.created_by_vikdash_id,
+            members: w.members, reports: w.reports, activity: w.activity
+        }));
+    } else {
+        // Fallback
+        const db = getDb();
+        userSpaces = db.workspaces || [];
+    }
+
     if (userId) {
         userSpaces = userSpaces.filter(w =>
             w.createdByVikDashId === userId ||
@@ -23,22 +40,34 @@ export async function GET(req: Request) {
 // Handle Creating Spaces & Updating
 export async function POST(req: Request) {
     const body = await req.json();
-    const db = getDb();
 
     if (body.action === 'create' || body.action === 'update') {
         const space = body.space;
+
+        // Save to Supabase
+        const { error } = await supabase.from('vikdash_workspaces').upsert({
+            id: space.id,
+            name: space.name,
+            description: space.description,
+            icon: space.icon,
+            color: space.color,
+            created_at: space.createdAt || new Date().toISOString(),
+            created_by: space.createdBy,
+            created_by_vikdash_id: space.createdByVikDashId,
+            members: space.members || [],
+            reports: space.reports || [],
+            activity: space.activity || []
+        }, { onConflict: 'id' });
+
+        // Save Fallback
+        const db = getDb();
         const existsIndex = db.workspaces.findIndex(w => w.id === space.id);
-
-        if (existsIndex >= 0) {
-            db.workspaces[existsIndex] = space;
-        } else {
-            db.workspaces.push(space);
-        }
-
+        if (existsIndex >= 0) db.workspaces[existsIndex] = space;
+        else db.workspaces.push(space);
         saveDb(db);
+
         return NextResponse.json({ success: true, space });
     }
 
-    // Quick handle for removing a space maybe?
     return NextResponse.json({ success: false, error: 'unknown action' });
 }

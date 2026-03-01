@@ -64,17 +64,7 @@ function fmtShort(n: number) {
 // MAIN PAGE
 // ═══════════════════════════════════════════════════════════════
 
-// Generate a persistent User ID per user
-function getUserId(email: string): string {
-    const key = `vikdash_uid_${email}`;
-    if (typeof window === 'undefined') return 'srv-' + email;
-    let uid = localStorage.getItem(key);
-    if (!uid) {
-        uid = 'WD-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-        localStorage.setItem(key, uid);
-    }
-    return uid;
-}
+import { getOrCreateVikDashId } from '@/lib/vikdashId';
 
 // Get download count for current month (keyed per user)
 function getMonthlyDownloads(email: string): number {
@@ -98,7 +88,7 @@ export default function ReportsPage() {
     const [isMarkoModalOpen, setisMarkoModalOpen] = useState(false);
     const [activeTab, setActiveTab] = useState('my-reports');
     const userKey = session?.user?.email || 'guest';
-    const userId = getUserId(userKey);
+    const userId = userKey !== 'guest' ? getOrCreateVikDashId(userKey) : '';
     const userPlan: 'free' | 'basic' | 'pro' | 'max' = (userId === 'WD-MM2I96XE-8GWX' || userId === 'WD-MM4VW0YA-YFJR') ? 'max' : 'free';
     const limits = PLAN_LIMITS[userPlan];
     const storageKey = `vikdash_reports_v3_${userKey}`;

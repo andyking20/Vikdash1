@@ -10,17 +10,7 @@ import UpgradePopup from '@/components/UpgradePopup';
 import { useAuth } from '@/components/AuthProvider';
 import { useSession, signIn } from 'next-auth/react';
 
-// Generate a persistent User ID per user (matches the logic in Reports)
-function getUserId(email: string): string {
-    const key = `vikdash_uid_${email}`;
-    if (typeof window === 'undefined') return 'srv-' + email;
-    let uid = localStorage.getItem(key);
-    if (!uid) {
-        uid = 'WD-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-        localStorage.setItem(key, uid);
-    }
-    return uid;
-}
+import { getOrCreateVikDashId } from '@/lib/vikdashId';
 
 export default function SettingsPage() {
     const router = useRouter();
@@ -62,9 +52,8 @@ export default function SettingsPage() {
         sound: false,
     });
 
-    // Compute ID safely (ensures it matches reports page logic)
     const userEmail = session?.user?.email || profileData.email;
-    const userId = getUserId(userEmail);
+    const userId = userEmail ? getOrCreateVikDashId(userEmail) : '';
 
     React.useEffect(() => {
         if (userId) {

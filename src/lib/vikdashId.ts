@@ -3,24 +3,26 @@
 // Stored in localStorage so it persists across sessions.
 
 export function getOrCreateVikDashId(email: string): string {
-    const key = `vikdash_id_${email}`;
-    const existing = localStorage.getItem(key);
-    if (existing) return existing;
+    const oldKey = `vikdash_uid_${email}`;
+    const newKey = `vikdash_id_${email}`;
 
-    // Generate deterministic-looking ID from email hash + random suffix
-    let hash = 0;
-    for (let i = 0; i < email.length; i++) {
-        hash = ((hash << 5) - hash) + email.charCodeAt(i);
-        hash |= 0;
+    // Check both localStorage keys to ensure backwards compatibility
+    let existing = localStorage.getItem(oldKey) || localStorage.getItem(newKey);
+
+    if (existing) {
+        // ALWAYS register globally when loading from localStorage to ensure it hits backend
+        registerUserInRegistry(email, existing);
+        return existing;
     }
-    const part1 = Math.abs(hash).toString(36).toUpperCase().padStart(4, '0').slice(0, 4);
-    const part2 = Math.random().toString(36).toUpperCase().slice(2, 4);
-    const id = `WD-${part1}${part2}`;
-    localStorage.setItem(key, id);
+
+    // Generate deterministic-looking ID fallback
+    const newId = 'WD-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+    localStorage.setItem(newKey, newId);
+    localStorage.setItem(oldKey, newId);
 
     // Register in global user registry (for invite lookups)
-    registerUserInRegistry(email, id);
-    return id;
+    registerUserInRegistry(email, newId);
+    return newId;
 }
 
 export function registerUserInRegistry(email: string, vikdashId: string) {
