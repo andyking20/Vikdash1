@@ -13,11 +13,18 @@ export default function PricingPage() {
             annualPrice: 0,
             description: 'Get started with basic analytics and limited reports.',
             features: [
-                '0 reports (View Only)',
-                'Public Analyzer (20 profiles/mo)',
+                'Public Analyzer access',
+                '❌ Marko File Upload',
+                '❌ Marko Extracts',
+                '❌ Report Downloads',
+                '❌ Team Templates',
+                '❌ Workspaces',
                 '0 connected platforms',
                 '30-day data range',
-                'Community support'
+                'Standard data fetching',
+                'Basic metrics',
+                'Standard branding',
+                'Personalized Marko AI',
             ],
             cta: 'Current Plan',
             highlighted: false,
@@ -29,12 +36,16 @@ export default function PricingPage() {
             annualPrice: 46,
             description: 'For growing creators and small marketing teams.',
             features: [
-                '30 reports/mo (CSV, Excel)',
-                'Public Analyzer access',
+                'Public Analyzer (Unlimited)',
+                'Report Downloads (CSV, Excel)',
+                'Marko File Upload & Extracts',
+                'Team Workspace (up to 3 members)',
                 '3 connected platforms',
                 '30-day data range',
-                'Team Workspace (up to 3 members)',
-                'Engagement analytics'
+                'Standard data fetching',
+                'Engagement analytics',
+                'Standard branding',
+                'Personalized Marko AI',
             ],
             cta: 'Upgrade to Basic',
             highlighted: false,
@@ -46,14 +57,17 @@ export default function PricingPage() {
             annualPrice: 190,
             description: 'For agencies and professional marketing teams.',
             features: [
-                '100 reports/mo (CSV, Excel, PPT)',
-                'Unlimited connected platforms',
-                'Priority data fetching',
-                '2-year data range',
+                'Public Analyzer (Unlimited)',
+                'Report Downloads (CSV, Excel, PPT)',
+                'Marko File Upload & Extracts',
+                'Team Templates (Unlimited)',
                 'Team Workspace (up to 10 members)',
-                'Priority support',
+                'Unlimited connected platforms',
+                '2-year data range',
+                'Priority data fetching',
+                'Advanced segment metrics',
                 'Custom branding',
-                'Advanced segment metrics'
+                'Personalized Marko AI',
             ],
             cta: 'Upgrade to Pro',
             highlighted: true,
@@ -65,12 +79,17 @@ export default function PricingPage() {
             annualPrice: null,
             description: 'For large organizations with custom needs.',
             features: [
-                'Unlimited reports',
+                'Public Analyzer (Unlimited)',
+                'Report Downloads (All formats)',
+                'Marko File Upload & Extracts',
+                'Team Templates (Unlimited)',
+                'Team Workspace (Unlimited)',
                 'Unlimited connected platforms',
-                'Unlimited team members',
-                '3-year data range',
-                'Dedicated account manager',
-                'Custom data retention'
+                '3-year+ data retention',
+                'Priority data fetching',
+                'Custom metrics',
+                'Custom branding',
+                'Personalized Marko AI',
             ],
             cta: 'Contact Sales',
             highlighted: false,
@@ -156,14 +175,27 @@ export default function PricingPage() {
                             </button>
 
                             <ul className="pricing-features-list">
-                                {plan.features.map((feature, idx) => (
-                                    <li key={idx}>
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--chart-positive)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M20 6L9 17l-5-5" />
-                                        </svg>
-                                        {feature}
-                                    </li>
-                                ))}
+                                {plan.features.map((feature, idx) => {
+                                    const isLocked = feature.startsWith('❌');
+                                    const text = isLocked ? feature.replace('❌ ', '') : feature;
+                                    return (
+                                        <li key={idx} style={{
+                                            color: isLocked ? 'var(--text-muted)' : 'inherit',
+                                            opacity: isLocked ? 0.6 : 1,
+                                        }}>
+                                            {isLocked ? (
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF5252" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginRight: '8px' }}>
+                                                    <path d="M18 6L6 18M6 6l12 12" />
+                                                </svg>
+                                            ) : (
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--chart-positive)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginRight: '8px' }}>
+                                                    <path d="M20 6L9 17l-5-5" />
+                                                </svg>
+                                            )}
+                                            {text}
+                                        </li>
+                                    )
+                                })}
                             </ul>
                         </div>
                     ))}
@@ -172,8 +204,7 @@ export default function PricingPage() {
                 {/* Payment Terms Disclaimer */}
                 <div style={{ textAlign: 'center', marginTop: '32px', marginBottom: '16px', fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.6' }}>
                     By upgrading to a paid plan, you agree to our <Link href="/terms-of-service" style={{ color: 'var(--accent-primary)', textDecoration: 'none' }}>Terms of Service</Link>. <br />
-                    Secure payments are processed by Stripe and RevenueCat. We proudly follow and enforce the same terms and conditions as our payment processors. <br />
-                    Users on paid plans are also subject to the <a href="https://stripe.com/legal/end-users" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>Stripe Terms</a> and <a href="https://www.revenuecat.com/terms/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>RevenueCat Terms</a>.
+                    Users on paid plans are also subject to the <a href="https://razorpay.com/terms/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>Razorpay Terms</a>.
                 </div>
 
                 {/* FAQ Section */}
@@ -182,11 +213,11 @@ export default function PricingPage() {
                     <div className="faq-grid">
                         <div className="faq-item">
                             <h4>Can I switch plans anytime?</h4>
-                            <p>Yes! Upgrade or downgrade at any time. Prorated charges apply automatically.</p>
+                            <p>Yes! Upgrade or downgrade at any time. Prorated charges apply automatically. For more information you can drop a mail to support@vikdash.com</p>
                         </div>
                         <div className="faq-item">
                             <h4>What payment methods do you accept?</h4>
-                            <p>All major credit cards via Stripe. Enterprise plans support invoicing.</p>
+                            <p>All major credit cards via Razorpay. Enterprise plans support invoicing.</p>
                         </div>
                         <div className="faq-item">
                             <h4>Is there a free trial for paid plans?</h4>

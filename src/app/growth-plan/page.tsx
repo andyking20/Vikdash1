@@ -33,15 +33,21 @@ const PLANS: PlanTier[] = [
         period: 'forever',
         description: 'Get started with basic analytics and limited reports.',
         features: [
-            '3 reports per month',
-            'Public Analyzer access',
-            '1 connected platform',
-            'CSV export only',
+            'Public Analyzer access (20/mo)',
+            '❌ Report Downloads',
+            '❌ Marko File Upload',
+            '❌ Marko Extracts',
+            '❌ Team Templates',
+            '❌ Workspaces',
+            '0 connected platforms',
             '30-day data range',
-            'Community support',
+            'Standard data fetching',
+            'Basic metrics',
+            'Standard branding',
+            'Personalized Marko AI',
         ],
         color: '#888888',
-        reportLimit: '3/month',
+        reportLimit: '0/month',
         cta: 'Current Plan',
     },
     {
@@ -51,17 +57,19 @@ const PLANS: PlanTier[] = [
         period: '/month',
         description: 'For growing creators and small marketing teams.',
         features: [
-            '10 reports per month',
-            'Public Analyzer (unlimited)',
+            'Public Analyzer (Unlimited)',
+            'Report Downloads (CSV, Excel)',
+            'Marko File Upload & Extracts',
+            'Team Workspace (up to 3 members)',
             '3 connected platforms',
-            'CSV + Excel (XLS) export',
-            '1-year data range',
-            'Automated weekly reports',
-            'Email support',
+            '30-day data range',
+            'Standard data fetching',
             'Engagement analytics',
+            'Standard branding',
+            'Personalized Marko AI',
         ],
         color: '#FFD600',
-        reportLimit: '10/month',
+        reportLimit: '30/month',
         cta: 'Upgrade to Basic',
     },
     {
@@ -71,22 +79,22 @@ const PLANS: PlanTier[] = [
         period: '/month',
         description: 'For agencies and professional marketing teams.',
         features: [
-            'Unlimited reports',
-            'All platforms connected',
-            'Priority data fetching',
-            'CSV + Excel + PDF export',
+            'Public Analyzer (Unlimited)',
+            'Report Downloads (CSV, Excel, PPT)',
+            'Marko File Upload & Extracts',
+            'Team Templates (Unlimited)',
+            'Team Workspace (up to 10 members)',
+            'Unlimited connected platforms',
             '2-year data range',
-            'Automated daily/weekly/monthly reports',
-            'Team collaboration (up to 10)',
-            'API access',
-            'Priority support',
+            'Priority data fetching',
+            'Advanced segment metrics',
             'Custom branding',
-            'Advanced engagement metrics',
+            'Personalized Marko AI',
         ],
         highlight: true,
         badge: '⭐ Most Popular',
         color: '#FF0000',
-        reportLimit: 'Unlimited',
+        reportLimit: '100/month',
         cta: 'Upgrade to Pro',
     },
     {
@@ -96,17 +104,17 @@ const PLANS: PlanTier[] = [
         period: '',
         description: 'For large organizations with custom needs.',
         features: [
-            'Everything in Pro',
-            'Unlimited team members',
-            'Custom integrations',
-            '3-year data range',
-            'Dedicated account manager',
-            'SLA guarantees (99.9%)',
-            'Custom data retention',
-            'White-label option',
-            'SSO / SAML authentication',
-            'Webhook notifications',
-            'Bulk export API',
+            'Public Analyzer (Unlimited)',
+            'Report Downloads (All formats)',
+            'Marko File Upload & Extracts',
+            'Team Templates (Unlimited)',
+            'Team Workspace (Unlimited)',
+            'Unlimited connected platforms',
+            '3-year+ data retention',
+            'Priority data fetching',
+            'Custom metrics',
+            'Custom branding',
+            'Personalized Marko AI',
         ],
         color: '#00E676',
         reportLimit: 'Unlimited',
@@ -174,7 +182,7 @@ export default function GrowthPlanPage() {
                                     transition: 'all 0.2s',
                                 }}
                             >
-                                Yearly <span style={{ fontSize: '11px', color: billingCycle === 'yearly' ? '#FFD600' : '#00E676' }}>Save 20%</span>
+                                Yearly <span style={{ fontSize: '11px', color: billingCycle === 'yearly' ? '#FFD600' : '#00E676' }}>Save 5%</span>
                             </button>
                         </div>
                     </div>
@@ -188,7 +196,7 @@ export default function GrowthPlanPage() {
                         margin: '0 auto',
                     }}>
                         {PLANS.map(plan => {
-                            const yearlyPrice = plan.price === '$49' ? '$39' : plan.price === '$200' ? '$160' : plan.price;
+                            const yearlyPrice = plan.price === '$49' ? '$46' : plan.price === '$200' ? '$190' : plan.price;
                             const displayPrice = billingCycle === 'yearly' && plan.price !== '$0' && plan.price !== 'Custom'
                                 ? yearlyPrice : plan.price;
 
@@ -278,16 +286,24 @@ export default function GrowthPlanPage() {
                                         listStyle: 'none', padding: 0, margin: '0 0 24px 0',
                                         flex: 1,
                                     }}>
-                                        {plan.features.map((f, i) => (
-                                            <li key={i} style={{
-                                                display: 'flex', alignItems: 'flex-start', gap: '8px',
-                                                fontSize: '13px', color: 'var(--text-secondary)',
-                                                marginBottom: '10px', lineHeight: '1.4',
-                                            }}>
-                                                <span style={{ color: '#00E676', fontSize: '14px', flexShrink: 0, marginTop: '1px' }}>✓</span>
-                                                {f}
-                                            </li>
-                                        ))}
+                                        {plan.features.map((f, i) => {
+                                            const isLocked = f.startsWith('❌');
+                                            const text = isLocked ? f.replace('❌ ', '') : f;
+                                            return (
+                                                <li key={i} style={{
+                                                    display: 'flex', alignItems: 'flex-start', gap: '8px',
+                                                    fontSize: '13px', color: isLocked ? 'var(--text-muted)' : 'var(--text-secondary)',
+                                                    marginBottom: '10px', lineHeight: '1.4',
+                                                    textDecoration: isLocked ? 'line-through' : 'none',
+                                                    opacity: isLocked ? 0.6 : 1,
+                                                }}>
+                                                    <span style={{ color: isLocked ? '#FF5252' : '#00E676', fontSize: '14px', flexShrink: 0, marginTop: '1px' }}>
+                                                        {isLocked ? '✕' : '✓'}
+                                                    </span>
+                                                    {text}
+                                                </li>
+                                            )
+                                        })}
                                     </ul>
 
                                     {/* CTA Button */}
@@ -327,11 +343,15 @@ export default function GrowthPlanPage() {
                             },
                             {
                                 q: 'Can I upgrade or downgrade anytime?',
-                                a: 'Yes! You can change your plan at any time. When upgrading, you get immediate access. When downgrading, changes take effect at the next billing cycle.',
+                                a: 'Yes! You can change your plan at any time. When upgrading, you get immediate access. When downgrading, changes take effect at the next billing cycle. For more information, you can drop a mail to support@vikdash.com.',
                             },
                             {
                                 q: 'What happens if I hit my report limit?',
                                 a: 'You\'ll see a prompt to upgrade your plan. Your existing reports and data remain safe.',
+                            },
+                            {
+                                q: 'What payment methods do you accept?',
+                                a: 'All major credit cards via Razorpay. Enterprise plans support invoicing.',
                             },
                         ].map((faq, i) => (
                             <div key={i} style={{
