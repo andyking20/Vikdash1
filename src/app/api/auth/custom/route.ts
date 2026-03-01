@@ -3,21 +3,18 @@ import { getUserByEmail, saveUser, UserDb, generateVikDashId, saveOtp, verifyOtp
 import bcrypt from 'bcryptjs';
 import nodemailer from 'nodemailer';
 
-// Free Ethereal Email for dev OTP testing.
-// In production, user will replace with SendGrid/Brevo/Resend in ENV.
-let testAccount: nodemailer.TestAccount | null = null;
+// Real SMTP Config (Zoho Mail, Resend, Sendgrid, etc.)
 let transporter: nodemailer.Transporter | null = null;
 
 async function sendEmail(to: string, otp: string) {
     if (!transporter) {
-        testAccount = await nodemailer.createTestAccount();
         transporter = nodemailer.createTransport({
-            host: "smtp.ethereal.email",
-            port: 587,
-            secure: false, // true for 465, false for other ports
+            host: process.env.SMTP_HOST || "smtp.zoho.in", // Or smtp.zoho.com depending on your Zoho region
+            port: parseInt(process.env.SMTP_PORT || "465"),
+            secure: true, // true for 465, false for other ports (587)
             auth: {
-                user: testAccount.user, // generated ethereal user
-                pass: testAccount.pass, // generated ethereal password
+                user: process.env.SMTP_USER,
+                pass: process.env.SMTP_PASSWORD,
             },
         });
     }
@@ -37,7 +34,7 @@ async function sendEmail(to: string, otp: string) {
     `;
 
     const info = await transporter.sendMail({
-        from: '"VikDash Support Admin" <support@vikdash.com>', // sender address
+        from: `"${process.env.SMTP_FROM_NAME || 'VikDash Support Admin'}" <${process.env.SMTP_USER || 'support@vikdash.com'}>`, // sender address
         to, // list of receivers
         subject: "VikDash - Your Verification OTP Code", // Subject line
         text: `Your OTP is: ${otp}. It expires in 1 minute.`, // plain text body
@@ -47,8 +44,9 @@ async function sendEmail(to: string, otp: string) {
     console.log("==========================================");
     console.log("OTP EMAIL SENT SUCCESSFULLY VIA SECURE SMTP");
     console.log("Message sent to: %s", to);
-    console.log("Preview OTP Email URL: %s", nodemailer.getTestMessageUrl(info));
-    console.log("Real OTP in email is: " + otp);
+    if (info.messageId) {
+        console.log("Message ID: %s", info.messageId);
+    }
     console.log("==========================================");
 }
 
