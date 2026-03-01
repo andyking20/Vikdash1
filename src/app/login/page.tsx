@@ -243,7 +243,7 @@ export default function LoginPage() {
                             VikDash uses <strong>Google APIs</strong> (YouTube, GA4, Google Ads) and <strong>Meta APIs</strong> (Facebook Pages, Instagram Business) to securely fetch your marketing data and display it in a unified dashboard.
                         </p>
                         <p style={{ lineHeight: 1.5 }}>
-                            We do not sell this data. You can disconnect your accounts at any time. For support, contact <a href="mailto:support@vikdash.com" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>support@vikdash.com</a>.
+                            We do not sell this data. You can disconnect your accounts at any time. For more details, contact us on <a href="mailto:support@vikdash.com" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>support@vikdash.com</a>.
                         </p>
                     </div>
                 </div>

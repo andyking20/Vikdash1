@@ -43,10 +43,10 @@ export default function PrivacyPolicy() {
                 <li>Users may disconnect their Meta and Google accounts at any time.</li>
             </ul>
 
-            <h2 style={{ fontSize: '24px', margin: '30px 0 15px', borderBottom: '1px solid var(--border-default)', paddingBottom: '10px' }}>4. Data Retention</h2>
+            <h2 style={{ fontSize: '24px', margin: '30px 0 15px', borderBottom: '1px solid var(--border-default)', paddingBottom: '10px' }}>4. Data Retention & Storage Limitations</h2>
             <p style={{ marginBottom: '20px' }}>
                 We retain data only while the account remains connected.
-                Users may request deletion at any time.
+                Users may request deletion at any time. In order to ensure platform stability, VikDash enforces tiered data storage limitations relative to your active subscription plan. Data that exceeds these limits may be blocked from upload or automatically pruned according to system safety rules. For more details on active limits, contact us on support@vikdash.com.
             </p>
 
             <h2 style={{ fontSize: '24px', margin: '30px 0 15px', borderBottom: '1px solid var(--border-default)', paddingBottom: '10px' }}>5. Data Deletion Instructions</h2>

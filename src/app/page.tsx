@@ -295,8 +295,9 @@ export default function Home() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px' }}>
               <Link href="/privacy-policy" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Privacy Policy</Link>
               <Link href="/terms-of-service" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Terms of Service</Link>
-              <Link href="/data-deletion" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Data Deletion</Link>
-              <a href="mailto:support@vikdash.com" style={{ color: 'var(--accent-primary)', textDecoration: 'none' }}>support@vikdash.com</a>
+              <a href="mailto:support@vikdash.com" style={{ color: 'var(--text-secondary)', fontSize: '12px', marginTop: '16px', display: 'block', textDecoration: 'none' }}>
+                For more details, contact us on <span style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>support@vikdash.com</span>
+              </a>
             </div>
           </div>
         </footer>

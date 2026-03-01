@@ -80,9 +80,17 @@ export default function PrivacyPolicyPage() {
                 </section>
 
                 <section style={{ marginBottom: '32px' }}>
-                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>8. Contact Us</h2>
+                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>8. Data Storage Limitations</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
-                        If you have questions or comments about this Privacy Policy, please contact us at:<br />
+                        In order to ensure performance and maintain compliance, VikDash enforces specific data storage limitations mapped directly to your active subscription plan. Once you hit your personal storage limit, uploaded files or reports may be restricted until space is cleared or the plan is upgraded. For more details, contact us on support@vikdash.com.
+                    </p>
+                </section>
+
+                <section style={{ marginBottom: '32px' }}>
+                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>9. Contact Us</h2>
+                    <p style={{ color: 'var(--text-secondary)' }}>
+                        If you have questions or comments about this Privacy Policy, for more details, contact us on:
+                        <br />
                         <strong>Email:</strong> support@vikdash.com
                     </p>
                 </section>

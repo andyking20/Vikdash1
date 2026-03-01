@@ -58,8 +58,8 @@ export default function TermsOfServicePage() {
                 <section style={{ marginBottom: '32px' }}>
                     <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>5. Fees, Limitations, and Reports</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
-                        Reports are generated based on Subscription tiers (e.g., Free, Basic, Pro, Enterprise).
-                        We enforce strict limits on the number of generated and downloaded data reports in accordance with your chosen tier. Any attempt to deliberately bypass report download limit counters, manipulate API restrictions, or abuse endpoints via automated scripting will result in immediate API revocation and account closure.
+                        Reports and Workplaces are generated based on Subscription tiers (e.g., Free, Basic, Pro, Enterprise).
+                        We enforce strict limits on the number of generated reports, total members per workplace, and total aggregated file storage capacity (MBs) in accordance with your chosen tier. By using the app, you explicitly acknowledge that uploading files past your storage limit requires deleting files to free up space or upgrading your plan. Any attempt to deliberately bypass report download limit counters, manipulate API restrictions, or abuse endpoints via automated scripting will result in immediate API revocation and account closure. For more details on your active plan limits or other queries, contact us on support@vikdash.com.
                     </p>
                 </section>
 
@@ -88,8 +88,8 @@ export default function TermsOfServicePage() {
                 <section style={{ marginBottom: '32px' }}>
                     <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>9. Contact Us</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
-                        If you have any questions relating directly to these Terms of Service, reach out to us at:<br />
-                        <strong>Email:</strong> legal@vikdash.com
+                        If you have any questions relating directly to these Terms of Service, for more details, contact us on:<br />
+                        <strong>Email:</strong> support@vikdash.com
                     </p>
                 </section>
             </main>

@@ -100,6 +100,7 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
     // Chat Filter States
     const [chatSearch, setChatSearch] = useState('');
     const [chatDate, setChatDate] = useState('');
+    const [isFullscreenChat, setIsFullscreenChat] = useState(false);
 
     // Voice Recording States
     const [isRecording, setIsRecording] = useState(false);
@@ -135,7 +136,12 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
             if (a.user === currentUserName && a.action === 'shared a file' && a.target.includes('|||')) {
                 const match = a.target.match(/\(([\d.]+)MB\)/);
                 if (match) {
-                    totalStorageUsedMB += parseFloat(match[1]);
+                    const sz = parseFloat(match[1]);
+                    totalStorageUsedMB += sz;
+                    const fNameStr = a.target.split('|||')[0].trim();
+                    const fName = fNameStr.replace(/\s\([\d.]+MB\)$/, ''); // clean name
+                    const fId = a.target.split('|||')[1];
+                    myAllFiles.push({ file: { id: fId, title: fName, size: `${sz.toFixed(2)} MB`, type: 'Image', platform: 'Chat', addedBy: a.user, addedAt: a.time.split('T')[0], downloads: 0 }, spaceId: s.id, spaceName: s.name });
                 }
             }
         });
@@ -257,7 +263,7 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
                 if (res.ok) {
                     const data = await res.json();
                     reportId = data.id;
-                    actualSize = `${(data.metadata.compressedSize / 1048576).toFixed(2)} MB (Compressed)`;
+                    actualSize = `${(data.metadata.compressedSize / 1048576).toFixed(2)} MB`;
                 } else {
                     const errPayload = await res.json().catch(() => ({ error: 'Unknown error' }));
                     alert(`Failed to upload file: ${errPayload.error || 'Server rejected file'}. Please try again.`);
@@ -684,17 +690,6 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
                                 <h3 style={{ margin: 0, fontWeight: 800, fontSize: '18px', color: 'var(--text-primary)' }}>Storage Manager</h3>
                                 <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--text-secondary)' }}>Manage your personal file storage across all your workspaces.</p>
                             </div>
-                            <div style={{ textAlign: 'right' }}>
-                                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Storage Limits</div>
-                                <div style={{ fontSize: '18px', fontWeight: 800, color: totalStorageUsedMB > STORAGE_LIMIT_MB * 0.9 ? '#FF5252' : '#00E676' }}>
-                                    {totalStorageUsedMB.toFixed(1)} MB <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>/ {STORAGE_LIMIT_MB} MB</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Progress Bar */}
-                        <div style={{ width: '100%', height: '8px', background: 'var(--bg-main)', borderRadius: '99px', overflow: 'hidden' }}>
-                            <div style={{ width: `${Math.min(100, (totalStorageUsedMB / STORAGE_LIMIT_MB) * 100)}%`, height: '100%', background: totalStorageUsedMB > STORAGE_LIMIT_MB * 0.9 ? '#FF5252' : totalStorageUsedMB > STORAGE_LIMIT_MB * 0.7 ? '#FFD600' : '#00E676', transition: 'width 0.3s ease' }} />
                         </div>
 
                         {totalStorageUsedMB >= STORAGE_LIMIT_MB && (
@@ -734,12 +729,15 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
 
             {/* Tab: Chat */}
             {tab === 'chat' && (
-                <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', display: 'flex', flexDirection: 'column', height: '500px', overflow: 'hidden' }}>
+                <div style={isFullscreenChat ? { position: 'fixed', inset: 20, zIndex: 9999, background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', display: 'flex', flexDirection: 'column', boxShadow: '0 24px 64px rgba(0,0,0,0.6)' } : { background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', display: 'flex', flexDirection: 'column', height: '500px', overflow: 'hidden' }}>
                     <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-default)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>Workplace Chat</span>
                         <div style={{ display: 'flex', gap: '8px' }}>
                             <input type="date" value={chatDate} onChange={e => setChatDate(e.target.value)} style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid var(--border-default)', background: 'var(--bg-main)', color: 'var(--text-primary)', fontSize: '12px' }} />
                             <input type="text" placeholder="Search chat..." value={chatSearch} onChange={e => setChatSearch(e.target.value)} style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid var(--border-default)', background: 'var(--bg-main)', color: 'var(--text-primary)', fontSize: '12px', width: '130px' }} />
+                            <button onClick={() => setIsFullscreenChat(!isFullscreenChat)} style={{ background: 'var(--bg-main)', border: '1px solid var(--border-default)', color: 'var(--text-primary)', borderRadius: '8px', padding: '6px 10px', cursor: 'pointer', fontSize: '14px' }}>
+                                {isFullscreenChat ? '🗗' : '🗖'}
+                            </button>
                         </div>
                     </div>
 
