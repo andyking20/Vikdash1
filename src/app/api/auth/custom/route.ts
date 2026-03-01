@@ -1,22 +1,21 @@
 import { NextResponse } from 'next/server';
 import { getUserByEmail, saveUser, UserDb, generateVikDashId, saveOtp, verifyOtp, logOtpRequest, checkOtpRateLimit } from '@/lib/auth-db';
 import bcrypt from 'bcryptjs';
-import nodemailer from 'nodemailer';
+import Mailjet from 'node-mailjet';
 
-// Real SMTP Config (Zoho Mail, Resend, Sendgrid, etc.)
-let transporter: nodemailer.Transporter | null = null;
+// Mailjet REST API Config
+let mailjetClient: any = null;
 
 async function sendEmail(to: string, otp: string, type: 'register' | 'forgot', name?: string) {
-    if (!transporter) {
-        transporter = nodemailer.createTransport({
-            host: process.env.SMTP_HOST || "in-v3.mailjet.com",
-            port: parseInt(process.env.SMTP_PORT || "587"),
-            secure: process.env.SMTP_PORT === "465",
-            auth: {
-                user: process.env.MAILJET_API_KEY || "242d70c9de3fe09ac8b9f9115f6757df", // Username MUST be the API Key
-                pass: process.env.MAILJET_SECRET_KEY || process.env.SMTP_PASSWORD, // Password MUST be the Secret Key
-            },
-        });
+    if (!mailjetClient) {
+        const apiKey = process.env.MAILJET_API_KEY || "242d70c9de3fe09ac8b9f9115f6757df";
+        const apiSecret = process.env.MAILJET_SECRET_KEY || process.env.SMTP_PASSWORD;
+
+        if (!apiSecret) {
+            throw new Error("Missing Mailjet Secret Key. Please add MAILJET_SECRET_KEY dynamically to Vercel and Redeploy.");
+        }
+
+        mailjetClient = Mailjet.apiConnect(apiKey, apiSecret);
     }
 
     const userName = name || 'there';
@@ -85,19 +84,36 @@ async function sendEmail(to: string, otp: string, type: 'register' | 'forgot', n
         `;
     }
 
-    const info = await transporter.sendMail({
-        from: `"${process.env.SMTP_FROM_NAME || 'VikDash Support'}" <${process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || 'support@vikdash.com'}>`, // sender address
-        to, // list of receivers
-        subject: subjectLine, // Subject line
-        text: `Your OTP is: ${otp}. It expires in 2 minutes.`, // plain text body
-        html: htmlContent, // html body
-    });
+    const requestPayload = {
+        Messages: [
+            {
+                From: {
+                    Email: process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || 'support@vikdash.com',
+                    Name: process.env.SMTP_FROM_NAME || 'VikDash Support'
+                },
+                To: [
+                    {
+                        Email: to,
+                        Name: userName
+                    }
+                ],
+                Subject: subjectLine,
+                TextPart: `Your OTP is: ${otp}. It expires in 2 minutes.`,
+                HTMLPart: htmlContent
+            }
+        ]
+    };
+
+    const request = await mailjetClient
+        .post('send', { version: 'v3.1' })
+        .request(requestPayload);
 
     console.log("==========================================");
-    console.log("OTP EMAIL SENT SUCCESSFULLY VIA SECURE SMTP");
+    console.log("OTP EMAIL SENT SUCCESSFULLY VIA MAILJET NATIVE API");
     console.log("Message sent to: %s", to);
-    if (info.messageId) {
-        console.log("Message ID: %s", info.messageId);
+    if (request.body && request.body.Messages && request.body.Messages[0]) {
+        console.log("Status: %s", request.body.Messages[0].Status);
+        console.log("Message ID: %s", request.body.Messages[0].To[0].MessageID);
     }
     console.log("==========================================");
 }
@@ -253,9 +269,9 @@ export async function POST(request: Request) {
 
     } catch (e: any) {
         console.error('API Error:', e);
-        // Explicitly format nodemailer missing credentials error
+        // Explicitly format Mailjet missing credentials error
         let errorMessage = e.message || 'Internal server error.';
-        if (errorMessage.includes('Missing credentials')) {
+        if (errorMessage.includes('Missing credentials') || errorMessage.includes('API_SECRET is required') || errorMessage.includes('Missing Mailjet Secret')) {
             errorMessage = 'Mail server configuration failed: Missing Mailjet Secret Key. Please add MAILJET_SECRET_KEY dynamically to Vercel and Redeploy.';
         }
         return NextResponse.json({ error: errorMessage }, { status: 500 });
