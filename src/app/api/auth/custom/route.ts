@@ -26,7 +26,7 @@ async function sendEmail(to: string, otp: string) {
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px;">
         <h2 style="color: #ff3333; text-align: center; margin-bottom: 30px;">VikDash Support Admin</h2>
         <p style="color: #333; font-size: 16px;">Hello,</p>
-        <p style="color: #555; font-size: 16px; line-height: 1.5;">Please use the verification code below to confirm your request. This code is valid for 15 minutes.</p>
+        <p style="color: #555; font-size: 16px; line-height: 1.5;">Please use the verification code below to confirm your request. This code is valid for 1 minute.</p>
         <div style="background-color: #f9f9f9; border-radius: 8px; padding: 24px; text-align: center; margin: 30px 0; border: 1px dashed #ccc;">
             <span style="font-size: 36px; font-weight: bold; letter-spacing: 6px; color: #111;">${otp}</span>
         </div>
@@ -40,7 +40,7 @@ async function sendEmail(to: string, otp: string) {
         from: '"VikDash Support Admin" <support@vikdash.com>', // sender address
         to, // list of receivers
         subject: "VikDash - Your Verification OTP Code", // Subject line
-        text: `Your OTP is: ${otp}. It expires in 15 minutes.`, // plain text body
+        text: `Your OTP is: ${otp}. It expires in 1 minute.`, // plain text body
         html: htmlContent, // html body
     });
 
@@ -64,10 +64,7 @@ export async function POST(request: Request) {
             const existing = await getUserByEmail(email);
 
             if (existing) {
-                if (existing.provider !== 'local') {
-                    return NextResponse.json({ error: `You previously signed up via ${existing.provider}. Please login using that.` }, { status: 400 });
-                }
-                if (existing.is_verified) {
+                if (existing.is_verified && existing.password_hash) {
                     return NextResponse.json({ error: 'Email already exists. Please sign in.' }, { status: 400 });
                 }
             }
@@ -129,8 +126,8 @@ export async function POST(request: Request) {
         else if (action === 'forgot') {
             const { email } = body;
             const existing = await getUserByEmail(email);
-            if (!existing || existing.provider !== 'local') {
-                return NextResponse.json({ error: 'Account not found or registered via external provider.' }, { status: 400 });
+            if (!existing) {
+                return NextResponse.json({ error: 'Account not found.' }, { status: 400 });
             }
 
             // Generate OTP

@@ -2,7 +2,8 @@ import fs from 'fs/promises';
 import path from 'path';
 import bcrypt from 'bcryptjs';
 
-const DATA_DIR = path.join(process.cwd(), '.vikdash_data');
+const isVercel = process.env.VERCEL === '1' || process.env.VERCEL === 'true' || process.env.NEXT_PUBLIC_VERCEL_ENV;
+const DATA_DIR = isVercel ? '/tmp/.vikdash_data' : path.join(process.cwd(), '.vikdash_data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
 const OTPS_FILE = path.join(DATA_DIR, 'otps.json');
@@ -101,7 +102,7 @@ export async function saveOtp(email: string, otp: string, type: 'register' | 'fo
     const otps = await getOtps();
     // Keep only the latest for an email
     const filtered = otps.filter(o => o.email !== email || o.type !== type);
-    filtered.push({ email, otp, type, expires_at: Date.now() + 15 * 60 * 1000 }); // 15 mins expiry
+    filtered.push({ email, otp, type, expires_at: Date.now() + 1 * 60 * 1000 }); // 1 min expiry
     await fs.writeFile(OTPS_FILE, JSON.stringify(filtered, null, 2));
 }
 

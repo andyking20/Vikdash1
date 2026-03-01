@@ -58,10 +58,6 @@ export default function PrivacyPolicyPage() {
                     <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--chart-positive)' }}>5. Highest Data Privacy Standard (Strict Rule)</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
                         We follow the highest privacy of data. Unlike other open-source or public AI platforms that use your data or prompts to train their generalized models, VikDash exclusively powers its own localized models which strictly <strong>secures your data</strong>.
-                        <br /><br />
-                        <strong>Whatever sensitive information you are about to give to our AI agent is strictly legitimized to our own files, completely segregated per user profile, and NEVER used to train upstream models. We are not selling your data or accessing your custom chats for arbitrary purposes.</strong>
-                        <br /><br />
-                        Our absolute privacy guarantee ensures that brands, agencies, and high-influence creators can confidently formulate strategies and share sensitive metrics, knowing their digital footprint remains private.
                     </p>
                 </section>
 

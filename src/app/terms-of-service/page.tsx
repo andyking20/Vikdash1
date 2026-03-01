@@ -81,10 +81,7 @@ export default function TermsOfServicePage() {
                 <section style={{ marginBottom: '32px' }}>
                     <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>8. Highest Data Privacy Standard</h2>
                     <p style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>
-                        We follow the highest privacy standard of data handling. Unlike other open-source or public AI platforms that may use your data to train their generalized models, VikDash exclusively powers its own localized models which strictly secures your data. Whatever sensitive information you provide to the Marko AI agent is kept 100% private to you and is firmly blocked from upstream model training.
-                    </p>
-                    <p style={{ color: 'var(--text-secondary)' }}>
-                        Your files, customized chats, and fetched API metrics are entirely locked to our isolated destination—they are strictly legitimized to our own files, never sold, and never breached. This architecture ensures that brands, agencies, and high-influence creators can securely analyze their personal and sensible information knowing their footprint remains completely segregated per user profile.
+                        We follow the highest privacy standard of data handling. Unlike other open-source or public AI platforms that may use your data to train their generalized models, VikDash exclusively powers its own localized models which strictly secures your data.
                     </p>
                 </section>
 
