@@ -412,8 +412,52 @@
           "platforms": []
         }
       ],
-      "reports": [],
-      "activity": [],
+      "reports": [
+        {
+          "id": "report_1772351705058_r4c9iy",
+          "title": "fhgvb",
+          "platform": "Instagram",
+          "addedBy": "Youth voice.",
+          "addedAt": "2026-03-01",
+          "type": "PDF",
+          "size": "1.49 MB (Compressed)",
+          "downloads": 1
+        }
+      ],
+      "activity": [
+        {
+          "id": "a-1772351795532",
+          "user": "Youth voice.",
+          "action": "downloaded",
+          "target": "Generated Image September 13, 2025 - 1_20PM.png (1.5MB)",
+          "time": "Just now",
+          "icon": "⬇️"
+        },
+        {
+          "id": "msg-1772351792986",
+          "user": "Youth voice.",
+          "action": "shared a file",
+          "target": "Generated Image September 13, 2025 - 1_20PM.png (1.5MB)|||report_1772351792979_ovitz2",
+          "time": "2026-03-01T07:56:32.986Z",
+          "icon": "📎"
+        },
+        {
+          "id": "a-1772351708805",
+          "user": "Youth voice.",
+          "action": "downloaded",
+          "target": "fhgvb",
+          "time": "Just now",
+          "icon": "⬇️"
+        },
+        {
+          "id": "a-1772351705063",
+          "user": "Youth voice.",
+          "action": "uploaded",
+          "target": "fhgvb",
+          "time": "Just now",
+          "icon": "📤"
+        }
+      ],
       "createdByVikDashId": "WD-MM6BW84S-4TFH"
     }
   ]
