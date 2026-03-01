@@ -3,6 +3,7 @@ import zlib from 'zlib';
 import { promisify } from 'util';
 import fs from 'fs/promises';
 import path from 'path';
+import os from 'os';
 
 // Use GZIP — the safest lossless compression for any file type (images, PDFs, CSV, PPT, etc.)
 const gzip = promisify(zlib.gzip);
@@ -65,8 +66,9 @@ export async function POST(req: NextRequest) {
             uploadedAt: new Date().toISOString(),
         };
 
-        const rootDir = process.cwd();
-        const reportsDir = path.join(rootDir, 'data/reports');
+        const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+        const rootDir = isProd ? os.tmpdir() : process.cwd();
+        const reportsDir = path.join(rootDir, isProd ? 'reports' : 'data/reports');
         await fs.mkdir(reportsDir, { recursive: true }).catch(() => { });
 
         // Store compressed file natively in backend memory 

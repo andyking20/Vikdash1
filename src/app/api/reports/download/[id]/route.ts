@@ -15,8 +15,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         let compressedBuffer: Buffer | null = null;
 
         // 1. Fetch from Local Filesystem Memory
-        const rootDir = process.cwd();
-        const reportsDir = path.join(rootDir, 'data/reports');
+        const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+        const rootDir = isProd ? require('os').tmpdir() : process.cwd();
+        const reportsDir = path.join(rootDir, isProd ? 'reports' : 'data/reports');
 
         try {
             const raw = await fs.readFile(path.join(reportsDir, `${id}.meta.json`), 'utf-8');
@@ -57,15 +58,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
             `[DOWNLOAD] ${metadata.originalName} | ${decompressedBuffer.length} bytes decompressed | user: ${metadata.uploader}`
         );
 
-        // ── 3.5. Delete file exactly as requested after reading it ────
-        try {
-            const reportsDir = path.join(process.cwd(), 'data/reports');
-            await fs.unlink(path.join(reportsDir, `${id}.gz`)).catch(() => null);
-            await fs.unlink(path.join(reportsDir, `${id}.zlib`)).catch(() => null);
-            await fs.unlink(path.join(reportsDir, `${id}.meta.json`)).catch(() => null);
-        } catch (e) { }
-
-        // ── 4. Serve the exact original file ──────────────────────────
+        // ── 3.5. Clean Memory ────
+        // (Decompressed copy lives and dies in RAM dynamically, compressed binary stays on disk)
         // Use RFC 5987 encoding for Unicode filenames (handles spaces, Hindi characters, etc.)
         const encodedName = encodeURIComponent(metadata.originalName).replace(/%20/g, '%20');
         const asciiName = metadata.originalName.replace(/[^\x20-\x7E]/g, '_');

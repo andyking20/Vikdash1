@@ -209,9 +209,17 @@ function SpaceDetail({ space, onBack, onUpdate, onDelete, userPlan, currentUserV
                     const data = await res.json();
                     reportId = data.id;
                     actualSize = `${(data.metadata.compressedSize / 1048576).toFixed(2)} MB (Compressed)`;
+                } else {
+                    const errPayload = await res.json().catch(() => ({ error: 'Unknown error' }));
+                    alert(`Failed to upload file: ${errPayload.error || 'Server rejected file'}. Please try again.`);
+                    setIsUploading(false);
+                    return; // Abort saving the report entirely
                 }
             } catch (err) {
                 console.error('Upload failed', err);
+                alert(`Network error during upload. Please try again.`);
+                setIsUploading(false);
+                return; // Abort
             }
         }
 
