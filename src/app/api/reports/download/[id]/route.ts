@@ -3,7 +3,7 @@ import zlib from 'zlib';
 import { promisify } from 'util';
 import fs from 'fs/promises';
 import path from 'path';
-import { supabase } from '@/lib/supabase';
+// import { supabase } from '@/lib/supabase';
 
 // Match exactly the compressor used in upload (gzip → gunzip)
 const gunzip = promisify(zlib.gunzip);
@@ -14,34 +14,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         let metadata: any;
         let compressedBuffer: Buffer | null = null;
 
-        // 1. Fetch from Supabase (NEW Permanent Method)
-        const { data: dbFile, error: dbError } = await supabase.from('vikdash_files').select('*').eq('id', id).single();
+        // 1. Fetch from Local Filesystem Memory
+        const rootDir = process.cwd();
+        const reportsDir = path.join(rootDir, 'data/reports');
 
-        if (dbFile && dbFile.data) {
-            metadata = dbFile.metadata || { originalName: dbFile.name, mimeType: dbFile.mime_type, uploader: 'system' };
-            compressedBuffer = Buffer.from(dbFile.data, 'base64');
-        } else {
-            // 2. Fallback to Local Filesystem (Old Ephemeral Method)
-            const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
-            const baseDir = isProd ? require('os').tmpdir() : process.cwd();
-            const reportsDir = path.join(baseDir, isProd ? 'reports' : 'data/reports');
+        try {
+            const raw = await fs.readFile(path.join(reportsDir, `${id}.meta.json`), 'utf-8');
+            metadata = JSON.parse(raw);
 
             try {
-                const raw = await fs.readFile(path.join(reportsDir, `${id}.meta.json`), 'utf-8');
-                metadata = JSON.parse(raw);
-
-                try {
-                    compressedBuffer = await fs.readFile(path.join(reportsDir, `${id}.gz`));
-                } catch {
-                    try {
-                        compressedBuffer = await fs.readFile(path.join(reportsDir, `${id}.zlib`));
-                    } catch {
-                        // Missing completely
-                    }
-                }
+                compressedBuffer = await fs.readFile(path.join(reportsDir, `${id}.gz`));
             } catch {
-                // Metadata JSON missing
+                try {
+                    compressedBuffer = await fs.readFile(path.join(reportsDir, `${id}.zlib`));
+                } catch {
+                    // Missing completely
+                }
             }
+        } catch {
+            // Metadata JSON missing
         }
 
         if (!compressedBuffer || !metadata) {
@@ -68,11 +59,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
         // ── 3.5. Delete file exactly as requested after reading it ────
         try {
-            await supabase.from('vikdash_files').delete().eq('id', id);
-        } catch (e) { console.error('Failed to rm db record'); }
-        try {
-            const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
-            const reportsDir = path.join(isProd ? require('os').tmpdir() : process.cwd(), isProd ? 'reports' : 'data/reports');
+            const reportsDir = path.join(process.cwd(), 'data/reports');
             await fs.unlink(path.join(reportsDir, `${id}.gz`)).catch(() => null);
             await fs.unlink(path.join(reportsDir, `${id}.zlib`)).catch(() => null);
             await fs.unlink(path.join(reportsDir, `${id}.meta.json`)).catch(() => null);

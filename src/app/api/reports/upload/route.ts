@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import zlib from 'zlib';
 import { promisify } from 'util';
-import { supabase } from '@/lib/supabase';
+import fs from 'fs/promises';
+import path from 'path';
 
 // Use GZIP — the safest lossless compression for any file type (images, PDFs, CSV, PPT, etc.)
 const gzip = promisify(zlib.gzip);
@@ -64,26 +65,15 @@ export async function POST(req: NextRequest) {
             uploadedAt: new Date().toISOString(),
         };
 
-        const base64Data = compressedBuffer.toString('base64');
+        const rootDir = process.cwd();
+        const reportsDir = path.join(rootDir, 'data/reports');
+        await fs.mkdir(reportsDir, { recursive: true }).catch(() => { });
 
-        // Store compressed file natively in Supabase to survive Vercel ephemeral limits
-        // If table doesn't exist yet, it might error, but the user is instructed to run SQL
-        const { error } = await supabase.from('vikdash_files').insert({
-            id,
-            name: file.name,
-            mime_type: mimeType,
-            data: base64Data,
-            size: compressedBuffer.length,
-            created_at: new Date().toISOString(),
-            metadata: metadata
-        });
+        // Store compressed file natively in backend memory 
+        await fs.writeFile(path.join(reportsDir, `${id}.gz`), compressedBuffer);
+        await fs.writeFile(path.join(reportsDir, `${id}.meta.json`), JSON.stringify(metadata, null, 2));
 
-        if (error) {
-            console.error('[SUPABASE UPLOAD ER]', error);
-            return NextResponse.json({ error: 'Failed to deploy file to permanent storage' }, { status: 500 });
-        }
-
-        console.log(`[UPLOAD] ${file.name} | ${rawBuffer.length} bytes → ${compressedBuffer.length} bytes (${metadata.compressionRatio}% saved)`);
+        console.log(`[UPLOAD] ${file.name} | ${rawBuffer.length} bytes → ${compressedBuffer.length} bytes (${metadata.compressionRatio}% saved) to memory`);
 
         return NextResponse.json({ success: true, id, metadata });
     } catch (e: any) {
