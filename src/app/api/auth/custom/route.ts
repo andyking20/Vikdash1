@@ -13,8 +13,8 @@ async function sendEmail(to: string, otp: string, type: 'register' | 'forgot', n
             port: parseInt(process.env.SMTP_PORT || "587"),
             secure: process.env.SMTP_PORT === "465",
             auth: {
-                user: process.env.SMTP_USER || process.env.MAILJET_API_KEY || "242d70c9de3fe09ac8b9f9115f6757df",
-                pass: process.env.SMTP_PASSWORD || process.env.MAILJET_SECRET_KEY,
+                user: process.env.MAILJET_API_KEY || "242d70c9de3fe09ac8b9f9115f6757df", // Username MUST be the API Key
+                pass: process.env.MAILJET_SECRET_KEY || process.env.SMTP_PASSWORD, // Password MUST be the Secret Key
             },
         });
     }
@@ -86,7 +86,7 @@ async function sendEmail(to: string, otp: string, type: 'register' | 'forgot', n
     }
 
     const info = await transporter.sendMail({
-        from: `"${process.env.SMTP_FROM_NAME || 'VikDash Support'}" <${process.env.SMTP_USER || 'support@vikdash.com'}>`, // sender address
+        from: `"${process.env.SMTP_FROM_NAME || 'VikDash Support'}" <${process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || 'support@vikdash.com'}>`, // sender address
         to, // list of receivers
         subject: subjectLine, // Subject line
         text: `Your OTP is: ${otp}. It expires in 2 minutes.`, // plain text body
