@@ -60,7 +60,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
         // ── 3.5. Clean Memory ────
         // (Decompressed copy lives and dies in RAM dynamically, compressed binary stays on disk)
-        // Use RFC 5987 encoding for Unicode filenames (handles spaces, Hindi characters, etc.)
+        const isInline = req.nextUrl.searchParams.get('inline') === '1';
         const encodedName = encodeURIComponent(metadata.originalName).replace(/%20/g, '%20');
         const asciiName = metadata.originalName.replace(/[^\x20-\x7E]/g, '_');
 
@@ -68,7 +68,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
             // Exact MIME type so browser knows how to handle it
             'Content-Type': metadata.mimeType || 'application/octet-stream',
             // RFC 5987 + ASCII fallback for maximum browser compatibility
-            'Content-Disposition': `attachment; filename="${asciiName}"; filename*=UTF-8''${encodedName}`,
+            'Content-Disposition': `${isInline ? 'inline' : 'attachment'}; filename="${asciiName}"; filename*=UTF-8''${encodedName}`,
             // Exact content length — no surprises
             'Content-Length': decompressedBuffer.length.toString(),
             // Prevent caching of private reports

@@ -97,6 +97,15 @@ function SpaceDetail({ space, onBack, onUpdate, onDelete, userPlan, currentUserV
     const [uploadFile, setUploadFile] = useState<File | null>(null);
     const fileRef = React.useRef<HTMLInputElement>(null);
 
+    // Chat Filter States
+    const [chatSearch, setChatSearch] = useState('');
+    const [chatDate, setChatDate] = useState('');
+
+    // Voice Recording States
+    const [isRecording, setIsRecording] = useState(false);
+    const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+    const audioChunksRef = useRef<Blob[]>([]);
+
     const PLAN_LIMIT = userPlan === 'pro' ? 6 : 3;
     const canInvite = space.members.length < PLAN_LIMIT;
     const currentUserRole = space.members.find(m => m.name === currentUserName)?.role || 'Viewer';
@@ -238,6 +247,45 @@ function SpaceDetail({ space, onBack, onUpdate, onDelete, userPlan, currentUserV
         setIsUploading(false);
     };
 
+    const handleDeleteReport = async (reportId: string, addedBy: string) => {
+        if (!isAdmin && addedBy !== currentUserName) {
+            alert('Only managers or the original uploader can delete reports.');
+            return;
+        }
+        if (!confirm('Are you sure you want to permanently delete this report?')) return;
+
+        if (reportId.startsWith('report_')) {
+            await fetch('/api/reports/delete', { method: 'POST', body: JSON.stringify({ id: reportId }) });
+        }
+
+        const updated = {
+            ...space,
+            reports: space.reports.filter(r => r.id !== reportId),
+            activity: [{ id: `a-${Date.now()}`, user: currentUserName, action: 'deleted', target: 'a report', time: new Date().toISOString(), icon: '🗑️' }, ...space.activity]
+        };
+        onUpdate(updated);
+    };
+
+    const handleDeleteChat = async (msgId: string, msgUser: string, targetStr: string) => {
+        if (!isAdmin && msgUser !== currentUserName) {
+            alert('Only managers or the original sender can delete messages.');
+            return;
+        }
+        if (!confirm('Delete this message permanently?')) return;
+
+        if (targetStr.includes('|||')) {
+            const fId = targetStr.split('|||')[1];
+            if (fId) {
+                await fetch('/api/reports/delete', { method: 'POST', body: JSON.stringify({ id: fId }) });
+            }
+        }
+        const updated = {
+            ...space,
+            activity: space.activity.filter(a => a.id !== msgId)
+        };
+        onUpdate(updated);
+    };
+
     const handleDownload = async (report: SpaceReport) => {
         if (report.id.startsWith('report_')) {
             try {
@@ -352,6 +400,39 @@ function SpaceDetail({ space, onBack, onUpdate, onDelete, userPlan, currentUserV
         setChatInput('');
         setChatFile(null);
         setIsUploading(false);
+    };
+
+    const startRecording = async () => {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const mediaRecorder = new MediaRecorder(stream);
+            mediaRecorderRef.current = mediaRecorder;
+            audioChunksRef.current = [];
+
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data.size > 0) audioChunksRef.current.push(event.data);
+            };
+
+            mediaRecorder.onstop = () => {
+                const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+                const file = new File([audioBlob], `Voice_Message_${Date.now()}.webm`, { type: 'audio/webm' });
+                setChatFile(file);
+            };
+
+            mediaRecorder.start();
+            setIsRecording(true);
+        } catch (err) {
+            alert("Microphone access denied or error occurred.");
+            console.error(err);
+        }
+    };
+
+    const stopRecording = () => {
+        if (mediaRecorderRef.current && isRecording) {
+            mediaRecorderRef.current.stop();
+            mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
+            setIsRecording(false);
+        }
     };
 
     const MODAL_STYLE: React.CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' };
@@ -537,6 +618,9 @@ function SpaceDetail({ space, onBack, onUpdate, onDelete, userPlan, currentUserV
                                 >
                                     ↓ Download
                                 </button>
+                                {(isAdmin || r.addedBy === currentUserName) && (
+                                    <button onClick={() => handleDeleteReport(r.id, r.addedBy)} style={{ padding: '6px 10px', borderRadius: '8px', background: 'rgba(255,0,0,0.08)', color: '#FF5252', border: '1px solid rgba(255,0,0,0.15)', cursor: 'pointer', fontSize: '13px' }}>🗑️</button>
+                                )}
                             </div>
                         </div>
                     ))}
@@ -546,13 +630,21 @@ function SpaceDetail({ space, onBack, onUpdate, onDelete, userPlan, currentUserV
             {/* Tab: Chat */}
             {tab === 'chat' && (
                 <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', display: 'flex', flexDirection: 'column', height: '500px', overflow: 'hidden' }}>
-                    <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-default)', fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
-                        Workplace Chat
+                    <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-default)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>Workplace Chat</span>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                            <input type="date" value={chatDate} onChange={e => setChatDate(e.target.value)} style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid var(--border-default)', background: 'var(--bg-main)', color: 'var(--text-primary)', fontSize: '12px' }} />
+                            <input type="text" placeholder="Search chat..." value={chatSearch} onChange={e => setChatSearch(e.target.value)} style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid var(--border-default)', background: 'var(--bg-main)', color: 'var(--text-primary)', fontSize: '12px', width: '130px' }} />
+                        </div>
                     </div>
 
                     {/* Chat Messages Area */}
                     <div style={{ flex: 1, padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column-reverse', gap: '16px', background: 'var(--bg-main)' }}>
-                        {space.activity.filter(a => a.action === 'chat' || a.action === 'shared a file').map(msg => {
+                        {space.activity.filter(a => a.action === 'chat' || a.action === 'shared a file').filter(msg => {
+                            if (chatSearch && !msg.target.toLowerCase().includes(chatSearch.toLowerCase()) && !msg.user.toLowerCase().includes(chatSearch.toLowerCase())) return false;
+                            if (chatDate && !msg.time.startsWith(chatDate)) return false;
+                            return true;
+                        }).map(msg => {
                             const isMe = msg.user === currentUserName;
                             let timeFmt = msg.time;
                             if (msg.time.includes('T')) {
@@ -563,17 +655,30 @@ function SpaceDetail({ space, onBack, onUpdate, onDelete, userPlan, currentUserV
                                     <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: isMe ? `${space.color}25` : 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '14px', color: isMe ? space.color : 'var(--text-muted)' }}>
                                         {msg.user[0].toUpperCase()}
                                     </div>
-                                    <div style={{ maxWidth: '70%', display: 'flex', flexDirection: 'column', alignItems: isMe ? 'flex-end' : 'flex-start' }}>
-                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px', padding: '0 4px' }}>
+                                    <div style={{ maxWidth: '75%', display: 'flex', flexDirection: 'column', alignItems: isMe ? 'flex-end' : 'flex-start' }}>
+                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px', padding: '0 4px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                                             {msg.user} • {timeFmt}
+                                            {(isAdmin || isMe) && (
+                                                <button onClick={() => handleDeleteChat(msg.id, msg.user, msg.target)} style={{ background: 'none', border: 'none', color: '#FF5252', cursor: 'pointer', fontSize: '11px', opacity: 0.7 }}>🗑️</button>
+                                            )}
                                         </div>
                                         <div style={{ background: isMe ? space.color : 'var(--bg-elevated)', border: isMe ? 'none' : '1px solid var(--border-default)', color: isMe ? 'white' : 'var(--text-primary)', padding: '12px 16px', borderRadius: '16px', borderTopRightRadius: isMe ? '4px' : '16px', borderTopLeftRadius: !isMe ? '4px' : '16px', fontSize: '14px', lineHeight: 1.5, wordBreak: 'break-word', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                                            {msg.icon === '📎' && <span style={{ marginRight: '4px' }}>📎</span>}
-                                            {msg.target.split('|||')[0]}
+                                            {!msg.target.includes('|||') && (
+                                                <>{msg.icon === '📎' && <span style={{ marginRight: '4px' }}>📎</span>} {msg.target}</>
+                                            )}
                                             {msg.target.includes('|||') && (
-                                                <button onClick={() => handleDownload({ id: msg.target.split('|||')[1], title: msg.target.split('|||')[0], type: 'file' } as any)} style={{ background: 'rgba(255,255,255,0.2)', border: 'none', borderRadius: '4px', padding: '4px 10px', color: isMe ? '#fff' : space.color, cursor: 'pointer', fontSize: '11px', fontWeight: 'bold', marginLeft: 'auto' }}>
-                                                    Download
-                                                </button>
+                                                <div style={{ display: 'flex', flexDirection: 'column', width: '100%', gap: '12px' }}>
+                                                    <div style={{ display: 'flex', width: '100%', alignItems: 'center', gap: '12px' }}>
+                                                        <span style={{ fontSize: '18px' }}>{msg.target.toLowerCase().includes('.webm') ? '🎤' : '📎'}</span>
+                                                        <span style={{ flex: 1, fontSize: '13px', fontWeight: 600 }}>{msg.target.split('|||')[0]}</span>
+                                                        <button onClick={() => handleDownload({ id: msg.target.split('|||')[1], title: msg.target.split('|||')[0], type: 'file' } as any)} style={{ background: 'rgba(255,255,255,0.2)', border: 'none', borderRadius: '6px', padding: '5px 10px', color: isMe ? '#fff' : space.color, cursor: 'pointer', fontSize: '11px', fontWeight: 'bold', marginLeft: 'auto' }}>
+                                                            Download
+                                                        </button>
+                                                    </div>
+                                                    {msg.target.toLowerCase().includes('.webm') && (
+                                                        <audio controls src={`/api/reports/download/${msg.target.split('|||')[1]}?inline=1`} style={{ height: '36px', width: '220px', outline: 'none', borderRadius: '8px' }} />
+                                                    )}
+                                                </div>
                                             )}
                                         </div>
                                     </div>
@@ -599,6 +704,9 @@ function SpaceDetail({ space, onBack, onUpdate, onDelete, userPlan, currentUserV
                             <input ref={chatFileRef} type="file" style={{ display: 'none' }} onChange={e => setChatFile(e.target.files?.[0] || null)} />
                             <button onClick={() => chatFileRef.current?.click()} style={{ width: '44px', height: '44px', borderRadius: '12px', background: 'var(--bg-main)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                 📎
+                            </button>
+                            <button onClick={isRecording ? stopRecording : startRecording} style={{ width: '44px', height: '44px', borderRadius: '12px', background: isRecording ? 'rgba(255,0,0,0.1)' : 'var(--bg-main)', border: `1px solid ${isRecording ? '#FF0000' : 'var(--border-default)'}`, color: isRecording ? '#FF0000' : 'var(--text-secondary)', cursor: 'pointer', fontSize: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s', animation: isRecording ? 'pulse 1.5s infinite' : 'none' }}>
+                                {isRecording ? '⏹' : '🎤'}
                             </button>
                             <input
                                 value={chatInput}
