@@ -11,6 +11,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { useSession, signIn } from 'next-auth/react';
 
 import { getOrCreateVikDashId } from '@/lib/vikdashId';
+import { getUserPlan } from '@/lib/planUtils';
 
 export default function SettingsPage() {
     const router = useRouter();
@@ -107,15 +108,16 @@ export default function SettingsPage() {
     };
 
     React.useEffect(() => {
-        let planRaw = localStorage.getItem('vikdash_plan') || 'basic';
-        if (userId === 'WD-MM2I96XE-8GWX' || userId === 'WD-MM4VW0YA-YFJR') planRaw = 'pro';
+        const planRaw = getUserPlan(userEmail);
+        localStorage.setItem('vikdash_plan', planRaw);
+
         const planMap: Record<string, { name: string, cost: string, amount: number }> = {
             'free': { name: 'Free Plan', cost: '$0', amount: 0 },
             'basic': { name: 'Basic Plan', cost: '$29', amount: 29 },
             'pro': { name: 'Pro Plan', cost: '$49', amount: 49 },
-            'max': { name: 'Max Plan', cost: '$99', amount: 99 },
+            'max': { name: 'Enterprise Plan', cost: '$99', amount: 99 },
         };
-        const activePlan = planMap[planRaw] || planMap['basic'];
+        const activePlan = planMap[planRaw] || planMap['free'];
 
         let existingHistory = [];
         try {
@@ -123,7 +125,7 @@ export default function SettingsPage() {
             if (histRaw) existingHistory = JSON.parse(histRaw);
         } catch (e) { }
 
-        if (existingHistory.length === 0) {
+        if (existingHistory.length === 0 && planRaw !== 'free') {
             // Generate a synthetic backend log for current active plan
             const d = new Date();
             d.setDate(d.getDate() - 5); // Bought 5 days ago
@@ -140,8 +142,8 @@ export default function SettingsPage() {
             localStorage.setItem(`vikdash_billing_${userId}`, JSON.stringify(existingHistory));
         }
 
-        const latestInvoice = existingHistory[0];
-        const lastDate = new Date(latestInvoice.timestamp);
+        const latestInvoice = existingHistory.length > 0 ? existingHistory[0] : null;
+        const lastDate = latestInvoice ? new Date(latestInvoice.timestamp) : new Date();
         const nextDate = new Date(lastDate);
         nextDate.setDate(nextDate.getDate() + 30); // Next billing strictly offset +30 days
 
@@ -149,15 +151,15 @@ export default function SettingsPage() {
             name: activePlan.name,
             cost: activePlan.cost,
             amountNum: activePlan.amount,
-            date: latestInvoice.date,
-            nextDate: nextDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+            date: latestInvoice ? latestInvoice.date : 'N/A',
+            nextDate: activePlan.name === 'Free Plan' ? 'N/A' : nextDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
         });
 
         setBillingHistory(existingHistory);
     }, [userId]);
 
     const handleDownloadInvoice = (inv: any) => {
-        if (inv.planId === 'free') {
+        if (inv.planId === 'free' || !inv.amountNum) {
             alert("Invoices are not generated for Free Plans.");
             return;
         }

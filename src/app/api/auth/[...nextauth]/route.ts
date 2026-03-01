@@ -68,7 +68,7 @@ export const authOptions = {
                 // Since this is serverless we just mock location context
                 await saveSession({
                     session_id: Math.random().toString(36).substring(2),
-                    user_id: user.id,
+                    user_email: user.id || email,
                     provider: 'credentials',
                     ip: 'IP Tracked',
                     device: 'NextAuth Login',
@@ -119,7 +119,7 @@ export const authOptions = {
                     // Log individual session details
                     await saveSession({
                         session_id: Math.random().toString(36).substring(2),
-                        user_id: existingUser.id,
+                        user_email: existingUser.id || email,
                         provider: account?.provider || 'Unknown',
                         ip: 'IP Tracked',
                         device: 'NextAuth Login',
@@ -153,7 +153,7 @@ export const authOptions = {
                     // Log their very first session
                     await saveSession({
                         session_id: Math.random().toString(36).substring(2),
-                        user_id: generateVikDashId(email),
+                        user_email: email,
                         provider: account?.provider || 'Unknown',
                         ip: 'IP Tracked',
                         device: 'NextAuth Google Login',

@@ -8,17 +8,10 @@ import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
 import { getPlatformIcon } from '@/components/PlatformIcons';
 import { useSession, signIn } from 'next-auth/react';
+import { getUserPlan } from '@/lib/planUtils';
 
 // ─── Plan Limits ───
-const PLAN_LIMITS: Record<string, number> = { free: 1, basic: 2, pro: 5, max: 999999 };
-const getUserPlan = (): string => {
-    if (typeof window !== 'undefined') {
-        const hasMax = Object.keys(localStorage).some(k => k.startsWith('vikdash_uid_') && (localStorage.getItem(k) === 'WD-MM2I96XE-8GWX' || localStorage.getItem(k) === 'WD-MM4VW0YA-YFJR'));
-        if (hasMax) return 'max';
-        return localStorage.getItem('vikdash_plan') || 'basic';
-    }
-    return 'basic';
-};
+const PLAN_LIMITS: Record<string, number> = { free: 1, basic: 2, pro: 5, max: 999999, enterprise: 999999 };
 
 // ─── Multi-account storage helpers ───
 type SavedAccount = { username: string; data: any; lastFetched: string };
@@ -59,7 +52,7 @@ export default function InsightsPage() {
     const [fetchingPlatform, setFetchingPlatform] = useState<string | null>(null);
     const [refreshingAccount, setRefreshingAccount] = useState<string | null>(null); // 'platform-idx'
 
-    const userPlan = getUserPlan();
+    const userPlan = getUserPlan(session?.user?.email);
     const accountLimit = PLAN_LIMITS[userPlan] || 2;
     const [autoRefreshTick, setAutoRefreshTick] = useState(0); // incremented every 5 min
     const [liveRefreshing, setLiveRefreshing] = useState(false); // silent background refresh indicator

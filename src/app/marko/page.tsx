@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
+import { getUserPlan } from '@/lib/planUtils';
 
 // ═══════════════════════════════════════════════════════════════
 // MARKO AI — Full Page Chat Interface (ChatGPT Style)
@@ -31,6 +32,7 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
 export default function MarkoPage() {
     const { data: session } = useSession();
+    const userPlan = getUserPlan(session?.user?.email);
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState('');
     const [isTyping, setIsTyping] = useState(false);
@@ -39,6 +41,14 @@ export default function MarkoPage() {
     const [sessions, setSessions] = useState<ChatSession[]>([]);
     const [activeSessionId, setActiveSessionId] = useState<string>('');
     const [showSessions, setShowSessions] = useState(false);
+    const [markoUses, setMarkoUses] = useState(0);
+
+    useEffect(() => {
+        try {
+            const uses = localStorage.getItem('vikdash_marko_free_uses');
+            if (uses) setMarkoUses(parseInt(uses, 10));
+        } catch { }
+    }, []);
 
     // ── Sidebar Tabs ──
     const [sidebarTab, setSidebarTab] = useState<'chats' | 'search' | 'images' | 'apps' | 'projects'>('chats');
@@ -202,6 +212,13 @@ export default function MarkoPage() {
 
     // ── File Upload ──
     const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (userPlan === 'free') {
+            alert('File uploads with Marko AI are reserved for Basic, Pro, and Enterprise users. Please upgrade your plan.');
+            e.target.value = '';
+            window.location.href = '/growth-plan';
+            return;
+        }
+
         const file = e.target.files?.[0];
         if (!file) return;
         if (file.size > MAX_FILE_SIZE) {
@@ -223,6 +240,19 @@ export default function MarkoPage() {
     // ── Submit ──
     const handleSubmit = async () => {
         if (!input.trim() && !attachedFile) return;
+
+        if (userPlan === 'free' && markoUses >= 10) {
+            alert('Your free access to Marko AI has reached its limit (10 prompts). Upgrade to Basic, Pro or Enterprise plan to get unlimited access.');
+            window.location.href = '/growth-plan';
+            return;
+        }
+
+        if (userPlan === 'free') {
+            const newUses = markoUses + 1;
+            setMarkoUses(newUses);
+            try { localStorage.setItem('vikdash_marko_free_uses', newUses.toString()); } catch { }
+        }
+
         const queryText = input.trim() || 'Please analyze this file';
         const attachments: Message['attachments'] = [];
         if (attachedFile) attachments.push({ name: attachedFile.name, size: `${(attachedFile.size / 1024).toFixed(1)}KB`, type: attachedFile.name.split('.').pop() || 'file' });
@@ -349,6 +379,18 @@ export default function MarkoPage() {
     };
 
     const sendQuickPrompt = (text: string) => {
+        if (userPlan === 'free' && markoUses >= 10) {
+            alert('Your free access to Marko AI has reached its limit (10 prompts). Upgrade to Basic, Pro or Enterprise plan to get unlimited access.');
+            window.location.href = '/growth-plan';
+            return;
+        }
+
+        if (userPlan === 'free') {
+            const newUses = markoUses + 1;
+            setMarkoUses(newUses);
+            try { localStorage.setItem('vikdash_marko_free_uses', newUses.toString()); } catch { }
+        }
+
         const userMsg: Message = { role: 'user', content: text, timestamp: new Date() };
         setMessages([userMsg]);
         setIsTyping(true);
@@ -675,8 +717,8 @@ export default function MarkoPage() {
                                         <div style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.7', wordBreak: 'break-word' }}>
                                             {msg.role === 'assistant' ? formatContent(msg.content) : msg.content}
                                         </div>
-                                        {/* Download buttons — ONLY when user asked for report/data/metrics/analytics */}
-                                        {msg.role === 'assistant' && msg.hasDownloadableData && (
+                                        {/* Download buttons — ONLY when user asked for report/data/metrics/analytics AND NOT FREE PLAN */}
+                                        {msg.role === 'assistant' && msg.hasDownloadableData && userPlan !== 'free' && (
                                             <div style={{ display: 'flex', gap: '10px', marginTop: '14px', flexWrap: 'wrap' }}>
                                                 {/* CSV Download — Two-step: POST generates file → window.open downloads with proper filename */}
                                                 <button onClick={async (e) => {

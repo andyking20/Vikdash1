@@ -7,6 +7,7 @@ import TopBar from '@/components/TopBar';
 import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
 import { useRouter } from 'next/navigation';
+import { getUserPlan, PlanTier } from '@/lib/planUtils';
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -89,7 +90,7 @@ export default function ReportsPage() {
     const [activeTab, setActiveTab] = useState('my-reports');
     const userKey = session?.user?.email || 'guest';
     const userId = userKey !== 'guest' ? getOrCreateVikDashId(userKey) : '';
-    const userPlan: 'free' | 'basic' | 'pro' | 'max' = (userId === 'WD-MM2I96XE-8GWX' || userId === 'WD-MM4VW0YA-YFJR') ? 'max' : 'free';
+    const userPlan: PlanTier = getUserPlan(session?.user?.email);
     const limits = PLAN_LIMITS[userPlan];
     const storageKey = `vikdash_reports_v3_${userKey}`;
 
@@ -350,161 +351,191 @@ export default function ReportsPage() {
                 <TopBar><MarkoSearch /></TopBar>
 
                 <div className="page-content">
-                    <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                        <div>
-                            <h1 className="page-title">Reports</h1>
-                            <p className="page-subtitle">Generate & download analytics reports for any platform. Data is fetched live each time.</p>
-                            <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '6px', display: 'flex', gap: '16px' }}>
-                                <span>Plan: <b style={{ color: '#FFD600' }}>{limits.label}</b></span>
-                                <span>Downloads: <b style={{ color: canGenerate ? '#00E676' : '#FF5252' }}>{totalDownloads}/{limits.maxReports === 999999 ? '∞' : limits.maxReports}</b> this month</span>
-                                <span>User ID: <b style={{ color: '#448AFF' }}>{userId}</b></span>
-                            </div>
-                        </div>
-                        <button onClick={() => router.push('/marko')} style={{ ...BTN_P, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontSize: '16px' }}>🤖</span>Create Report with Marko
-                        </button>
-                    </div>
+                    {userPlan === 'free' ? (
+                        <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+                            <div style={{ fontSize: '56px', marginBottom: '24px' }}>📊</div>
+                            <h1 style={{ fontSize: '32px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '16px' }}>Unlock Advanced Reports</h1>
+                            <p style={{ fontSize: '16px', color: 'var(--text-muted)', maxWidth: '600px', margin: '0 auto 40px', lineHeight: '1.6' }}>
+                                Generate, download, and automate custom marketing reports across all platforms. Get deeper insights to grow your audience and revenue.
+                                <br /><br />
+                                <strong style={{ color: 'var(--text-primary)' }}>What you get with Basic, Pro, or Enterprise:</strong>
+                            </p>
 
-                    <div className="tabs">
-                        {tabs.map(tab => (
-                            <button key={tab.id} className={`tab ${activeTab === tab.id ? 'active' : ''}`} onClick={() => setActiveTab(tab.id)}>
-                                {tab.label}<span className="tab-count">{tab.count}</span>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px', maxWidth: '800px', margin: '0 auto 40px' }}>
+                                {[
+                                    { icon: '📥', title: 'Download Offline', desc: 'Export unlimited customized reports in CSV and PPTX formats.' },
+                                    { icon: '🤖', title: 'Automated Reports', desc: 'Schedule reports to generate daily, weekly, or monthly automagically.' },
+                                    { icon: '📈', title: 'Advanced Analytics', desc: 'Access 365-day backdated history and predictive forecasting.' },
+                                    { icon: '📝', title: 'Team Templates', desc: 'Save custom report layouts for quick access across your workspace.' }
+                                ].map((feature, i) => (
+                                    <div key={i} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '16px', padding: '24px', textAlign: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
+                                        <div style={{ fontSize: '36px', marginBottom: '16px' }}>{feature.icon}</div>
+                                        <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 10px', color: 'var(--text-primary)' }}>{feature.title}</h3>
+                                        <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: 0, lineHeight: '1.5' }}>{feature.desc}</p>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <button onClick={() => window.location.href = '/growth-plan'} style={{ padding: '16px 36px', fontSize: '16px', fontWeight: 700, borderRadius: '12px', background: 'linear-gradient(135deg, #FF0000, #FF6B35)', color: 'white', border: 'none', cursor: 'pointer', boxShadow: '0 8px 24px rgba(255,0,0,0.3)', transition: 'transform 0.2s' }}
+                                onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
+                                onMouseLeave={e => e.currentTarget.style.transform = 'none'}
+                            >
+                                Upgrade Plan to Access
                             </button>
-                        ))}
-                    </div>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                <div>
+                                    <h1 className="page-title">Reports</h1>
+                                    <p className="page-subtitle">Generate & download analytics reports for any platform. Data is fetched live each time.</p>
+                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '6px', display: 'flex', gap: '16px' }}>
+                                        <span>Plan: <b style={{ color: '#FFD600' }}>{limits.label}</b></span>
+                                        <span>Downloads: <b style={{ color: canGenerate ? '#00E676' : '#FF5252' }}>{totalDownloads}/{limits.maxReports === 999999 ? '∞' : limits.maxReports}</b> this month</span>
+                                        <span>User ID: <b style={{ color: '#448AFF' }}>{userId}</b></span>
+                                    </div>
+                                </div>
+                                <button onClick={() => router.push('/marko')} style={{ ...BTN_P, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    <span style={{ fontSize: '16px' }}>🤖</span>Create Report with Marko
+                                </button>
+                            </div>
 
-                    {/* ═══ MY REPORTS ═══ */}
-                    {activeTab === 'my-reports' && (
-                        <div>
-                            {reports.length === 0 ? (
-                                <div className="card"><div className="empty-state">
-                                    <div className="empty-state-icon">📊</div>
-                                    <h3 className="empty-state-title">No reports yet</h3>
-                                    <p className="empty-state-text">Create a report to fetch live analytics. Files are downloaded directly to your computer.</p>
-                                    <button onClick={() => setShowCreate(true)} className="btn btn-secondary">+ Create Your First Report</button>
-                                </div></div>
-                            ) : (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                                    {reports.map(r => {
-                                        const p = pi(r.platform);
-                                        return (
-                                            <div key={r.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '14px', padding: '18px 22px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-                                                <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: `${p.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '22px', flexShrink: 0 }}>{p.icon}</div>
-                                                <div style={{ flex: 1, minWidth: 0 }}>
-                                                    <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</div>
-                                                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px' }}>
-                                                        <span style={{ color: p.color, fontWeight: 600 }}>{p.label}</span> · @{r.handle} · {r.dateFrom} → {r.dateTo}
-                                                    </div>
-                                                </div>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                                                    {r.status === 'generating' && <span style={{ fontSize: '12px', color: '#FFD600', fontWeight: 600, padding: '4px 12px', borderRadius: '20px', background: 'rgba(255,214,0,0.1)', border: '1px solid rgba(255,214,0,0.2)' }}>⏳ Fetching...</span>}
-                                                    {r.status === 'error' && (
-                                                        <>
-                                                            <span style={{ fontSize: '12px', color: '#FF5252', fontWeight: 600, padding: '4px 12px', borderRadius: '20px', background: 'rgba(255,82,82,0.1)', border: '1px solid rgba(255,82,82,0.2)' }} title={r.errorMsg}>❌ Error</span>
-                                                            <button onClick={() => handleRetry(r)} style={{ padding: '5px 12px', borderRadius: '8px', background: 'rgba(255,214,0,0.1)', color: '#FFD600', border: '1px solid rgba(255,214,0,0.2)', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>🔄 Retry</button>
-                                                        </>
-                                                    )}
-                                                    {r.status === 'ready' && (
-                                                        <>
-                                                            <div style={{ display: 'flex', gap: '6px', marginRight: '8px' }}>
-                                                                <span style={{ fontSize: '11px', color: '#00E676', fontWeight: 600, padding: '3px 8px', borderRadius: '6px', background: 'rgba(0,230,118,0.08)', border: '1px solid rgba(0,230,118,0.15)' }}>{fmtShort(r.data?.metrics?.followers || 0)} {r.data?.metrics?.followersLabel || 'followers'}</span>
-                                                                {r.data?.metrics?.grade && <span style={{ fontSize: '11px', color: '#FFD600', fontWeight: 600, padding: '3px 8px', borderRadius: '6px', background: 'rgba(255,214,0,0.08)', border: '1px solid rgba(255,214,0,0.15)' }}>Grade {r.data.metrics.grade}</span>}
+                            <div className="tabs">
+                                {tabs.map(tab => (
+                                    <button key={tab.id} className={`tab ${activeTab === tab.id ? 'active' : ''}`} onClick={() => setActiveTab(tab.id)}>
+                                        {tab.label}<span className="tab-count">{tab.count}</span>
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* ═══ MY REPORTS ═══ */}
+                            {activeTab === 'my-reports' && (
+                                <div>
+                                    {reports.length === 0 ? (
+                                        <div className="card"><div className="empty-state">
+                                            <div className="empty-state-icon">📊</div>
+                                            <h3 className="empty-state-title">No reports yet</h3>
+                                            <p className="empty-state-text">Create a report to fetch live analytics. Files are downloaded directly to your computer.</p>
+                                            <button onClick={() => setShowCreate(true)} className="btn btn-secondary">+ Create Your First Report</button>
+                                        </div></div>
+                                    ) : (
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                                            {reports.map(r => {
+                                                const p = pi(r.platform);
+                                                return (
+                                                    <div key={r.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '14px', padding: '18px 22px', display: 'flex', alignItems: 'center', gap: '16px' }}>
+                                                        <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: `${p.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '22px', flexShrink: 0 }}>{p.icon}</div>
+                                                        <div style={{ flex: 1, minWidth: 0 }}>
+                                                            <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</div>
+                                                            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px' }}>
+                                                                <span style={{ color: p.color, fontWeight: 600 }}>{p.label}</span> · @{r.handle} · {r.dateFrom} → {r.dateTo}
                                                             </div>
-                                                            <button
-                                                                onClick={() => setDownloadReport(r)}
-                                                                style={{ padding: '6px 14px', borderRadius: '8px', background: `${p.color}18`, color: p.color, border: `1px solid ${p.color}30`, fontSize: '12px', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s' }}
-                                                            >
-                                                                ↓ Download
-                                                            </button>
-                                                        </>
-                                                    )}
-                                                    <button onClick={() => handleDelete(r.id)} style={{ padding: '6px 10px', borderRadius: '8px', background: 'transparent', color: 'var(--text-muted)', border: '1px solid var(--border-default)', fontSize: '12px', cursor: 'pointer' }}>✕</button>
-                                                </div>
+                                                        </div>
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                                                            {r.status === 'generating' && <span style={{ fontSize: '12px', color: '#FFD600', fontWeight: 600, padding: '4px 12px', borderRadius: '20px', background: 'rgba(255,214,0,0.1)', border: '1px solid rgba(255,214,0,0.2)' }}>⏳ Fetching...</span>}
+                                                            {r.status === 'error' && (
+                                                                <>
+                                                                    <span style={{ fontSize: '12px', color: '#FF5252', fontWeight: 600, padding: '4px 12px', borderRadius: '20px', background: 'rgba(255,82,82,0.1)', border: '1px solid rgba(255,82,82,0.2)' }} title={r.errorMsg}>❌ Error</span>
+                                                                    <button onClick={() => handleRetry(r)} style={{ padding: '5px 12px', borderRadius: '8px', background: 'rgba(255,214,0,0.1)', color: '#FFD600', border: '1px solid rgba(255,214,0,0.2)', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>🔄 Retry</button>
+                                                                </>
+                                                            )}
+                                                            {r.status === 'ready' && (
+                                                                <>
+                                                                    <div style={{ display: 'flex', gap: '6px', marginRight: '8px' }}>
+                                                                        <span style={{ fontSize: '11px', color: '#00E676', fontWeight: 600, padding: '3px 8px', borderRadius: '6px', background: 'rgba(0,230,118,0.08)', border: '1px solid rgba(0,230,118,0.15)' }}>{fmtShort(r.data?.metrics?.followers || 0)} {r.data?.metrics?.followersLabel || 'followers'}</span>
+                                                                        {r.data?.metrics?.grade && <span style={{ fontSize: '11px', color: '#FFD600', fontWeight: 600, padding: '3px 8px', borderRadius: '6px', background: 'rgba(255,214,0,0.08)', border: '1px solid rgba(255,214,0,0.15)' }}>Grade {r.data.metrics.grade}</span>}
+                                                                    </div>
+                                                                    <button
+                                                                        onClick={() => setDownloadReport(r)}
+                                                                        style={{ padding: '6px 14px', borderRadius: '8px', background: `${p.color}18`, color: p.color, border: `1px solid ${p.color}30`, fontSize: '12px', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s' }}
+                                                                    >
+                                                                        ↓ Download
+                                                                    </button>
+                                                                </>
+                                                            )}
+                                                            <button onClick={() => handleDelete(r.id)} style={{ padding: '6px 10px', borderRadius: '8px', background: 'transparent', color: 'var(--text-muted)', border: '1px solid var(--border-default)', fontSize: '12px', cursor: 'pointer' }}>✕</button>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                            <div style={{ textAlign: 'center', padding: '16px' }}>
+                                                <button onClick={() => router.push('/marko')} style={{ ...BTN_S, fontSize: '13px' }}>+ Create Another Report</button>
                                             </div>
-                                        );
-                                    })}
-                                    <div style={{ textAlign: 'center', padding: '16px' }}>
-                                        <button onClick={() => router.push('/marko')} style={{ ...BTN_S, fontSize: '13px' }}>+ Create Another Report</button>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {/* ═══ AUTOMATED ═══ */}
-                    {activeTab === 'automated' && (
-                        <div style={{ position: 'relative' }}>
-                            {userPlan === 'free' && (
-                                <div style={{
-                                    position: 'absolute', inset: 0, zIndex: 10, backdropFilter: 'blur(3px)', background: 'rgba(10, 10, 10, 0.4)',
-                                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', textAlign: 'center', borderRadius: '16px'
-                                }}>
-                                    <div style={{ fontSize: '48px', marginBottom: '16px' }}>🔒</div>
-                                    <h3 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>Unlock Automated Reports</h3>
-                                    <p style={{ fontSize: '14px', color: 'var(--text-muted)', maxWidth: '400px', marginBottom: '20px' }}>
-                                        Set up daily, weekly, or monthly recurring reports and have them automatically delivered. Upgrade to Basic, Pro, or Enterprise to access.
-                                    </p>
-                                    <button onClick={() => router.push('/pricing')} style={BTN_P}>View Upgrade Plans</button>
+                                        </div>
+                                    )}
                                 </div>
                             )}
 
-                            <div style={{ filter: userPlan === 'free' ? 'blur(2px) grayscale(100%)' : 'none', opacity: userPlan === 'free' ? 0.6 : 1, pointerEvents: userPlan === 'free' ? 'none' : 'auto' }}>
-                                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
-                                    <button onClick={() => setShowAutoCreate(true)} style={{ ...BTN_S, fontSize: '13px' }}>+ New Automation</button>
-                                </div>
-                                {automatedReports.length === 0 ? (
-                                    <div className="card"><div className="empty-state">
-                                        <div className="empty-state-icon">⏰</div>
-                                        <h3 className="empty-state-title">No automated reports</h3>
-                                        <p className="empty-state-text">Set up recurring reports for any platform.</p>
-                                        <button onClick={() => setShowAutoCreate(true)} className="btn btn-secondary">+ Create Automation</button>
-                                    </div></div>
-                                ) : (
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                                        {automatedReports.map(ar => {
-                                            const p = pi(ar.platform);
-                                            return (
-                                                <div key={ar.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '14px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-                                                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: `${p.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>{p.icon}</div>
-                                                    <div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>{ar.title}</div><div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>@{ar.handle} · Every {ar.frequency} · Next: {ar.nextRun}</div></div>
-                                                    <span style={{ fontSize: '11px', fontWeight: 700, padding: '4px 12px', borderRadius: '20px', background: ar.active ? 'rgba(0,230,118,0.1)' : 'rgba(255,82,82,0.1)', color: ar.active ? '#00E676' : '#FF5252', border: `1px solid ${ar.active ? 'rgba(0,230,118,0.2)' : 'rgba(255,82,82,0.2)'}` }}>{ar.active ? '● Active' : '○ Paused'}</span>
-                                                    <button onClick={() => setAutomatedReports(prev => prev.map(a => a.id === ar.id ? { ...a, active: !a.active } : a))} style={{ ...BTN_S, padding: '6px 12px', fontSize: '11px' }}>{ar.active ? 'Pause' : 'Resume'}</button>
-                                                    <button onClick={() => setAutomatedReports(prev => prev.filter(a => a.id !== ar.id))} style={{ padding: '6px 10px', borderRadius: '8px', background: 'transparent', color: 'var(--text-muted)', border: '1px solid var(--border-default)', fontSize: '12px', cursor: 'pointer' }}>✕</button>
+                            {/* ═══ AUTOMATED ═══ */}
+                            {/* ═══ AUTOMATED ═══ */}
+                            {activeTab === 'automated' && (
+                                <div style={{ position: 'relative' }}>
+                                    <div style={{ padding: '24px', background: 'var(--bg-card)', borderRadius: '16px', border: '1px solid var(--border-default)' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                                            <div>
+                                                <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 4px 0' }}>Automated Reports</h2>
+                                                <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>Get regular analytics sent directly to you.</p>
+                                            </div>
+                                            <div style={{ display: 'flex', gap: '8px' }}>
+                                                <button onClick={() => setShowAutoCreate(true)} style={{ ...BTN_P, padding: '8px 16px', fontSize: '12px' }}>+ New Automation</button>
+                                            </div>
+                                        </div>
+
+                                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
+                                            {automatedReports.length === 0 ? (
+                                                <div className="empty-state" style={{ background: 'var(--bg-card)', borderRadius: '16px', border: '1px solid var(--border-default)' }}>
+                                                    <div style={{ fontSize: '42px', marginBottom: '16px' }}>🤖</div>
+                                                    <h3 style={{ margin: '0 0 8px', color: 'var(--text-primary)' }}>Autopilot disabled</h3>
+                                                    <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '300px', margin: '0 auto 20px' }}>Setup an automated report and Marko will email it to you regularly.</p>
                                                 </div>
-                                            );
-                                        })}
+                                            ) : (
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                                                    {automatedReports.map(auto => {
+                                                        const p = pi(auto.platform);
+                                                        return (
+                                                            <div key={auto.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '14px', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                                                                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: `${p.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>{p.icon}</div>
+                                                                    <div>
+                                                                        <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>{auto.title}</div>
+                                                                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>Every {auto.frequency} • Next run: {new Date(auto.nextRun).toLocaleDateString()}</div>
+                                                                    </div>
+                                                                </div>
+                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                                    <span style={{ fontSize: '10px', fontWeight: 700, padding: '4px 10px', borderRadius: '20px', background: auto.active ? 'rgba(0,230,118,0.1)' : 'rgba(255,255,255,0.05)', color: auto.active ? '#00E676' : '#888' }}>
+                                                                        {auto.active ? '● ACTIVE' : 'PAUSED'}
+                                                                    </span>
+                                                                    <button onClick={() => setAutomatedReports(prev => prev.filter(a => a.id !== auto.id))} style={{ padding: '6px 12px', borderRadius: '8px', background: 'rgba(255,0,0,0.05)', color: '#FF5252', border: '1px solid rgba(255,0,0,0.1)', cursor: 'pointer', fontSize: '12px' }}>Delete</button>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            )}
+                                        </div>
                                     </div>
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    {activeTab === 'templates' && (
-                        <div style={{ position: 'relative' }}>
-                            {userPlan === 'free' && (
-                                <div style={{
-                                    position: 'absolute', inset: 0, zIndex: 10, backdropFilter: 'blur(3px)', background: 'rgba(10, 10, 10, 0.4)',
-                                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', textAlign: 'center', borderRadius: '16px'
-                                }}>
-                                    <div style={{ fontSize: '48px', marginBottom: '16px' }}>🔒</div>
-                                    <h3 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>Team Templates</h3>
-                                    <p style={{ fontSize: '14px', color: 'var(--text-muted)', maxWidth: '400px', marginBottom: '20px' }}>
-                                        Save report configurations as reusable templates for your marketing team workspace. Upgrade to access.
-                                    </p>
-                                    <button onClick={() => router.push('/pricing')} style={BTN_P}>View Upgrade Plans</button>
                                 </div>
                             )}
-                            <div className="card" style={{ filter: userPlan === 'free' ? 'blur(2px) grayscale(100%)' : 'none', opacity: userPlan === 'free' ? 0.6 : 1, pointerEvents: userPlan === 'free' ? 'none' : 'auto' }}>
-                                <div className="empty-state">
-                                    <div className="empty-state-icon">📋</div>
-                                    <h3 className="empty-state-title">Team Templates</h3>
-                                    <p className="empty-state-text">Save report configs as reusable templates.</p>
-                                    <button className="btn btn-secondary" disabled style={{ opacity: 0.5 }}>Coming Soon</button>
+
+                            {/* ═══ TEMPLATES ═══ */}
+                            {activeTab === 'templates' && (
+                                <div style={{ position: 'relative' }}>
+                                    <div className="card">
+                                        <div className="empty-state">
+                                            <div className="empty-state-icon">📋</div>
+                                            <h3 className="empty-state-title">Team Templates</h3>
+                                            <p className="empty-state-text">Save report configs as reusable templates.</p>
+                                            <button className="btn btn-secondary" disabled style={{ opacity: 0.5 }}>Coming Soon</button>
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-                        </div>
+                            )}
+
+                            {activeTab === 'archived' && (
+                                <div className="card"><div className="empty-state"><div className="empty-state-icon">🗄️</div><h3 className="empty-state-title">Archived Reports</h3><p className="empty-state-text">Archived reports appear here.</p></div></div>
+                            )}
+                        </>
                     )}
-                    {activeTab === 'archived' && <div className="card"><div className="empty-state"><div className="empty-state-icon">🗄️</div><h3 className="empty-state-title">Archived Reports</h3><p className="empty-state-text">Archived reports appear here.</p></div></div>}
                 </div>
             </main>
 
@@ -606,6 +637,23 @@ export default function ReportsPage() {
                 </div>
             )}
 
+            {/* ═══ AUTO REPORT MODAL ═══ */}
+            {showAutoCreate && (
+                <div style={MODAL} onClick={() => setShowAutoCreate(false)}>
+                    <div style={PANEL} onClick={e => e.stopPropagation()}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+                            <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>⏰ New Automation</h2>
+                            <button onClick={() => setShowAutoCreate(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '18px' }}>✕</button>
+                        </div>
+                        <div style={{ marginBottom: '16px' }}><label style={LABEL}>Platform</label><div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>{PLATFORMS.map(p => (<button key={p.id} onClick={() => setAutoPlatform(p.id)} style={{ padding: '7px 12px', borderRadius: '10px', border: `1px solid ${autoPlatform === p.id ? p.color : 'var(--border-default)'}`, background: autoPlatform === p.id ? `${p.color}18` : 'var(--bg-elevated)', color: autoPlatform === p.id ? p.color : 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, fontSize: '12px' }}>{p.icon} {p.label}</button>))}</div></div>
+                        <div style={{ marginBottom: '16px' }}><label style={LABEL}>Username</label><input value={autoHandle} onChange={e => setAutoHandle(e.target.value)} placeholder="e.g. MrBeast" style={INPUT} /></div>
+                        <div style={{ marginBottom: '16px' }}><label style={LABEL}>Title (optional)</label><input value={autoTitle} onChange={e => setAutoTitle(e.target.value)} placeholder="Auto-generated" style={INPUT} /></div>
+                        <div style={{ marginBottom: '22px' }}><label style={LABEL}>Frequency</label><div style={{ display: 'flex', gap: '8px' }}>{(['daily', 'weekly', 'monthly'] as const).map(f => (<button key={f} onClick={() => setAutoFreq(f)} style={{ flex: 1, padding: '10px', borderRadius: '10px', border: `1px solid ${autoFreq === f ? '#FF0000' : 'var(--border-default)'}`, background: autoFreq === f ? 'rgba(255,0,0,0.08)' : 'var(--bg-elevated)', color: autoFreq === f ? '#FF0000' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, fontSize: '13px', textTransform: 'capitalize' }}>{f}</button>))}</div></div>
+                        <div style={{ display: 'flex', gap: '10px' }}><button onClick={() => setShowAutoCreate(false)} style={{ ...BTN_S, flex: 1 }}>Cancel</button><button onClick={handleCreateAuto} disabled={!autoHandle.trim()} style={{ ...BTN_P, flex: 2, opacity: !autoHandle.trim() ? 0.5 : 1 }}>Create</button></div>
+                    </div>
+                </div>
+            )}
+
             {/* ═══ UPGRADE MODAL ═══ */}
             {showUpgradeModal && (
                 <div style={MODAL} onClick={() => setShowUpgradeModal(false)}>
@@ -626,24 +674,7 @@ export default function ReportsPage() {
                 </div>
             )}
 
-            {/* ═══ AUTO REPORT MODAL ═══ */}
-            {showAutoCreate && (
-                <div style={MODAL} onClick={() => setShowAutoCreate(false)}>
-                    <div style={PANEL} onClick={e => e.stopPropagation()}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-                            <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>⏰ New Automation</h2>
-                            <button onClick={() => setShowAutoCreate(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '18px' }}>✕</button>
-                        </div>
-                        <div style={{ marginBottom: '16px' }}><label style={LABEL}>Platform</label><div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>{PLATFORMS.map(p => (<button key={p.id} onClick={() => setAutoPlatform(p.id)} style={{ padding: '7px 12px', borderRadius: '10px', border: `1px solid ${autoPlatform === p.id ? p.color : 'var(--border-default)'}`, background: autoPlatform === p.id ? `${p.color}18` : 'var(--bg-elevated)', color: autoPlatform === p.id ? p.color : 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, fontSize: '12px' }}>{p.icon} {p.label}</button>))}</div></div>
-                        <div style={{ marginBottom: '16px' }}><label style={LABEL}>Username</label><input value={autoHandle} onChange={e => setAutoHandle(e.target.value)} placeholder="e.g. MrBeast" style={INPUT} /></div>
-                        <div style={{ marginBottom: '16px' }}><label style={LABEL}>Title (optional)</label><input value={autoTitle} onChange={e => setAutoTitle(e.target.value)} placeholder="Auto-generated" style={INPUT} /></div>
-                        <div style={{ marginBottom: '22px' }}><label style={LABEL}>Frequency</label><div style={{ display: 'flex', gap: '8px' }}>{(['daily', 'weekly', 'monthly'] as const).map(f => (<button key={f} onClick={() => setAutoFreq(f)} style={{ flex: 1, padding: '10px', borderRadius: '10px', border: `1px solid ${autoFreq === f ? '#FF0000' : 'var(--border-default)'}`, background: autoFreq === f ? 'rgba(255,0,0,0.08)' : 'var(--bg-elevated)', color: autoFreq === f ? '#FF0000' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, fontSize: '13px', textTransform: 'capitalize' }}>{f}</button>))}</div></div>
-                        <div style={{ display: 'flex', gap: '10px' }}><button onClick={() => setShowAutoCreate(false)} style={{ ...BTN_S, flex: 1 }}>Cancel</button><button onClick={handleCreateAuto} disabled={!autoHandle.trim()} style={{ ...BTN_P, flex: 2, opacity: !autoHandle.trim() ? 0.5 : 1 }}>Create</button></div>
-                    </div>
-                </div>
-            )}
-
             <MarkoModal isOpen={isMarkoModalOpen} onClose={() => setisMarkoModalOpen(false)} />
-        </div>
+        </div >
     );
 }

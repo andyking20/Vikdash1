@@ -7,6 +7,7 @@ import TopBar from '@/components/TopBar';
 import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
 import { getOrCreateVikDashId, lookupUserByVikDashId, sendNotification } from '@/lib/vikdashId';
+import { getUserPlan } from '@/lib/planUtils';
 
 // --- Types -------------------------------------------------------
 interface SpaceMember {
@@ -68,7 +69,7 @@ const ROLE_COLORS: Record<string, string> = { Owner: '#FF0000', Admin: '#FFD600'
 // --- Space Detail View --------------------------------------------
 function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, currentUserVikDashId, currentUserName }: {
     space: Space; allSpaces: Space[]; onBack: () => void; onUpdate: (s: Space) => void; onDelete: () => void;
-    userPlan: 'basic' | 'pro' | 'enterprise'; currentUserVikDashId: string; currentUserName: string;
+    userPlan: 'basic' | 'pro' | 'enterprise' | 'max' | 'free'; currentUserVikDashId: string; currentUserName: string;
 }) {
     const [tab, setTab] = useState<'overview' | 'members' | 'reports' | 'chat' | 'files'>('overview');
     const [showSettings, setShowSettings] = useState(false);
@@ -994,23 +995,25 @@ export default function SpacesPage() {
 
     // VikDash ID for current user
     const [myVikDashId, setMyVikDashId] = useState('');
-    const [userPlan, setUserPlan] = useState<string>('free');
+    const [userPlan, setUserPlan] = useState<'basic' | 'pro' | 'enterprise' | 'max' | 'free'>('free');
 
     useEffect(() => {
         let currentId = '';
         if (session?.user?.email) {
             currentId = getOrCreateVikDashId(session.user.email);
             setMyVikDashId(currentId);
-        }
-        // Retrieve plan from local storage, default to 'free'
-        try {
-            const plan = localStorage.getItem('vikdash_user_plan') || 'free';
-            if (currentId === 'WD-MM4VW0YA-YFJR') {
-                setUserPlan('pro');
+
+            const expectedPlan = getUserPlan(session.user.email);
+            // spaces UI currently expects 'basic', 'pro', or 'enterprise'. 'max' in our backend maps to 'enterprise' here.
+            if (expectedPlan === 'max') {
+                setUserPlan('enterprise');
+            } else if (expectedPlan === 'free') {
+                // To keep backward compatibility with this file's typings if needed, though they aren't strictly enforced initially.
+                setUserPlan('free');
             } else {
-                setUserPlan(plan);
+                setUserPlan(expectedPlan);
             }
-        } catch { }
+        }
     }, [session?.user?.email]);
 
     const [newSpaceIcon, setNewSpaceIcon] = useState('🏢');
@@ -1098,14 +1101,46 @@ export default function SpacesPage() {
             <main className="main-content">
                 <TopBar><MarkoSearch /></TopBar>
                 <div className="page-content">
-                    {activeSpace ? (
+                    {userPlan === 'free' ? (
+                        <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+                            <div style={{ fontSize: '56px', marginBottom: '24px' }}>🏢</div>
+                            <h1 style={{ fontSize: '32px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '16px' }}>Unlock Workplaces</h1>
+                            <p style={{ fontSize: '16px', color: 'var(--text-muted)', maxWidth: '600px', margin: '0 auto 40px', lineHeight: '1.6' }}>
+                                Workplaces allow you to collaborate with your team, share custom files, communicate in real-time, and manage access per client or project.
+                                <br /><br />
+                                <strong style={{ color: 'var(--text-primary)' }}>What you get with Basic, Pro, or Enterprise:</strong>
+                            </p>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px', maxWidth: '800px', margin: '0 auto 40px' }}>
+                                {[
+                                    { icon: '👥', title: 'Team Collaboration', desc: 'Invite members and assign roles.' },
+                                    { icon: '💬', title: 'Real-time Chat', desc: 'Communicate directly via workplace chat and share instant feedback.' },
+                                    { icon: '📁', title: 'File Sharing', desc: 'Upload and share custom files securely up to 300MB.' },
+                                    { icon: '📊', title: 'Shared Reports', desc: 'Manage access to downloaded marketing reports per workspace.' }
+                                ].map((feature, i) => (
+                                    <div key={i} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '16px', padding: '24px', textAlign: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
+                                        <div style={{ fontSize: '36px', marginBottom: '16px' }}>{feature.icon}</div>
+                                        <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 10px', color: 'var(--text-primary)' }}>{feature.title}</h3>
+                                        <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: 0, lineHeight: '1.5' }}>{feature.desc}</p>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <button onClick={() => window.location.href = '/growth-plan'} style={{ padding: '16px 36px', fontSize: '16px', fontWeight: 700, borderRadius: '12px', background: 'linear-gradient(135deg, #FF0000, #FF6B35)', color: 'white', border: 'none', cursor: 'pointer', boxShadow: '0 8px 24px rgba(255,0,0,0.3)', transition: 'transform 0.2s' }}
+                                onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
+                                onMouseLeave={e => e.currentTarget.style.transform = 'none'}
+                            >
+                                Upgrade Plan to Access
+                            </button>
+                        </div>
+                    ) : activeSpace ? (
                         <SpaceDetail
                             space={activeSpace}
                             allSpaces={spaces}
                             onBack={() => setActiveSpaceId(null)}
                             onUpdate={updated => syncSpaceUpdate('update', updated)}
                             onDelete={() => { setActiveSpaceId(null); setSpaces(s => s.filter(x => x.id !== activeSpace.id)); }}
-                            userPlan={userPlan as 'basic' | 'pro' | 'enterprise'}
+                            userPlan={userPlan}
                             currentUserVikDashId={myVikDashId}
                             currentUserName={session?.user?.name || 'You'}
                         />

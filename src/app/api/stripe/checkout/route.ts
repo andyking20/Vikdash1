@@ -10,7 +10,7 @@ export async function POST(request: Request) {
         // TODO: Check authentication
         // TODO: Validate plan exists
 
-        const allowedPlans = ['basic', 'pro', 'max'];
+        const allowedPlans = ['basic', 'pro', 'max', 'enterprise'];
         if (!plan || !allowedPlans.includes(plan)) {
             return NextResponse.json(
                 { error: 'validation_error', message: `plan must be one of: ${allowedPlans.join(', ')}` },

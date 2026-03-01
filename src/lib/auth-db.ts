@@ -1,42 +1,9 @@
-import fs from 'fs/promises';
-import path from 'path';
-import bcrypt from 'bcryptjs';
+import { createClient } from '@supabase/supabase-js';
 
-const isVercel = process.env.VERCEL === '1' || process.env.VERCEL === 'true' || process.env.NEXT_PUBLIC_VERCEL_ENV;
-const DATA_DIR = isVercel ? '/tmp/.vikdash_data' : path.join(process.cwd(), '.vikdash_data');
-const USERS_FILE = path.join(DATA_DIR, 'users.json');
-const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
-const OTPS_FILE = path.join(DATA_DIR, 'otps.json');
-const OTP_REQUESTS_FILE = path.join(DATA_DIR, 'otp_requests.json');
-
-// Ensure data dir exists
-async function ensureDb() {
-    try {
-        await fs.access(DATA_DIR);
-    } catch {
-        await fs.mkdir(DATA_DIR, { recursive: true });
-    }
-    try {
-        await fs.access(USERS_FILE);
-    } catch {
-        await fs.writeFile(USERS_FILE, JSON.stringify([]));
-    }
-    try {
-        await fs.access(SESSIONS_FILE);
-    } catch {
-        await fs.writeFile(SESSIONS_FILE, JSON.stringify([]));
-    }
-    try {
-        await fs.access(OTPS_FILE);
-    } catch {
-        await fs.writeFile(OTPS_FILE, JSON.stringify([]));
-    }
-    try {
-        await fs.access(OTP_REQUESTS_FILE);
-    } catch {
-        await fs.writeFile(OTP_REQUESTS_FILE, JSON.stringify([]));
-    }
-}
+// Use same client as the rest of the app, ensuring environment variables are loaded
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+const supabase = createClient(supabaseUrl, supabaseKey);
 
 export type UserDb = {
     id: string; // unique identity ID
@@ -54,7 +21,7 @@ export type UserDb = {
 
 export type SessionDb = {
     session_id: string;
-    user_id: string;
+    user_email: string; // Updated from user_id since schema references email
     provider: string;
     ip: string;
     device: string;
@@ -71,85 +38,174 @@ export type OtpDb = {
 
 export type OtpRequestDb = {
     email: string;
-    timestamps: number[];
+    timestamp: number;
 };
 
+// ========================
+// USERS
+// ========================
+
 export async function getUsers(): Promise<UserDb[]> {
-    await ensureDb();
-    const data = await fs.readFile(USERS_FILE, 'utf-8');
-    return JSON.parse(data);
-}
-
-export async function getSessions(): Promise<SessionDb[]> {
-    await ensureDb();
-    const data = await fs.readFile(SESSIONS_FILE, 'utf-8');
-    return JSON.parse(data);
-}
-
-export async function getOtps(): Promise<OtpDb[]> {
-    await ensureDb();
-    const data = await fs.readFile(OTPS_FILE, 'utf-8');
-    return JSON.parse(data);
-}
-
-export async function getOtpRequests(): Promise<OtpRequestDb[]> {
-    await ensureDb();
-    try {
-        const data = await fs.readFile(OTP_REQUESTS_FILE, 'utf-8');
-        return JSON.parse(data);
-    } catch {
+    const { data: users, error } = await supabase.from('users').select('*');
+    if (error) {
+        console.error('Supabase getUsers error:', error);
         return [];
     }
+    // Map to camelCase / original format if needed, but db matches type
+    return users.map((u: any) => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        jobRole: u.job_role,
+        password_hash: u.password_hash,
+        provider: u.provider,
+        is_verified: u.is_verified,
+        created_at: u.created_at,
+        referral_code: u.referral_code,
+        referral_credits: u.referral_credits,
+        plan: u.plan
+    })) as UserDb[];
+}
+
+export async function getUserByEmail(email: string): Promise<UserDb | null> {
+    const { data, error } = await supabase.from('users').select('*').eq('email', email).single();
+    if (error || !data) return null;
+    return {
+        id: data.id,
+        name: data.name,
+        email: data.email,
+        jobRole: data.job_role,
+        password_hash: data.password_hash,
+        provider: data.provider,
+        is_verified: data.is_verified,
+        created_at: data.created_at,
+        referral_code: data.referral_code,
+        referral_credits: data.referral_credits,
+        plan: data.plan
+    };
 }
 
 export async function saveUser(user: UserDb) {
-    const users = await getUsers();
-    const existingIdx = users.findIndex(u => u.email === user.email);
-    if (existingIdx !== -1) {
-        users[existingIdx] = user;
-    } else {
-        users.push(user);
-    }
-    await fs.writeFile(USERS_FILE, JSON.stringify(users, null, 2));
+    const { error } = await supabase.from('users').upsert([
+        {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            job_role: user.jobRole,
+            password_hash: user.password_hash,
+            provider: user.provider,
+            is_verified: user.is_verified,
+            created_at: user.created_at,
+            referral_code: user.referral_code,
+            referral_credits: user.referral_credits,
+            plan: user.plan
+        }
+    ], { onConflict: 'email' });
+    if (error) console.error('Supabase saveUser error:', error);
 }
 
-export async function saveSession(session: SessionDb) {
-    const sessions = await getSessions();
-    sessions.push(session);
-    await fs.writeFile(SESSIONS_FILE, JSON.stringify(sessions, null, 2));
+// ========================
+// SESSIONS
+// ========================
+
+export async function getSessions(): Promise<SessionDb[]> {
+    const { data, error } = await supabase.from('sessions').select('*');
+    if (error) return [];
+    return data as SessionDb[];
+}
+
+export async function saveSession(session: SessionDb & { user_id?: string }) {
+    // Graceful wrapper because old code passed `user_id` instead of email potentially. Assumes it's an email string.
+    const userEmail = session.user_email || session.user_id;
+    const { error } = await supabase.from('sessions').insert([
+        {
+            session_id: session.session_id,
+            user_email: userEmail,
+            provider: session.provider,
+            ip: session.ip,
+            device: session.device,
+            location: session.location,
+            timestamp: session.timestamp
+        }
+    ]);
+    if (error) console.error('Supabase saveSession error:', error);
+}
+
+// ========================
+// OTPS
+// ========================
+
+export async function getOtps(): Promise<OtpDb[]> {
+    const { data, error } = await supabase.from('otps').select('*');
+    if (error) return [];
+    return data as OtpDb[];
 }
 
 export async function saveOtp(email: string, otp: string, type: 'register' | 'forgot') {
-    const otps = await getOtps();
-    // Keep only the latest for an email
-    const filtered = otps.filter(o => o.email !== email || o.type !== type);
-    filtered.push({ email, otp, type, expires_at: Date.now() + 2 * 60 * 1000 }); // 2 min expiry
-    await fs.writeFile(OTPS_FILE, JSON.stringify(filtered, null, 2));
+    // Clean old ones optionally, but let's just insert
+    const { error } = await supabase.from('otps').insert([
+        {
+            email,
+            otp,
+            type,
+            expires_at: Date.now() + 2 * 60 * 1000 // 2 minutes
+        }
+    ]);
+    if (error) console.error('Supabase saveOtp error:', error);
+}
+
+export async function verifyOtp(email: string, otp: string, type: 'register' | 'forgot'): Promise<boolean> {
+    const { data, error } = await supabase.from('otps')
+        .select('*')
+        .eq('email', email)
+        .eq('type', type)
+        .eq('otp', otp)
+        .gte('expires_at', Date.now()) // Not expired
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+    if (error || !data || data.length === 0) return false;
+
+    // Delete verified OTP to prevent reuse
+    await supabase.from('otps').delete().eq('id', data[0].id);
+
+    return true;
+}
+
+// ========================
+// OTP RATE LIMITING
+// ========================
+
+export async function getOtpRequests(): Promise<{ email: string, timestamps: number[] }[]> {
+    // This function originally aggregated timestamps by email locally. 
+    // Not explicitly needed outside `checkOtpRateLimit` anymore.
+    return [];
 }
 
 export async function checkOtpRateLimit(email: string): Promise<{ allowed: boolean, waitMinutes: number }> {
-    const requests = await getOtpRequests();
-    const reqNode = requests.find(r => r.email === email);
-    if (!reqNode) return { allowed: true, waitMinutes: 0 };
+    const oneHourAgo = Date.now() - (60 * 60 * 1000);
+    const { data, error } = await supabase.from('otp_requests')
+        .select('timestamp')
+        .eq('email', email)
+        .gte('timestamp', oneHourAgo)
+        .order('timestamp', { ascending: true });
 
+    if (error || !data) return { allowed: true, waitMinutes: 0 };
+
+    const count = data.length;
     const now = Date.now();
-    // Keep timestamps from the last 1 hour
-    const recentTimestamps = reqNode.timestamps.filter(t => now - t < 60 * 60 * 1000);
-    const count = recentTimestamps.length;
 
     if (count === 2) {
-        // Need 5 mins cooldown from 2nd request
-        const lastRequest = recentTimestamps[1];
-        const timePassed = now - lastRequest;
+        const lastRequest = data[1].timestamp;
         const requiredWait = 5 * 60 * 1000;
+        const timePassed = now - lastRequest;
         if (timePassed < requiredWait) {
             return { allowed: false, waitMinutes: Math.ceil((requiredWait - timePassed) / 60000) };
         }
     } else if (count >= 3) {
-        // Need 10 mins cooldown from 3rd+ request
-        const lastRequest = recentTimestamps[count - 1];
-        const timePassed = now - lastRequest;
+        const lastRequest = data[count - 1].timestamp;
         const requiredWait = 10 * 60 * 1000;
+        const timePassed = now - lastRequest;
         if (timePassed < requiredWait) {
             return { allowed: false, waitMinutes: Math.ceil((requiredWait - timePassed) / 60000) };
         }
@@ -159,39 +215,15 @@ export async function checkOtpRateLimit(email: string): Promise<{ allowed: boole
 }
 
 export async function logOtpRequest(email: string) {
-    const requests = await getOtpRequests();
-    let reqNode = requests.find(r => r.email === email);
-    if (!reqNode) {
-        reqNode = { email, timestamps: [] };
-        requests.push(reqNode);
-    }
-
-    reqNode.timestamps.push(Date.now());
-    // Keep timestamps from the last 1 hour
-    reqNode.timestamps = reqNode.timestamps.filter(t => Date.now() - t < 60 * 60 * 1000);
-
-    await fs.writeFile(OTP_REQUESTS_FILE, JSON.stringify(requests, null, 2));
+    await supabase.from('otp_requests').insert([{ email, timestamp: Date.now() }]);
 }
 
-export async function verifyOtp(email: string, otp: string, type: 'register' | 'forgot'): Promise<boolean> {
-    const otps = await getOtps();
-    const match = otps.find(o => o.email === email && o.type === type && o.otp === otp);
-    if (!match) return false;
-    if (Date.now() > match.expires_at) return false;
-
-    // Once verified, remove it
-    const filtered = otps.filter(o => o !== match);
-    await fs.writeFile(OTPS_FILE, JSON.stringify(filtered, null, 2));
-
-    return true;
-}
-
-export async function getUserByEmail(email: string): Promise<UserDb | null> {
-    const users = await getUsers();
-    return users.find(u => u.email === email) || null;
-}
+// ========================
+// UTILS
+// ========================
 
 export function generateVikDashId(email: string) {
     const hash = Array.from(email).reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) | 0, 0);
     return `VD-${Math.abs(hash).toString(16).toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
 }
+

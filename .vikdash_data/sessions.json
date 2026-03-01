@@ -1,1 +1,38 @@
-[]
+[
+  {
+    "session_id": "o9g8pm01ei",
+    "user_id": "VD-78FFD63F-MM7S3FOK",
+    "provider": "google",
+    "ip": "IP Tracked",
+    "device": "NextAuth Google Login",
+    "location": "Local Context",
+    "timestamp": "2026-03-01T13:21:14.276Z"
+  },
+  {
+    "session_id": "uioj7jpodk",
+    "user_id": "VD-78FFD63F-MM7SWVNQ",
+    "provider": "google",
+    "ip": "IP Tracked",
+    "device": "NextAuth Google Login",
+    "location": "Local Context",
+    "timestamp": "2026-03-01T13:44:08.006Z"
+  },
+  {
+    "session_id": "z13tw91fwj",
+    "user_id": "VD-78FFD63F-MM7U1NGK",
+    "provider": "google",
+    "ip": "IP Tracked",
+    "device": "NextAuth Google Login",
+    "location": "Local Context",
+    "timestamp": "2026-03-01T14:15:50.276Z"
+  },
+  {
+    "session_id": "omk6l6i3g1g",
+    "user_id": "VD-78FFD63F-MM7V5A8S",
+    "provider": "google",
+    "ip": "IP Tracked",
+    "device": "NextAuth Google Login",
+    "location": "Local Context",
+    "timestamp": "2026-03-01T14:46:39.388Z"
+  }
+]

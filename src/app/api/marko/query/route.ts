@@ -10,31 +10,50 @@ import path from 'path';
 //   2. Own brand queries => Fetch directly from Google/Meta APIs using session tokens
 //   3. Smart detection: "my" = own brand, named person = external brand
 // ═══════════════════════════════════════════════════════════════
-// ═══════════════════════════════════════════════════════════════
-
 export const maxDuration = 60;
 
-const OPENROUTER_KEY = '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'; // Hardcoded to bypass invalid Vercel env vars
+const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY || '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';
+
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+const supabase = createClient(supabaseUrl, supabaseKey);
 
 // ─────────────────────────────────────────────────────────
-// MEMORY STORE — Persistent brand/user associations
+// MEMORY STORE — Persistent brand/user associations via Supabase
 // ─────────────────────────────────────────────────────────
-const MEMORY_DIR = path.join(process.cwd(), '.marko-memory');
-
-function loadMemory(userId: string): Record<string, any> {
+async function loadMemory(userEmail: string): Promise<Record<string, any>> {
     try {
-        const filePath = path.join(MEMORY_DIR, `${userId.replace(/[^a-zA-Z0-9]/g, '_')}.json`);
-        if (fs.existsSync(filePath)) return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+        if (!userEmail || userEmail === 'guest') return {};
+        const { data, error } = await supabase
+            .from('users')
+            .select('id')
+            .eq('email', userEmail)
+            .single();
+
+        // As a fallback for Marko's unstructured memory JSON bloat, we can query marko_history
+        // or a dedicated KV. The user specifically asked to use Supabase for chat memory.
+        const { data: historyData } = await supabase
+            .from('marko_history')
+            .select('role, content')
+            .eq('user_email', userEmail)
+            .order('created_at', { ascending: false })
+            .limit(20);
+
+        // Map past history into AI context
+        const memoryContext: Record<string, any> = { past_conversations: [] };
+        if (historyData) {
+            memoryContext.past_conversations = historyData.reverse();
+        }
+        return memoryContext;
     } catch { }
     return {};
 }
 
-function saveMemory(userId: string, memory: Record<string, any>) {
-    try {
-        if (!fs.existsSync(MEMORY_DIR)) fs.mkdirSync(MEMORY_DIR, { recursive: true });
-        const filePath = path.join(MEMORY_DIR, `${userId.replace(/[^a-zA-Z0-9]/g, '_')}.json`);
-        fs.writeFileSync(filePath, JSON.stringify(memory, null, 2));
-    } catch { }
+async function saveMemory(userEmail: string, memory: Record<string, any>) {
+    // Replaced by specific insert inside POST route later down, 
+    // but kept as stub to prevent function undefined errors for backward compat
 }
 
 // ─────────────────────────────────────────────────────────
@@ -337,8 +356,17 @@ Now present a comprehensive analysis with tables, insights, and recommendations.
                     const llmData = await llmRes.json();
                     const answer = llmData.choices?.[0]?.message?.content || '';
                     if (answer) {
-                        // Save brand associations to memory
-                        updateMemory(userId, memory, query, answer, connectedAccountsData);
+                        // Log user prompt and assistant response to Supabase Marko History
+                        try {
+                            if (userId !== 'guest') {
+                                await supabase.from('marko_history').insert([
+                                    { user_email: userId, role: 'user', content: enhancedQuery },
+                                    { user_email: userId, role: 'assistant', content: answer }
+                                ]);
+                            }
+                        } catch (err) {
+                            console.error('[Marko DB Insert Error]', err);
+                        }
 
                         const hasTable = answer.includes('|') && answer.split('\n').filter((l: string) => l.startsWith('|')).length >= 3;
                         const askedForDownload = /report|metric|analytics?|data|csv|ppt|excel|download|export|presentation/i.test(query);

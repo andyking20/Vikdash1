@@ -10,7 +10,7 @@ import { getPlatformIcon } from '@/components/PlatformIcons';
 import { useSession } from 'next-auth/react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import { TrendingUp, Users, Eye, BarChart2 } from 'lucide-react';
-
+import { getUserPlan } from '@/lib/planUtils';
 function extractUsername(url: string, platform: string) {
     if (!url) return '';
     let handle = url.trim();
@@ -53,9 +53,18 @@ export default function PublicAnalyzerPage() {
     const [showSuggestions, setShowSuggestions] = useState(false);
     const router = useRouter();
     const { data: session } = useSession();
+    const userPlan = getUserPlan(session?.user?.email);
+    const [analyzerUses, setAnalyzerUses] = useState(0);
     const [liveRefreshTick, setLiveRefreshTick] = useState(0);
     const [isAutoRefreshing, setIsAutoRefreshing] = useState(false);
     const currentHandleRef = React.useRef<string>('');
+
+    React.useEffect(() => {
+        try {
+            const uses = parseInt(localStorage.getItem('vikdash_analyzer_uses') || '0', 10);
+            setAnalyzerUses(uses);
+        } catch { }
+    }, []);
     const currentPlatformRef = React.useRef<string>('');
 
     // Proxy external avatars through our server (bypasses CDN hotlink protection)
@@ -96,6 +105,19 @@ export default function PublicAnalyzerPage() {
     const handleAnalyze = async (overrideHandle?: string, silent = false) => {
         const searchHandle = overrideHandle || handle.trim();
         if (!searchHandle) return;
+
+        if (!silent && userPlan === 'free' && analyzerUses >= 20) {
+            alert('Your free access has reached its limit (20 profiles/month). Now buy the basic, pro or enterprise plan to get unlimited access.');
+            router.push('/growth-plan');
+            return;
+        }
+
+        if (!silent && userPlan === 'free') {
+            const newUses = analyzerUses + 1;
+            setAnalyzerUses(newUses);
+            try { localStorage.setItem('vikdash_analyzer_uses', newUses.toString()); } catch { }
+        }
+
         currentHandleRef.current = searchHandle;
         currentPlatformRef.current = platform;
         if (!silent) {
