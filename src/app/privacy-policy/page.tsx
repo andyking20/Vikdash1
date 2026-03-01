@@ -54,14 +54,14 @@ export default function PrivacyPolicyPage() {
                     </p>
                 </section>
 
-                <section style={{ marginBottom: '32px', padding: '24px', background: 'rgba(255, 214, 0, 0.05)', borderRadius: '12px', border: '1px solid rgba(255, 214, 0, 0.2)' }}>
-                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: '#FFD600' }}>5. AI Training & Data Usage (Strict Rule)</h2>
+                <section style={{ marginBottom: '32px', padding: '24px', background: 'rgba(0, 230, 118, 0.05)', borderRadius: '12px', border: '1px solid rgba(0, 230, 118, 0.2)' }}>
+                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--chart-positive)' }}>5. Highest Data Privacy Standard (Strict Rule)</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
-                        To deliver state-of-the-art predictive analytics and continuous improvement, we utilize Machine Learning and Artificial Intelligence (including our "Marko" AI assistant).
+                        We follow the highest privacy of data. Unlike other open-source or public AI platforms that use your data or prompts to train their generalized models, VikDash exclusively powers its own localized models which strictly <strong>secures your data</strong>.
                         <br /><br />
-                        <strong>By using our platform, you explicitly agree that VikDash has the full authority to utilize aggregated, anonymized, and sanitized user data (including performance metrics and analytical patterns) to train, refine, and improve our proprietary AI models.</strong>
+                        <strong>Whatever sensitive information you are about to give to our AI agent is strictly legitimized to our own files, completely segregated per user profile, and NEVER used to train upstream models. We are not selling your data or accessing your custom chats for arbitrary purposes.</strong>
                         <br /><br />
-                        This allows us to provide better strategic insights and improved user experiences globally. Personal identifiable information (PII) is strictly scrubbed and is NEVER used to train generative AI models.
+                        Our absolute privacy guarantee ensures that brands, agencies, and high-influence creators can confidently formulate strategies and share sensitive metrics, knowing their digital footprint remains private.
                     </p>
                 </section>
 

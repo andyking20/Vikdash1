@@ -458,6 +458,11 @@ export default function Home() {
             {/* Account Summary Removed - Right Column */}
             <div className="animate-fade-in" style={{ animationDelay: '0.3s', display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
+              {/* Privacy Notice */}
+              <div style={{ padding: '16px', background: 'rgba(0, 230, 118, 0.05)', border: '1px dashed rgba(0, 230, 118, 0.3)', borderRadius: '16px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                <strong>Data Privacy Guarantee:</strong> Integrated via highly privacy-maintained isolated architecture for each and every brand. We NEVER sell or use your metrics or private chats to train open models.
+              </div>
+
               {/* Referral Card */}
               <div className="referral-card">
                 <div className="referral-title">Love VikDash?</div>

@@ -2,25 +2,13 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { useSession, signOut } from 'next-auth/react';
 
 // --- Auth Context ---
-interface User {
-    id: string;
-    name: string;
-    email: string;
-    avatar?: string;
-    plan: 'free' | 'basic' | 'pro' | 'max';
-    onboarded: boolean;
-    identities: string[];
-}
-
 interface AuthContextType {
-    user: User | null;
+    user: any | null;
     isLoading: boolean;
     isAuthenticated: boolean;
-    login: (email: string, password: string) => Promise<void>;
-    loginWithGoogle: () => Promise<void>;
-    loginWithMeta: () => Promise<void>;
     logout: () => void;
 }
 
@@ -32,94 +20,23 @@ export function useAuth() {
     return context;
 }
 
-// Mock user for demo purposes
-const MOCK_USER: User = {
-    id: 'usr_demo_001',
-    name: 'VikDash User',
-    email: 'user@vikdash.com',
-    avatar: undefined,
-    plan: 'pro',
-    onboarded: true,
-    identities: [],
-};
-
 // --- Auth Provider ---
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-    const [user, setUser] = useState<User | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+    const { data: session, status } = useSession();
 
-    useEffect(() => {
-        // Simulate checking auth state
-        // In production, this would check Supabase session
-        const storedAuth = typeof window !== 'undefined'
-            ? localStorage.getItem('vikdash_auth')
-            : null;
-        const storedIdentities = typeof window !== 'undefined'
-            ? localStorage.getItem('vikdash_identities')
-            : null;
+    const isLoading = status === 'loading';
+    const isAuthenticated = status === 'authenticated';
+    const user = session?.user || null;
 
-        if (storedAuth === 'true') {
-            setUser({
-                ...MOCK_USER,
-                identities: storedIdentities ? JSON.parse(storedIdentities) : [],
-            });
-        }
-        setIsLoading(false);
-    }, []);
-
-    const login = async (email: string, password: string) => {
-        // TODO: Replace with Supabase auth
-        setIsLoading(true);
-        await new Promise(resolve => setTimeout(resolve, 800));
-        setUser(MOCK_USER);
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('vikdash_auth', 'true');
-            localStorage.setItem('vikdash_identities', JSON.stringify([]));
-        }
-        setIsLoading(false);
-    };
-
-    const loginWithGoogle = async () => {
-        // TODO: Replace with Supabase Google OAuth
-        setIsLoading(true);
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        const userWithGoogle = { ...MOCK_USER, identities: ['google'] };
-        setUser(userWithGoogle);
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('vikdash_auth', 'true');
-            localStorage.setItem('vikdash_identities', JSON.stringify(['google']));
-        }
-        setIsLoading(false);
-    };
-
-    const loginWithMeta = async () => {
-        setIsLoading(true);
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        const userWithMeta = { ...MOCK_USER, identities: ['meta'] };
-        setUser(userWithMeta);
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('vikdash_auth', 'true');
-            localStorage.setItem('vikdash_identities', JSON.stringify(['meta']));
-        }
-        setIsLoading(false);
-    };
-
-    const logout = () => {
-        setUser(null);
-        if (typeof window !== 'undefined') {
-            localStorage.removeItem('vikdash_auth');
-            localStorage.removeItem('vikdash_identities');
-        }
+    const logout = async () => {
+        await signOut({ callbackUrl: '/login' });
     };
 
     return (
         <AuthContext.Provider value={{
             user,
             isLoading,
-            isAuthenticated: !!user,
-            login,
-            loginWithGoogle,
-            loginWithMeta,
+            isAuthenticated,
             logout,
         }}>
             {children}
@@ -128,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 }
 
 // --- Protected Route Wrapper ---
-const PUBLIC_ROUTES = ['/', '/login', '/pricing', '/public/analyzer', '/onboarding'];
+const PUBLIC_ROUTES = ['/', '/login', '/pricing', '/public/analyzer', '/onboarding', '/terms-of-service', '/privacy-policy'];
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
     const { isAuthenticated, isLoading } = useAuth();

@@ -79,14 +79,24 @@ export default function TermsOfServicePage() {
                 </section>
 
                 <section style={{ marginBottom: '32px' }}>
-                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>8. Governing Law</h2>
+                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>8. Highest Data Privacy Standard</h2>
+                    <p style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>
+                        We follow the highest privacy standard of data handling. Unlike other open-source or public AI platforms that may use your data to train their generalized models, VikDash exclusively powers its own localized models which strictly secures your data. Whatever sensitive information you provide to the Marko AI agent is kept 100% private to you and is firmly blocked from upstream model training.
+                    </p>
+                    <p style={{ color: 'var(--text-secondary)' }}>
+                        Your files, customized chats, and fetched API metrics are entirely locked to our isolated destination—they are strictly legitimized to our own files, never sold, and never breached. This architecture ensures that brands, agencies, and high-influence creators can securely analyze their personal and sensible information knowing their footprint remains completely segregated per user profile.
+                    </p>
+                </section>
+
+                <section style={{ marginBottom: '32px' }}>
+                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>9. Governing Law</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
                         These Terms shall be governed and construed in accordance with the laws of the jurisdiction of the company operations globally, without regard to its conflict of law provisions. Our failure to enforce any right or provision of these Terms will not be considered a waiver of those rights.
                     </p>
                 </section>
 
                 <section style={{ marginBottom: '32px' }}>
-                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>9. Contact Us</h2>
+                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>10. Contact Us</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
                         If you have any questions relating directly to these Terms of Service, for more details, contact us on:<br />
                         <strong>Email:</strong> support@vikdash.com

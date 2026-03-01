@@ -22,12 +22,26 @@ async function sendEmail(to: string, otp: string) {
         });
     }
 
+    const htmlContent = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px;">
+        <h2 style="color: #ff3333; text-align: center; margin-bottom: 30px;">VikDash Support Admin</h2>
+        <p style="color: #333; font-size: 16px;">Hello,</p>
+        <p style="color: #555; font-size: 16px; line-height: 1.5;">Please use the verification code below to confirm your request. This code is valid for 15 minutes.</p>
+        <div style="background-color: #f9f9f9; border-radius: 8px; padding: 24px; text-align: center; margin: 30px 0; border: 1px dashed #ccc;">
+            <span style="font-size: 36px; font-weight: bold; letter-spacing: 6px; color: #111;">${otp}</span>
+        </div>
+        <p style="color: #555; font-size: 14px;">If you did not request this code, please ignore this email to ensure your account remains secure.</p>
+        <hr style="border: none; border-top: 1px solid #eaeaea; margin: 30px 0;" />
+        <p style="color: #888; font-size: 14px;">Thanks & Regards,<br/><strong style="color: #333;">VikDash Support Team</strong></p>
+    </div>
+    `;
+
     const info = await transporter.sendMail({
-        from: '"VikDash Auth" <auth@vikdash.com>', // sender address
+        from: '"VikDash Support Admin" <support@vikdash.com>', // sender address
         to, // list of receivers
         subject: "VikDash - Your Verification OTP Code", // Subject line
         text: `Your OTP is: ${otp}. It expires in 15 minutes.`, // plain text body
-        html: `<b>Your OTP is: <span style="font-size: 24px;">${otp}</span></b><p>It expires in 15 minutes.</p>`, // html body
+        html: htmlContent, // html body
     });
 
     console.log("==========================================");

@@ -283,12 +283,12 @@ export default function LoginPage() {
                     </div>
 
                     <div style={{ marginTop: '40px', padding: '16px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', fontSize: '12px', color: 'var(--text-muted)' }}>
-                        <h4 style={{ color: 'var(--text-secondary)', marginBottom: '8px', fontSize: '13px' }}>Platform Integrations</h4>
+                        <h4 style={{ color: 'var(--text-secondary)', marginBottom: '8px', fontSize: '13px' }}>Highest Data Privacy Standard</h4>
                         <p style={{ marginBottom: '8px', lineHeight: 1.5 }}>
-                            VikDash uses <strong>Google APIs</strong> (YouTube, GA4, Google Ads) and <strong>Meta APIs</strong> (Facebook Pages, Instagram Business) to securely fetch your marketing data and display it in a unified dashboard.
+                            We follow the highest privacy standard. Unlike other open AI platforms that use your data to train their models, VikDash exclusively powers its own localized models which <strong>strictly secures your data</strong>. Whatever sensitive information you provide to the AI agent is kept 100% private.
                         </p>
                         <p style={{ lineHeight: 1.5 }}>
-                            We do not sell this data. You can disconnect your accounts at any time. For more details, contact us on <a href="mailto:support@vikdash.com" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>support@vikdash.com</a>.
+                            Your files, chats, and connected API data are entirely locked to our isolated destination—they are <strong>never sold</strong> and <strong>never breached</strong>. Our architecture ensures that brands, agencies, and creators can securely analyze sensitive information completely segregated per user footprint.
                         </p>
                     </div>
                 </div>
