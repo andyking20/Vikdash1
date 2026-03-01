@@ -6,7 +6,7 @@ import nodemailer from 'nodemailer';
 // Real SMTP Config (Zoho Mail, Resend, Sendgrid, etc.)
 let transporter: nodemailer.Transporter | null = null;
 
-async function sendEmail(to: string, otp: string) {
+async function sendEmail(to: string, otp: string, type: 'register' | 'forgot', name?: string) {
     if (!transporter) {
         transporter = nodemailer.createTransport({
             host: process.env.SMTP_HOST || "in-v3.mailjet.com",
@@ -19,24 +19,76 @@ async function sendEmail(to: string, otp: string) {
         });
     }
 
-    const htmlContent = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px;">
-        <h2 style="color: #ff3333; text-align: center; margin-bottom: 30px;">VikDash Support Admin</h2>
-        <p style="color: #333; font-size: 16px;">Hello,</p>
-        <p style="color: #555; font-size: 16px; line-height: 1.5;">Please use the verification code below to confirm your request. This code is valid for 2 minutes.</p>
-        <div style="background-color: #f9f9f9; border-radius: 8px; padding: 24px; text-align: center; margin: 30px 0; border: 1px dashed #ccc;">
-            <span style="font-size: 36px; font-weight: bold; letter-spacing: 6px; color: #111;">${otp}</span>
+    const userName = name || 'there';
+    let subjectLine = "VikDash - Your Verification OTP Code";
+    let htmlContent = "";
+
+    if (type === 'register') {
+        subjectLine = "Welcome to VikDash! Complete your registration";
+        htmlContent = `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; max-width: 600px; margin: 0 auto; padding: 40px 20px; color: #111;">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <h1 style="font-size: 32px; font-weight: 800; margin: 0;">VikDash</h1>
+            </div>
+            
+            <div style="background: linear-gradient(135deg, #FF0000, #833AB4); border-radius: 12px; padding: 60px 20px; text-align: center; margin-bottom: 40px; color: white;">
+                <div style="width: 60px; height: 60px; background: rgba(255,255,255,0.2); border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; margin-bottom: 16px;">
+                    V
+                </div>
+            </div>
+
+            <p style="font-size: 16px;">Hi ${userName},</p>
+            <p style="font-size: 16px;">Welcome to VikDash!</p>
+            <p style="font-size: 16px; margin-bottom: 30px; line-height: 1.5;">To help you get started, please confirm your email address using the one-time verification code below. This code is valid for <strong>2 minutes</strong>.</p>
+            
+            <div style="text-align: center; margin: 40px 0;">
+                <span style="display: inline-block; background-color: #222; color: #fff; padding: 16px 32px; border-radius: 12px; font-size: 32px; font-weight: 800; letter-spacing: 8px;">${otp}</span>
+            </div>
+
+            <p style="font-size: 16px; line-height: 1.5; margin-bottom: 30px;">Once verified, you'll be able to securely connect your platforms and let Marko analyze your marketing data!</p>
+
+            <div style="text-align: center; margin: 40px 0;">
+                <a href="https://vikdash.com/login" style="background-color: #111; color: #fff; padding: 14px 32px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 16px; display: inline-block;">Get started</a>
+            </div>
+
+            <p style="font-size: 16px; margin-bottom: 8px;">We're here to help if you have any questions. You can:</p>
+            <ul style="font-size: 16px; margin-bottom: 30px; line-height: 1.5;">
+                <li>reach us securely via <strong>support@vikdash.com</strong></li>
+                <li>explore our documentation for API limitations and features</li>
+            </ul>
+
+            <p style="font-size: 16px; margin-bottom: 30px;">Happy building!</p>
+            <p style="font-size: 16px; color: #555;">VikDash team</p>
         </div>
-        <p style="color: #555; font-size: 14px;">If you did not request this code, please ignore this email to ensure your account remains secure.</p>
-        <hr style="border: none; border-top: 1px solid #eaeaea; margin: 30px 0;" />
-        <p style="color: #888; font-size: 14px;">Thanks & Regards,<br/><strong style="color: #333;">VikDash Support Team</strong></p>
-    </div>
-    `;
+        `;
+    } else {
+        subjectLine = "VikDash - Reset your password";
+        htmlContent = `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; max-width: 600px; margin: 0 auto; padding: 40px 20px; color: #111;">
+            <div style="text-align: center; margin-bottom: 40px;">
+                <h1 style="font-size: 32px; font-weight: 800; margin: 0;">VikDash</h1>
+            </div>
+
+            <p style="font-size: 16px;">Hi ${userName},</p>
+            <p style="font-size: 16px; line-height: 1.5; margin-bottom: 30px;">We received a request to reset the password for your VikDash account securely.</p>
+            
+            <p style="font-size: 16px; margin-bottom: 30px;">Please enter the verification code below to proceed. This code is valid for <strong>2 minutes</strong>.</p>
+            
+            <div style="text-align: center; margin: 40px 0;">
+                <span style="display: inline-block; background-color: #222; color: #fff; padding: 16px 32px; border-radius: 12px; font-size: 32px; font-weight: 800; letter-spacing: 8px;">${otp}</span>
+            </div>
+
+            <p style="font-size: 15px; color: #666; line-height: 1.5; margin-top: 40px; padding-top: 30px; border-top: 1px solid #eaeaea;">If you did not make this request, please ignore this email. Your account remains completely secure and no changes have been made.</p>
+
+            <p style="font-size: 16px; color: #555; margin-top: 30px;">VikDash team</p>
+        </div>
+        `;
+    }
 
     const info = await transporter.sendMail({
-        from: `"${process.env.SMTP_FROM_NAME || 'VikDash Support Admin'}" <${process.env.SMTP_USER || 'support@vikdash.com'}>`, // sender address
+        from: `"${process.env.SMTP_FROM_NAME || 'VikDash Support'}" <${process.env.SMTP_USER || 'support@vikdash.com'}>`, // sender address
         to, // list of receivers
-        subject: "VikDash - Your Verification OTP Code", // Subject line
+        subject: subjectLine, // Subject line
         text: `Your OTP is: ${otp}. It expires in 2 minutes.`, // plain text body
         html: htmlContent, // html body
     });
@@ -77,7 +129,7 @@ export async function POST(request: Request) {
             await saveOtp(email, otpCode, 'register');
 
             // Send Email securely
-            await sendEmail(email, otpCode);
+            await sendEmail(email, otpCode, 'register', name || existing?.name);
             await logOtpRequest(email);
 
             // Hash Password natively with bcrypt
@@ -144,7 +196,7 @@ export async function POST(request: Request) {
             await saveOtp(email, otpCode, 'forgot');
 
             // Send Email securely
-            await sendEmail(email, otpCode);
+            await sendEmail(email, otpCode, 'forgot', existing.name);
             await logOtpRequest(email);
 
             return NextResponse.json({ success: true, message: 'OTP sent for password reset.' });
