@@ -7,6 +7,7 @@ const DATA_DIR = isVercel ? '/tmp/.vikdash_data' : path.join(process.cwd(), '.vi
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
 const OTPS_FILE = path.join(DATA_DIR, 'otps.json');
+const OTP_REQUESTS_FILE = path.join(DATA_DIR, 'otp_requests.json');
 
 // Ensure data dir exists
 async function ensureDb() {
@@ -29,6 +30,11 @@ async function ensureDb() {
         await fs.access(OTPS_FILE);
     } catch {
         await fs.writeFile(OTPS_FILE, JSON.stringify([]));
+    }
+    try {
+        await fs.access(OTP_REQUESTS_FILE);
+    } catch {
+        await fs.writeFile(OTP_REQUESTS_FILE, JSON.stringify([]));
     }
 }
 
@@ -63,6 +69,11 @@ export type OtpDb = {
     type: 'register' | 'forgot';
 };
 
+export type OtpRequestDb = {
+    email: string;
+    timestamps: number[];
+};
+
 export async function getUsers(): Promise<UserDb[]> {
     await ensureDb();
     const data = await fs.readFile(USERS_FILE, 'utf-8');
@@ -79,6 +90,16 @@ export async function getOtps(): Promise<OtpDb[]> {
     await ensureDb();
     const data = await fs.readFile(OTPS_FILE, 'utf-8');
     return JSON.parse(data);
+}
+
+export async function getOtpRequests(): Promise<OtpRequestDb[]> {
+    await ensureDb();
+    try {
+        const data = await fs.readFile(OTP_REQUESTS_FILE, 'utf-8');
+        return JSON.parse(data);
+    } catch {
+        return [];
+    }
 }
 
 export async function saveUser(user: UserDb) {
@@ -102,8 +123,54 @@ export async function saveOtp(email: string, otp: string, type: 'register' | 'fo
     const otps = await getOtps();
     // Keep only the latest for an email
     const filtered = otps.filter(o => o.email !== email || o.type !== type);
-    filtered.push({ email, otp, type, expires_at: Date.now() + 1 * 60 * 1000 }); // 1 min expiry
+    filtered.push({ email, otp, type, expires_at: Date.now() + 2 * 60 * 1000 }); // 2 min expiry
     await fs.writeFile(OTPS_FILE, JSON.stringify(filtered, null, 2));
+}
+
+export async function checkOtpRateLimit(email: string): Promise<{ allowed: boolean, waitMinutes: number }> {
+    const requests = await getOtpRequests();
+    const reqNode = requests.find(r => r.email === email);
+    if (!reqNode) return { allowed: true, waitMinutes: 0 };
+
+    const now = Date.now();
+    // Keep timestamps from the last 1 hour
+    const recentTimestamps = reqNode.timestamps.filter(t => now - t < 60 * 60 * 1000);
+    const count = recentTimestamps.length;
+
+    if (count === 2) {
+        // Need 5 mins cooldown from 2nd request
+        const lastRequest = recentTimestamps[1];
+        const timePassed = now - lastRequest;
+        const requiredWait = 5 * 60 * 1000;
+        if (timePassed < requiredWait) {
+            return { allowed: false, waitMinutes: Math.ceil((requiredWait - timePassed) / 60000) };
+        }
+    } else if (count >= 3) {
+        // Need 10 mins cooldown from 3rd+ request
+        const lastRequest = recentTimestamps[count - 1];
+        const timePassed = now - lastRequest;
+        const requiredWait = 10 * 60 * 1000;
+        if (timePassed < requiredWait) {
+            return { allowed: false, waitMinutes: Math.ceil((requiredWait - timePassed) / 60000) };
+        }
+    }
+
+    return { allowed: true, waitMinutes: 0 };
+}
+
+export async function logOtpRequest(email: string) {
+    const requests = await getOtpRequests();
+    let reqNode = requests.find(r => r.email === email);
+    if (!reqNode) {
+        reqNode = { email, timestamps: [] };
+        requests.push(reqNode);
+    }
+
+    reqNode.timestamps.push(Date.now());
+    // Keep timestamps from the last 1 hour
+    reqNode.timestamps = reqNode.timestamps.filter(t => Date.now() - t < 60 * 60 * 1000);
+
+    await fs.writeFile(OTP_REQUESTS_FILE, JSON.stringify(requests, null, 2));
 }
 
 export async function verifyOtp(email: string, otp: string, type: 'register' | 'forgot'): Promise<boolean> {
