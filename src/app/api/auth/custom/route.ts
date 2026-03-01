@@ -13,7 +13,7 @@ async function sendEmail(to: string, otp: string, type: 'register' | 'forgot', n
             port: parseInt(process.env.SMTP_PORT || "587"),
             secure: process.env.SMTP_PORT === "465",
             auth: {
-                user: process.env.SMTP_USER || process.env.MAILJET_API_KEY,
+                user: process.env.SMTP_USER || process.env.MAILJET_API_KEY || "242d70c9de3fe09ac8b9f9115f6757df",
                 pass: process.env.SMTP_PASSWORD || process.env.MAILJET_SECRET_KEY,
             },
         });
@@ -253,6 +253,11 @@ export async function POST(request: Request) {
 
     } catch (e: any) {
         console.error('API Error:', e);
-        return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });
+        // Explicitly format nodemailer missing credentials error
+        let errorMessage = e.message || 'Internal server error.';
+        if (errorMessage.includes('Missing credentials')) {
+            errorMessage = 'Mail server configuration failed: Missing Mailjet Secret Key. Please add MAILJET_SECRET_KEY dynamically to Vercel and Redeploy.';
+        }
+        return NextResponse.json({ error: errorMessage }, { status: 500 });
     }
 }

@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "email": "vintest2@example.com",
+    "otp": "152930",
+    "type": "register",
+    "expires_at": 1772363832305
+  }
+]
