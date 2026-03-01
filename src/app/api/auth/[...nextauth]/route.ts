@@ -1,8 +1,10 @@
 import NextAuth from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
-import FacebookProvider from "next-auth/providers/facebook";
+import CredentialsProvider from "next-auth/providers/credentials";
 import { supabase } from "@/lib/supabase";
 import { cookies } from "next/headers";
+import { getUserByEmail, saveSession, generateVikDashId } from "@/lib/auth-db";
+import bcrypt from "bcryptjs";
 
 export const authOptions = {
     providers: [
@@ -33,26 +35,49 @@ export const authOptions = {
             },
             allowDangerousEmailAccountLinking: true,
         }),
-        FacebookProvider({
-            clientId: process.env.FACEBOOK_CLIENT_ID as string,
-            clientSecret: process.env.FACEBOOK_CLIENT_SECRET as string,
-            authorization: {
-                params: {
-                    // Meta scopes — basic ones work immediately
-                    // Advanced ones (pages, instagram, ads) need Meta App Review
-                    scope: [
-                        "email",
-                        "public_profile",
-                        // "pages_show_list",
-                        // "pages_read_engagement",
-                        // "read_insights",
-                        // "instagram_basic",
-                        // "instagram_manage_insights",
-                        // "ads_read",
-                    ].join(","),
-                },
+        CredentialsProvider({
+            name: "Credentials",
+            credentials: {
+                email: { label: "Email", type: "email" },
+                password: { label: "Password", type: "password" }
             },
-            allowDangerousEmailAccountLinking: true,
+            async authorize(credentials, req) {
+                if (!credentials?.email || !credentials?.password) {
+                    throw new Error("Missing credentials");
+                }
+                const email = credentials.email.toString();
+                const password = credentials.password.toString();
+
+                const user = await getUserByEmail(email);
+                if (!user) {
+                    throw new Error("Invalid credentials or user not found");
+                }
+                if (!user.is_verified) {
+                    throw new Error("Please verify your email via OTP first");
+                }
+                if (!user.password_hash) {
+                    throw new Error(`Account registered via ${user.provider}. Please use that method.`);
+                }
+
+                const isValid = await bcrypt.compare(password, user.password_hash);
+                if (!isValid) {
+                    throw new Error("Invalid password");
+                }
+
+                // Get IP for tracking (req object has headers in Next 14+)
+                // Since this is serverless we just mock location context
+                await saveSession({
+                    session_id: Math.random().toString(36).substring(2),
+                    user_id: user.id,
+                    provider: 'credentials',
+                    ip: 'IP Tracked',
+                    device: 'NextAuth Login',
+                    location: 'Local Context',
+                    timestamp: new Date().toISOString()
+                });
+
+                return { id: user.id || email, email: user.email, name: user.name, provider: 'local', vikdashId: user.id };
+            }
         }),
     ],
     secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET || "vikdash-super-secret-development-key-123456789",
@@ -60,6 +85,8 @@ export const authOptions = {
     callbacks: {
         async signIn({ user, account, profile }: any) {
             try {
+                if (account?.provider === 'credentials') return true; // Handled in authorize()
+
                 // Ensure we have a valid email to track them in our DB
                 const email = user.email || profile?.email || `${account?.providerAccountId}@noemail.local`;
                 const name = user.name || profile?.name || 'Unknown User';
@@ -90,10 +117,14 @@ export const authOptions = {
                         .eq('id', existingUser.id);
 
                     // Log individual session details
-                    await supabase.from('vikdash_sessions').insert({
-                        user_email: email,
-                        provider: account?.provider,
-                        session_started: new Date().toISOString()
+                    await saveSession({
+                        session_id: Math.random().toString(36).substring(2),
+                        user_id: existingUser.id,
+                        provider: account?.provider || 'Unknown',
+                        ip: 'IP Tracked',
+                        device: 'NextAuth Login',
+                        location: 'Local Context',
+                        timestamp: new Date().toISOString()
                     });
                 } else {
                     // NEW USER: Create them in the DB
@@ -120,10 +151,14 @@ export const authOptions = {
                     });
 
                     // Log their very first session
-                    await supabase.from('vikdash_sessions').insert({
-                        user_email: email,
-                        provider: account?.provider,
-                        session_started: new Date().toISOString()
+                    await saveSession({
+                        session_id: Math.random().toString(36).substring(2),
+                        user_id: generateVikDashId(email),
+                        provider: account?.provider || 'Unknown',
+                        ip: 'IP Tracked',
+                        device: 'NextAuth Google Login',
+                        location: 'Local Context',
+                        timestamp: new Date().toISOString()
                     });
 
                     // Process Referral if valid
@@ -175,7 +210,7 @@ export const authOptions = {
 
             return true; // Allow the sign-in to complete
         },
-        async jwt({ token, account, profile }: any) {
+        async jwt({ token, account, profile, user }: any) {
             // DUAL-PROVIDER SUPPORT: Store tokens PER provider
             // so Google + Meta can coexist without disconnecting each other
             if (account) {
@@ -183,8 +218,8 @@ export const authOptions = {
                     token.googleAccessToken = account.access_token;
                     token.googleRefreshToken = account.refresh_token;
                     token.googleExpiresAt = account.expires_at;
-                } else if (account.provider === 'facebook') {
-                    token.metaAccessToken = account.access_token;
+                } else if (account.provider === 'credentials') {
+                    token.vikdashId = user?.vikdashId || user?.id;
                 }
                 // Track last-used provider for backwards compat
                 token.provider = account.provider;
@@ -244,8 +279,9 @@ export const authOptions = {
                 // Quick check: which providers are connected
                 providers: {
                     google: !!token.googleAccessToken,
-                    meta: !!token.metaAccessToken,
+                    credentials: token.provider === 'credentials'
                 },
+                vikdashId: token.vikdashId
             };
         },
     },
