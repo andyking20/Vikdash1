@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import fs from 'fs/promises';
-import path from 'path';
 import zlib from 'zlib';
 import { promisify } from 'util';
+import { supabase } from '@/lib/supabase';
 
 // Use GZIP — the safest lossless compression for any file type (images, PDFs, CSV, PPT, etc.)
 const gzip = promisify(zlib.gzip);
@@ -49,16 +48,11 @@ export async function POST(req: NextRequest) {
             mimeType = MIME_MAP[ext] || 'application/octet-stream';
         }
 
-        const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
-        const baseDir = isProd ? require('os').tmpdir() : process.cwd();
-        const reportsDir = path.join(baseDir, isProd ? 'reports' : 'data/reports');
+        const maxSize = 10 * 1024 * 1024; // 10MB limit
+        if (rawBuffer.length > maxSize) {
+            return NextResponse.json({ error: 'File exceeds 10MB limit for workplace uploads' }, { status: 400 });
+        }
 
-        await fs.mkdir(reportsDir, { recursive: true });
-
-        // Store compressed file as .gz
-        await fs.writeFile(path.join(reportsDir, `${id}.gz`), compressedBuffer);
-
-        // Store full metadata needed to recreate the original download
         const metadata = {
             id,
             originalName: file.name,
@@ -69,10 +63,25 @@ export async function POST(req: NextRequest) {
             uploader,
             uploadedAt: new Date().toISOString(),
         };
-        await fs.writeFile(
-            path.join(reportsDir, `${id}.meta.json`),
-            JSON.stringify(metadata, null, 2)
-        );
+
+        const base64Data = compressedBuffer.toString('base64');
+
+        // Store compressed file natively in Supabase to survive Vercel ephemeral limits
+        // If table doesn't exist yet, it might error, but the user is instructed to run SQL
+        const { error } = await supabase.from('vikdash_files').insert({
+            id,
+            name: file.name,
+            mime_type: mimeType,
+            data: base64Data,
+            size: compressedBuffer.length,
+            created_at: new Date().toISOString(),
+            metadata: metadata
+        });
+
+        if (error) {
+            console.error('[SUPABASE UPLOAD ER]', error);
+            return NextResponse.json({ error: 'Failed to deploy file to permanent storage' }, { status: 500 });
+        }
 
         console.log(`[UPLOAD] ${file.name} | ${rawBuffer.length} bytes → ${compressedBuffer.length} bytes (${metadata.compressionRatio}% saved)`);
 

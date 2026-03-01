@@ -70,10 +70,15 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
     space: Space; onBack: () => void; onUpdate: (s: Space) => void;
     userPlan: 'basic' | 'pro'; currentUserVikDashId: string; currentUserName: string;
 }) {
-    const [tab, setTab] = useState<'overview' | 'members' | 'reports' | 'activity'>('overview');
+    const [tab, setTab] = useState<'overview' | 'members' | 'reports' | 'chat'>('overview');
     const [showSettings, setShowSettings] = useState(false);
     const [showInvite, setShowInvite] = useState(false);
     const [showUpload, setShowUpload] = useState(false);
+
+    // Chat state
+    const [chatInput, setChatInput] = useState('');
+    const [chatFile, setChatFile] = useState<File | null>(null);
+    const chatFileRef = useRef<HTMLInputElement>(null);
 
     // Invite state
     const [inviteId, setInviteId] = useState('');
@@ -266,6 +271,33 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
         onUpdate(updated);
     };
 
+    const handleSendChat = () => {
+        if (!chatInput.trim() && !chatFile) return;
+
+        // If file > 10MB block it as per user requirement
+        if (chatFile && chatFile.size > 10 * 1024 * 1024) {
+            alert("File exceeds 10MB limit for chat uploads.");
+            return;
+        }
+
+        const chatMsg: SpaceActivity = {
+            id: `msg-${Date.now()}`,
+            user: currentUserName,
+            action: chatFile ? 'shared a file' : 'chat',
+            target: chatFile ? `${chatFile.name} (${(chatFile.size / 1024 / 1024).toFixed(1)}MB)` : chatInput.trim(),
+            time: new Date().toISOString(),
+            icon: chatFile ? '📎' : '💬'
+        };
+
+        onUpdate({
+            ...space,
+            activity: [chatMsg, ...space.activity]
+        });
+
+        setChatInput('');
+        setChatFile(null);
+    };
+
     const MODAL_STYLE: React.CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' };
     const PANEL: React.CSSProperties = { background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '18px', padding: '28px', maxWidth: '480px', width: '92%', boxShadow: '0 24px 64px rgba(0,0,0,0.6)', animation: 'fadeIn 0.2s ease' };
 
@@ -281,9 +313,9 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                 </div>
                 <div style={{ flex: 1 }}>
                     <h1 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>{space.name}</h1>
-                    <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>{space.description} � Created {space.createdAt} by {space.createdBy}
+                    <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>{space.description} • Created {new Date(space.createdAt).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} by {space.createdBy}
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '10px', padding: '1px 8px', borderRadius: '99px', background: userPlan === 'pro' ? 'rgba(255,214,0,0.12)' : 'rgba(255,0,0,0.08)', color: userPlan === 'pro' ? '#FFD600' : '#FF0000', fontSize: '10px', fontWeight: 700 }}>
-                            {userPlan.toUpperCase()} � {space.members.length}/{PLAN_LIMIT} members
+                            {userPlan.toUpperCase()} • {space.members.length}/{PLAN_LIMIT} members
                         </span>
                     </p>
                 </div>
@@ -330,15 +362,15 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                 {platforms.map(p => (
                     <span key={p} style={{ padding: '4px 12px', borderRadius: '99px', background: `${PLATFORM_COLORS[p] || '#888'}18`, color: PLATFORM_COLORS[p] || '#888', border: `1px solid ${PLATFORM_COLORS[p] || '#888'}30`, fontSize: '12px', fontWeight: 600 }}>{p}</span>
                 ))}
-                <span style={{ fontSize: '12px', color: 'var(--text-muted)', marginLeft: 'auto' }}>Top contributor: <b style={{ color: 'var(--text-primary)' }}>{topMember?.name}</b> � {topMember?.reportsAdded} reports</span>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)', marginLeft: 'auto' }}>Top contributor: <b style={{ color: 'var(--text-primary)' }}>{topMember?.name}</b> • {topMember?.reportsAdded} reports</span>
             </div>
 
             {/* Tab Nav */}
             <div style={{ display: 'flex', gap: '4px', marginBottom: '20px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '12px', padding: '4px', width: 'fit-content' }}>
-                {(['overview', 'members', 'reports'] as const).map(t => (
+                {(['overview', 'members', 'reports', 'chat'] as const).map(t => (
                     <button key={t} onClick={() => setTab(t)}
                         style={{ padding: '7px 18px', borderRadius: '9px', border: 'none', background: tab === t ? space.color : 'transparent', color: tab === t ? 'white' : 'var(--text-muted)', fontSize: '13px', fontWeight: 600, cursor: 'pointer', textTransform: 'capitalize', transition: 'all 0.2s' }}>
-                        {t === 'overview' ? '📊 Overview' : t === 'members' ? '👥 Members' : '📄 Reports'}
+                        {t === 'overview' ? '📊 Overview' : t === 'members' ? '👥 Members' : t === 'reports' ? '📄 Reports' : '💬 Chat'}
                     </button>
                 ))}
             </div>
@@ -428,7 +460,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                                 <span style={{ fontSize: '18px' }}>{TYPE_ICONS[r.type]}</span>
                                 <div>
                                     <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{r.title}</div>
-                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{r.type} � {r.size}</div>
+                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{r.type} • {r.size}</div>
                                 </div>
                             </div>
                             <span style={{ padding: '3px 10px', borderRadius: '99px', background: `${PLATFORM_COLORS[r.platform] || '#888'}18`, color: PLATFORM_COLORS[r.platform] || '#888', fontSize: '11px', fontWeight: 600, width: 'fit-content' }}>{r.platform}</span>
@@ -455,7 +487,72 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                 </div>
             )}
 
-            {/* Activity tab removed */}
+            {/* Tab: Chat */}
+            {tab === 'chat' && (
+                <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', display: 'flex', flexDirection: 'column', height: '500px', overflow: 'hidden' }}>
+                    <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-default)', fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
+                        Workplace Chat
+                    </div>
+
+                    {/* Chat Messages Area */}
+                    <div style={{ flex: 1, padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column-reverse', gap: '16px', background: 'var(--bg-main)' }}>
+                        {space.activity.filter(a => a.action === 'chat' || a.action === 'shared a file').map(msg => {
+                            const isMe = msg.user === currentUserName;
+                            let timeFmt = msg.time;
+                            if (msg.time.includes('T')) {
+                                timeFmt = new Date(msg.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                            }
+                            return (
+                                <div key={msg.id} style={{ display: 'flex', gap: '10px', flexDirection: isMe ? 'row-reverse' : 'row' }}>
+                                    <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: isMe ? `${space.color}25` : 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '14px', color: isMe ? space.color : 'var(--text-muted)' }}>
+                                        {msg.user[0].toUpperCase()}
+                                    </div>
+                                    <div style={{ maxWidth: '70%', display: 'flex', flexDirection: 'column', alignItems: isMe ? 'flex-end' : 'flex-start' }}>
+                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px', padding: '0 4px' }}>
+                                            {msg.user} • {timeFmt}
+                                        </div>
+                                        <div style={{ background: isMe ? space.color : 'var(--bg-elevated)', border: isMe ? 'none' : '1px solid var(--border-default)', color: isMe ? 'white' : 'var(--text-primary)', padding: '12px 16px', borderRadius: '16px', borderTopRightRadius: isMe ? '4px' : '16px', borderTopLeftRadius: !isMe ? '4px' : '16px', fontSize: '14px', lineHeight: 1.5, wordBreak: 'break-word' }}>
+                                            {msg.icon === '📎' && <span style={{ marginRight: '8px' }}>📎</span>}
+                                            {msg.target}
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                        {space.activity.filter(a => a.action === 'chat' || a.action === 'shared a file').length === 0 && (
+                            <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', marginTop: 'auto', marginBottom: 'auto' }}>
+                                No messages yet. Start a conversation or share files with your team!
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Chat Input Area */}
+                    <div style={{ padding: '16px', borderTop: '1px solid var(--border-default)', background: 'var(--bg-elevated)' }}>
+                        {chatFile && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', padding: '8px 12px', background: 'var(--bg-main)', borderRadius: '8px', width: 'fit-content' }}>
+                                <span style={{ fontSize: '12px', color: 'var(--text-primary)', fontWeight: 600 }}>📎 {chatFile.name} ({(chatFile.size / 1024 / 1024).toFixed(1)}MB)</span>
+                                <button onClick={() => setChatFile(null)} style={{ background: 'none', border: 'none', color: '#FF5252', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold' }}>✕</button>
+                            </div>
+                        )}
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                            <input ref={chatFileRef} type="file" style={{ display: 'none' }} onChange={e => setChatFile(e.target.files?.[0] || null)} />
+                            <button onClick={() => chatFileRef.current?.click()} style={{ width: '44px', height: '44px', borderRadius: '12px', background: 'var(--bg-main)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                📎
+                            </button>
+                            <input
+                                value={chatInput}
+                                onChange={e => setChatInput(e.target.value)}
+                                onKeyDown={e => e.key === 'Enter' && handleSendChat()}
+                                placeholder="Type a message or drop voice/files..."
+                                style={{ flex: 1, padding: '0 16px', borderRadius: '12px', border: '1px solid var(--border-default)', background: 'var(--bg-main)', color: 'var(--text-primary)', fontSize: '14px', outline: 'none' }}
+                            />
+                            <button onClick={handleSendChat} style={{ padding: '0 20px', borderRadius: '12px', background: (chatInput.trim() || chatFile) ? space.color : 'var(--bg-main)', color: (chatInput.trim() || chatFile) ? 'white' : 'var(--text-muted)', border: 'none', fontWeight: 700, cursor: (chatInput.trim() || chatFile) ? 'pointer' : 'not-allowed', transition: 'all 0.2s' }}>
+                                Send
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* == INVITE MODAL == */}
             {showInvite && (
@@ -573,7 +670,7 @@ function SpaceDetail({ space, onBack, onUpdate, userPlan, currentUserVikDashId, 
                                 {uploadFile ? (
                                     <><div style={{ fontSize: '13px', fontWeight: 600, color: '#00E676' }}>{uploadFile.name}</div><div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{(uploadFile.size / 1048576).toFixed(2)} MB</div></>
                                 ) : (
-                                    <><div style={{ fontSize: '26px', marginBottom: '8px' }}>??</div><div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Click to browse � PDF CSV Excel PNG PPTX</div></>
+                                    <><div style={{ fontSize: '26px', marginBottom: '8px' }}>??</div><div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Click to browse • PDF CSV Excel PNG PPTX</div></>
                                 )}
                             </div>
                         </div>
@@ -705,7 +802,7 @@ export default function SpacesPage() {
                             <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '28px' }}>
                                 <div>
                                     <h1 className="page-title">Workplaces</h1>
-                                    <p className="page-subtitle">Collaborative workspaces � {spaces.length} active � Saved to your account ({session?.user?.name || 'Guest'})</p>
+                                    <p className="page-subtitle">Collaborative workspaces • {spaces.length} active • Saved to your account ({session?.user?.name || 'Guest'})</p>
                                 </div>
                                 <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>+ Create Workplace</button>
                             </div>

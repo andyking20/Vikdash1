@@ -1,8 +1,9 @@
 import { NextRequest } from 'next/server';
-import fs from 'fs/promises';
-import path from 'path';
 import zlib from 'zlib';
 import { promisify } from 'util';
+import fs from 'fs/promises';
+import path from 'path';
+import { supabase } from '@/lib/supabase';
 
 // Match exactly the compressor used in upload (gzip → gunzip)
 const gunzip = promisify(zlib.gunzip);
@@ -10,45 +11,44 @@ const gunzip = promisify(zlib.gunzip);
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
         const { id } = await params;
-        const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
-        const baseDir = isProd ? require('os').tmpdir() : process.cwd();
-        const reportsDir = path.join(baseDir, isProd ? 'reports' : 'data/reports');
+        let metadata: any;
+        let compressedBuffer: Buffer | null = null;
 
-        // ── 1. Load metadata ──────────────────────────────────────────
-        let metadata: {
-            id: string;
-            originalName: string;
-            mimeType: string;
-            originalSize: number;
-            compressedSize: number;
-            uploader: string;
-            uploadedAt: string;
-        };
+        // 1. Fetch from Supabase (NEW Permanent Method)
+        const { data: dbFile, error: dbError } = await supabase.from('vikdash_files').select('*').eq('id', id).single();
 
-        try {
-            const raw = await fs.readFile(path.join(reportsDir, `${id}.meta.json`), 'utf-8');
-            metadata = JSON.parse(raw);
-        } catch {
-            return new Response(JSON.stringify({ error: 'Report not found' }), {
+        if (dbFile && dbFile.data) {
+            metadata = dbFile.metadata || { originalName: dbFile.name, mimeType: dbFile.mime_type, uploader: 'system' };
+            compressedBuffer = Buffer.from(dbFile.data, 'base64');
+        } else {
+            // 2. Fallback to Local Filesystem (Old Ephemeral Method)
+            const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+            const baseDir = isProd ? require('os').tmpdir() : process.cwd();
+            const reportsDir = path.join(baseDir, isProd ? 'reports' : 'data/reports');
+
+            try {
+                const raw = await fs.readFile(path.join(reportsDir, `${id}.meta.json`), 'utf-8');
+                metadata = JSON.parse(raw);
+
+                try {
+                    compressedBuffer = await fs.readFile(path.join(reportsDir, `${id}.gz`));
+                } catch {
+                    try {
+                        compressedBuffer = await fs.readFile(path.join(reportsDir, `${id}.zlib`));
+                    } catch {
+                        // Missing completely
+                    }
+                }
+            } catch {
+                // Metadata JSON missing
+            }
+        }
+
+        if (!compressedBuffer || !metadata) {
+            return new Response(JSON.stringify({ error: 'Report not found or has been deleted from temporary storage' }), {
                 status: 404,
                 headers: { 'Content-Type': 'application/json' },
             });
-        }
-
-        // ── 2. Load compressed file (.gz) ─────────────────────────────
-        let compressedBuffer: Buffer;
-        try {
-            compressedBuffer = await fs.readFile(path.join(reportsDir, `${id}.gz`));
-        } catch {
-            // Fallback: check old .zlib extension (for previously uploaded reports)
-            try {
-                compressedBuffer = await fs.readFile(path.join(reportsDir, `${id}.zlib`));
-            } catch {
-                return new Response(JSON.stringify({ error: 'Report file missing' }), {
-                    status: 404,
-                    headers: { 'Content-Type': 'application/json' },
-                });
-            }
         }
 
         // ── 3. Decompress to original bytes ───────────────────────────
