@@ -44,44 +44,62 @@ export async function POST(req: Request) {
 
         const exactINR = Math.round(amount * EXCHANGE_RATE * 100);
 
-        // AUTO-RENEWAL SUBSCRIPTION LOGIC 
-        // 1. Fetch or create the specific Razorpay Plan dynamically
-        const planSearchName = `VikDash ${pName} (INR)`;
-        let razorpayPlanId = null;
-
-        const allPlans = await razorpay.plans.all();
-        const existingPlan = allPlans.items?.find((p: any) => p.item.name === planSearchName);
-
-        if (existingPlan) {
-            razorpayPlanId = existingPlan.id;
-        } else {
-            const newPlan = await razorpay.plans.create({
-                period: isAnnual ? 'yearly' : 'monthly',
-                interval: 1,
-                item: {
-                    name: planSearchName,
-                    amount: exactINR,
-                    currency: 'INR',
-                    description: `VikDash Auto-Renewing Subscription`
-                }
+        if (isAnnual) {
+            // YEARLY PLAN LOGIC (Bypass 1 Rupee Verification explicitly for massive amounts)
+            // Because Yearly plans exceed the ₹15,000 RBI UPI AutoPay limit massively, creating a subscription
+            // forces Razorpay to silently downgrade the QR code to ₹1 for verification.
+            // By building it as a standard Order instead, the user explicitly sees the full ₹46,000 correctly
+            // and pays it frictionlessly in 1 step without AFA failure.
+            const order = await razorpay.orders.create({
+                amount: exactINR,
+                currency: 'INR',
+                receipt: `yearly_receipt_${Date.now()}`
             });
-            razorpayPlanId = newPlan.id;
+
+            return NextResponse.json({
+                id: order.id,
+                isSubscription: false,
+                currency: 'INR',
+                amount: exactINR,
+            });
+        } else {
+            // MONTHLY PLAN LOGIC (Standard Subscriptions)
+            // Because monthly is deeply under ₹15,000, we proceed normally with Subscriptions without the 1 rupee limit.
+            const planSearchName = `VikDash ${pName} (INR)`;
+            let razorpayPlanId = null;
+
+            const allPlans = await razorpay.plans.all();
+            const existingPlan = allPlans.items?.find((p: any) => p.item.name === planSearchName);
+
+            if (existingPlan) {
+                razorpayPlanId = existingPlan.id;
+            } else {
+                const newPlan = await razorpay.plans.create({
+                    period: 'monthly',
+                    interval: 1,
+                    item: {
+                        name: planSearchName,
+                        amount: exactINR,
+                        currency: 'INR',
+                        description: `VikDash Auto-Renewing Subscription`
+                    }
+                });
+                razorpayPlanId = newPlan.id;
+            }
+
+            const subscription = await razorpay.subscriptions.create({
+                plan_id: razorpayPlanId,
+                customer_notify: 1,
+                total_count: 120, // Max billing cycles allowed by default
+            });
+
+            return NextResponse.json({
+                id: subscription.id,
+                isSubscription: true,
+                currency: 'INR',
+                amount: exactINR,
+            });
         }
-
-        // 2. Create the auto-renewing subscription natively
-        const subscription = await razorpay.subscriptions.create({
-            plan_id: razorpayPlanId,
-            customer_notify: 1,
-            total_count: 120, // Max billing cycles allowed by default
-        });
-
-        // 3. Return the exact subscription payload so frontend opens recurring checkout
-        return NextResponse.json({
-            id: subscription.id,
-            isSubscription: true,
-            currency: 'INR',
-            amount: exactINR,
-        });
 
     } catch (e: any) {
         console.error('Razorpay Create Order Error:', e);
