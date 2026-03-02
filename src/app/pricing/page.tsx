@@ -37,13 +37,10 @@ export default function PricingPage() {
             if (order.error) throw new Error(order.error);
 
             // 2. Setup Razorpay options
-            const options = {
+            const options: any = {
                 key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '',
-                amount: order.amount,
-                currency: order.currency,
                 name: 'VikDash Analytics',
-                description: `Upgrade to ${planId.toUpperCase()} Plan (30 Days)`,
-                order_id: order.id,
+                description: `Upgrade to ${planId.toUpperCase()} Plan (Auto-Renewing)`,
                 theme: { color: '#8844ff' },
                 prefill: {
                     name: session.user.name || '',
@@ -57,8 +54,10 @@ export default function PricingPage() {
                         body: JSON.stringify({
                             razorpay_payment_id: response.razorpay_payment_id,
                             razorpay_order_id: response.razorpay_order_id,
+                            razorpay_subscription_id: response.razorpay_subscription_id,
                             razorpay_signature: response.razorpay_signature,
-                            planId: planId
+                            planId: planId,
+                            isAnnual: isAnnual
                         })
                     });
 
@@ -71,6 +70,15 @@ export default function PricingPage() {
                     }
                 }
             };
+
+            // Link the created server payload dynamically 
+            if (order.isSubscription) {
+                options.subscription_id = order.id;
+            } else {
+                options.order_id = order.id;
+                options.amount = order.amount;
+                options.currency = order.currency;
+            }
 
             // 4. Open Razorpay Check Modal
             const rzp = new (window as any).Razorpay(options);

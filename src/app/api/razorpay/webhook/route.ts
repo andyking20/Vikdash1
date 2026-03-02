@@ -66,6 +66,26 @@ export async function POST(req: Request) {
             // We let the frontend /api/razorpay/verify handle the actual PLAN UPGRADE because it has the 
             // plan context, while this strictly exists as a fallback activity logger to prove the webhook works.
 
+        } else if (eventType === 'subscription.charged') {
+
+            // AUTOMATED RECURRING BILLING EVENT
+            // Extend the exact user's plan cycle by another iteration natively in DB.
+            const subscriptionInfo = payload.payload.subscription?.entity;
+            const planLength = subscriptionInfo?.end_at - subscriptionInfo?.start_at > 31000000 ? 365 : 30; // check length roughly
+            const now = new Date();
+            const endCycle = new Date(now.getTime() + planLength * 24 * 60 * 60 * 1000);
+
+            await supabase
+                .from('vikdash_users')
+                .update({ plan_ends_at: endCycle.toISOString() })
+                .eq('email', email);
+
+            await supabase.from('user_activities').insert([{
+                user_email: email,
+                activity_type: 'payment_webhook_renewed',
+                description: `Razorpay Auto-Renewal Webhook: Automatic recurrent charge succeeded. Subscription extended seamlessly for ${planLength} Days.`
+            }]);
+
         } else if (eventType === 'payment.failed') {
 
             // Server-to-Server failure logging

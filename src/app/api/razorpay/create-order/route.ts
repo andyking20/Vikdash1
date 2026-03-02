@@ -27,31 +27,56 @@ export async function POST(req: Request) {
 
         // Map plan IDs precisely to UI amounts (in USD cents: $1 = 100 cents)
         let amount = 0;
+        let pName = '';
         if (planId === 'basic') {
             amount = isAnnual ? 46 * 12 * 100 : 49 * 100;
+            pName = `Basic ${isAnnual ? 'Annual' : 'Monthly'}`;
         } else if (planId === 'pro') {
             amount = isAnnual ? 190 * 12 * 100 : 200 * 100;
+            pName = `Pro ${isAnnual ? 'Annual' : 'Monthly'}`;
         }
 
         if (amount === 0) {
             return NextResponse.json({ error: 'Invalid plan ID' }, { status: 400 });
         }
 
-        // Create the order on Razorpay servers
-        const options = {
-            amount: amount,
-            currency: 'USD',
-            receipt: `receipt_${Date.now()}_${session.user.email.substring(0, 5)}`,
-            payment_capture: 1, // Auto-capture the payment
-        };
+        // AUTO-RENEWAL SUBSCRIPTION LOGIC 
+        // 1. Fetch or create the specific Razorpay Plan dynamically
+        const planSearchName = `VikDash ${pName}`;
+        let razorpayPlanId = null;
 
-        const order = await razorpay.orders.create(options);
+        const allPlans = await razorpay.plans.all();
+        const existingPlan = allPlans.items?.find((p: any) => p.item.name === planSearchName);
 
-        // Security: Return the order ID to the frontend so they can open the modal safely
+        if (existingPlan) {
+            razorpayPlanId = existingPlan.id;
+        } else {
+            const newPlan = await razorpay.plans.create({
+                period: isAnnual ? 'yearly' : 'monthly',
+                interval: 1,
+                item: {
+                    name: planSearchName,
+                    amount: amount,
+                    currency: 'USD',
+                    description: `VikDash Auto-Renewing Subscription`
+                }
+            });
+            razorpayPlanId = newPlan.id;
+        }
+
+        // 2. Create the auto-renewing subscription
+        const subscription = await razorpay.subscriptions.create({
+            plan_id: razorpayPlanId,
+            customer_notify: 1,
+            total_count: 120, // Max billing cycles allowed by default
+        });
+
+        // 3. Return the exact subscription payload so frontend opens recurring checkout
         return NextResponse.json({
-            id: order.id,
-            currency: order.currency,
-            amount: order.amount,
+            id: subscription.id,
+            isSubscription: true,
+            currency: 'USD',
+            amount: amount,
         });
 
     } catch (e: any) {

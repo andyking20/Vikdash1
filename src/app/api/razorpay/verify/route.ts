@@ -11,14 +11,21 @@ export async function POST(req: Request) {
         }
 
         const body = await req.json();
-        const { razorpay_order_id, razorpay_payment_id, razorpay_signature, planId } = body;
+        const { razorpay_order_id, razorpay_payment_id, razorpay_subscription_id, razorpay_signature, planId, isAnnual } = body;
 
         const RAZORPAY_SECRET = process.env.RAZORPAY_KEY_SECRET || '';
 
         // Verification Step 1: Crypto Hash the Signature
+        let expectedPayload = '';
+        if (razorpay_subscription_id) {
+            expectedPayload = `${razorpay_payment_id}|${razorpay_subscription_id}`;
+        } else {
+            expectedPayload = `${razorpay_order_id}|${razorpay_payment_id}`;
+        }
+
         const generatedSignature = crypto
             .createHmac('sha256', RAZORPAY_SECRET)
-            .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+            .update(expectedPayload)
             .digest('hex');
 
         // Verification Step 2: Compare
@@ -30,7 +37,8 @@ export async function POST(req: Request) {
         // Let's set the subscription time-frames in our secure backend schema
         const plan = planId === 'enterprise' ? 'max' : planId;
         const now = new Date();
-        const endCycle = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // Expiration strictly 30 Days From Now
+        const cycleDays = isAnnual === true ? 365 : 30; // Auto-renewal respects real cycle size natively
+        const endCycle = new Date(now.getTime() + cycleDays * 24 * 60 * 60 * 1000);
 
         // Push data to Supabase specifically
         const { error } = await supabase
@@ -49,7 +57,7 @@ export async function POST(req: Request) {
 
         return NextResponse.json({
             success: true,
-            message: `Successfully upgraded to ${planId.toUpperCase()} for 30 Days!`
+            message: `Successfully upgraded to ${planId.toUpperCase()} for ${cycleDays} Days (Auto-Renewing)!`
         });
 
     } catch (e: any) {
