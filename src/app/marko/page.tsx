@@ -32,7 +32,7 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
 export default function MarkoPage() {
     const { data: session } = useSession();
-    const userPlan = getUserPlan(session?.user?.email);
+    const userPlan = getUserPlan(session?.user?.email, (session?.user as any)?.plan);
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState('');
     const [isTyping, setIsTyping] = useState(false);

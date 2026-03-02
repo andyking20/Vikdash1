@@ -17,6 +17,8 @@ export type UserDb = {
     referral_code: string;
     referral_credits: number;
     plan: string;
+    subscription_start?: string | null;
+    subscription_end?: string | null;
 };
 
 export type SessionDb = {
@@ -63,7 +65,9 @@ export async function getUsers(): Promise<UserDb[]> {
         created_at: u.created_at,
         referral_code: u.referral_code,
         referral_credits: u.referral_credits,
-        plan: u.plan
+        plan: u.plan,
+        subscription_start: u.plan_started_at,
+        subscription_end: u.plan_ends_at
     })) as UserDb[];
 }
 
@@ -81,7 +85,9 @@ export async function getUserByEmail(email: string): Promise<UserDb | null> {
         created_at: data.created_at,
         referral_code: data.referral_code,
         referral_credits: data.referral_credits,
-        plan: data.plan
+        plan: data.plan,
+        subscription_start: data.plan_started_at,
+        subscription_end: data.plan_ends_at
     };
 }
 
@@ -98,7 +104,9 @@ export async function saveUser(user: UserDb) {
             created_at: user.created_at,
             referral_code: user.referral_code,
             referral_credits: user.referral_credits,
-            plan: user.plan
+            plan: user.plan,
+            plan_started_at: user.subscription_start,
+            plan_ends_at: user.subscription_end
         }
     ], { onConflict: 'email' });
     if (error) console.error('Supabase saveUser error:', error);

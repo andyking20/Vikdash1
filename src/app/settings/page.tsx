@@ -108,7 +108,7 @@ export default function SettingsPage() {
     };
 
     React.useEffect(() => {
-        const planRaw = getUserPlan(userEmail);
+        const planRaw = getUserPlan(userEmail, (session?.user as any)?.plan);
         localStorage.setItem('vikdash_plan', planRaw);
 
         const planMap: Record<string, { name: string, cost: string, amount: number }> = {

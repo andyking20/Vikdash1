@@ -15,7 +15,9 @@ export async function GET(req: Request) {
         const mappedUsers = dbUsers.map(u => ({
             name: u.name,
             email: u.email,
-            plan: getUserPlan(u.email),
+            plan: u.plan || getUserPlan(u.email),
+            subscription_start: u.subscription_start,
+            subscription_end: u.subscription_end,
             created_at: u.created_at,
             provider: u.provider
         }));

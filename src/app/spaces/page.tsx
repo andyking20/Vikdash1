@@ -1003,7 +1003,7 @@ export default function SpacesPage() {
             currentId = getOrCreateVikDashId(session.user.email);
             setMyVikDashId(currentId);
 
-            const expectedPlan = getUserPlan(session.user.email);
+            const expectedPlan = getUserPlan(session.user.email, (session.user as any)?.plan);
             // spaces UI currently expects 'basic', 'pro', or 'enterprise'. 'max' in our backend maps to 'enterprise' here.
             if (expectedPlan === 'max') {
                 setUserPlan('enterprise');

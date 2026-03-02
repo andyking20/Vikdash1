@@ -53,7 +53,7 @@ export default function PublicAnalyzerPage() {
     const [showSuggestions, setShowSuggestions] = useState(false);
     const router = useRouter();
     const { data: session } = useSession();
-    const userPlan = getUserPlan(session?.user?.email);
+    const userPlan = getUserPlan(session?.user?.email, (session?.user as any)?.plan);
     const [analyzerUses, setAnalyzerUses] = useState(0);
     const [liveRefreshTick, setLiveRefreshTick] = useState(0);
     const [isAutoRefreshing, setIsAutoRefreshing] = useState(false);

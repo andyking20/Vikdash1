@@ -2,9 +2,21 @@ import NextAuth from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { supabase } from "@/lib/supabase";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getUserByEmail, saveSession, generateVikDashId } from "@/lib/auth-db";
 import bcrypt from "bcryptjs";
+
+async function getRequestClientInfo() {
+    try {
+        const headersList = await headers();
+        const ip = headersList.get('x-forwarded-for') || headersList.get('x-real-ip') || 'Direct User IP';
+        const device = headersList.get('user-agent') || 'Browser Device';
+        const location = headersList.get('x-vercel-ip-country') || 'Unknown Location';
+        return { ip, device, location };
+    } catch (e) {
+        return { ip: 'IP Tracked', device: 'NextAuth Login', location: 'Local Context' };
+    }
+}
 
 export const authOptions = {
     providers: [
@@ -66,13 +78,14 @@ export const authOptions = {
 
                 // Get IP for tracking (req object has headers in Next 14+)
                 // Since this is serverless we just mock location context
+                const clientInfo = await getRequestClientInfo();
                 await saveSession({
                     session_id: Math.random().toString(36).substring(2),
                     user_email: user.id || email,
                     provider: 'credentials',
-                    ip: 'IP Tracked',
-                    device: 'NextAuth Login',
-                    location: 'Local Context',
+                    ip: clientInfo.ip,
+                    device: clientInfo.device,
+                    location: clientInfo.location,
                     timestamp: new Date().toISOString()
                 });
 
@@ -116,14 +129,15 @@ export const authOptions = {
                         })
                         .eq('id', existingUser.id);
 
+                    const clientInfo = await getRequestClientInfo();
                     // Log individual session details
                     await saveSession({
                         session_id: Math.random().toString(36).substring(2),
                         user_email: existingUser.id || email,
                         provider: account?.provider || 'Unknown',
-                        ip: 'IP Tracked',
-                        device: 'NextAuth Login',
-                        location: 'Local Context',
+                        ip: clientInfo.ip,
+                        device: clientInfo.device,
+                        location: clientInfo.location,
                         timestamp: new Date().toISOString()
                     });
                 } else {
@@ -150,14 +164,15 @@ export const authOptions = {
                         last_login: new Date().toISOString()
                     });
 
+                    const clientInfo = await getRequestClientInfo();
                     // Log their very first session
                     await saveSession({
                         session_id: Math.random().toString(36).substring(2),
                         user_email: email,
                         provider: account?.provider || 'Unknown',
-                        ip: 'IP Tracked',
-                        device: 'NextAuth Google Login',
-                        location: 'Local Context',
+                        ip: clientInfo.ip,
+                        device: clientInfo.device,
+                        location: clientInfo.location,
                         timestamp: new Date().toISOString()
                     });
 
@@ -250,9 +265,20 @@ export const authOptions = {
                                 }
                             }
                         }
+
+                        const { data: dbUser } = await supabase
+                            .from('vikdash_users')
+                            .select('plan')
+                            .eq('email', email)
+                            .single();
+
+                        if (dbUser && dbUser.plan) {
+                            token.plan = dbUser.plan;
+                        }
+
                     }
                 } catch (e) {
-                    console.log('Provider token restore skipped:', e);
+                    console.log('Provider token restore/plan sync skipped:', e);
                 }
             }
             if (profile) {
@@ -276,6 +302,11 @@ export const authOptions = {
                 refreshToken: token.refreshToken,
                 provider: token.provider,
                 profileData: token.profileData,
+                // App configuration & plans
+                user: {
+                    ...session.user,
+                    plan: token.plan || 'free',
+                },
                 // Quick check: which providers are connected
                 providers: {
                     google: !!token.googleAccessToken,
