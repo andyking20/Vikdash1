@@ -64,11 +64,24 @@ export async function POST(req: Request) {
             razorpayPlanId = newPlan.id;
         }
 
-        // 2. Create the auto-renewing subscription
+        // 2. Create the auto-renewing subscription with Upfront Pay
+        const currentSeconds = Math.floor(Date.now() / 1000);
+        const cycleLengthSeconds = isAnnual ? 365 * 24 * 60 * 60 : 30 * 24 * 60 * 60;
+
         const subscription = await razorpay.subscriptions.create({
             plan_id: razorpayPlanId,
             customer_notify: 1,
             total_count: 120, // Max billing cycles allowed by default
+            start_at: currentSeconds + cycleLengthSeconds, // Push plan execution start to NEXT cycle
+            addons: [
+                {
+                    item: {
+                        name: `Upfront Payment for First Cycle (${pName})`,
+                        amount: amount,
+                        currency: 'USD'
+                    }
+                }
+            ]
         });
 
         // 3. Return the exact subscription payload so frontend opens recurring checkout
