@@ -53,7 +53,8 @@ export async function POST(req: Request) {
             const order = await razorpay.orders.create({
                 amount: exactINR,
                 currency: 'INR',
-                receipt: `yearly_receipt_${Date.now()}`
+                receipt: `yearly_receipt_${Date.now()}`,
+                notes: { email: session.user.email }
             });
 
             return NextResponse.json({
@@ -91,6 +92,7 @@ export async function POST(req: Request) {
                 plan_id: razorpayPlanId,
                 customer_notify: 1,
                 total_count: 120, // Max billing cycles allowed by default
+                notes: { email: session.user.email }
             });
 
             return NextResponse.json({

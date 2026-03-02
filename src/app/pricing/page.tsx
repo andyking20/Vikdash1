@@ -320,7 +320,7 @@ export default function PricingPage() {
 
                 {/* Payment Terms Disclaimer */}
                 <div style={{ textAlign: 'center', marginTop: '32px', marginBottom: '16px', fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.6' }}>
-                    By upgrading to a paid plan, you agree to our <Link href="/terms-of-service" style={{ color: 'var(--accent-primary)', textDecoration: 'none' }}>Terms of Service</Link>. <br />
+                    By upgrading to a paid plan, you agree to our <Link href="/terms-of-service" style={{ color: 'var(--accent-primary)', textDecoration: 'none' }}>Terms of Service</Link>, <Link href="/refund-policy" style={{ color: 'var(--accent-primary)', textDecoration: 'none' }}>Refund Policy</Link>, and <Link href="/cancellation-policy" style={{ color: 'var(--accent-primary)', textDecoration: 'none' }}>Cancellation Policy</Link>. <br />
                     Users on paid plans are also subject to the <a href="https://razorpay.com/terms/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>Razorpay Terms</a>.
                 </div>
 

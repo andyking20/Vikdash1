@@ -34,71 +34,77 @@ export async function POST(req: Request) {
         const payload = JSON.parse(rawBody);
         const eventType = payload.event;
         const paymentEntity = payload.payload.payment?.entity;
+        const subscriptionEntity = payload.payload.subscription?.entity;
+        const orderEntity = payload.payload.order?.entity;
 
-        if (!paymentEntity) {
-            return NextResponse.json({ success: true, message: 'Un-handled or empty payload entity ignored.' });
-        }
+        // Extract email natively from the newly embedded entity notes or strictly fallback to payment context
+        const email = paymentEntity?.email || subscriptionEntity?.notes?.email || orderEntity?.notes?.email || paymentEntity?.notes?.email;
 
-        // Try to get the user email directly from the payment object
-        const email = paymentEntity.email;
         if (!email) {
-            return NextResponse.json({ success: true, message: 'No email attached to payment. Logging skipped.' });
+            return NextResponse.json({ success: true, message: 'No email attached directly or via notes. Logging skipped.' });
         }
 
-        const order_id = paymentEntity.order_id;
-        const payment_id = paymentEntity.id;
+        // --- SUBSCRIPTION LIFECYCLE MANAGEMENT ---
+        // (created, authenticated, active, pending, halted, cancelled, completed, expired)
+        if (eventType.startsWith('subscription.')) {
+            let description = `Razorpay Webhook: Subscription lifecycle event -> ${eventType}`;
 
-        // Note: Razorpay doesn't inherently pass our internal `planId` back in standard payment.captured
-        // unless you attach it via `notes`. In a real robust system, you'd add `notes: { planId: 'pro' }` 
-        // when creating the order, and read it back here. For now, we update logs.
+            // 1. Account Revocation & Downgrade (Critical Security Feature)
+            if (['subscription.cancelled', 'subscription.halted', 'subscription.completed', 'subscription.expired'].includes(eventType)) {
 
-        if (eventType === 'payment.captured' || eventType === 'order.paid') {
+                await supabase
+                    .from('vikdash_users')
+                    .update({
+                        plan: 'free',
+                        plan_started_at: null,
+                        plan_ends_at: null
+                    })
+                    .eq('email', email);
 
-            // Log successful completely detached server-to-server webhook received
-            await supabase.from('user_activities').insert([
-                {
-                    user_email: email,
-                    activity_type: 'payment_webhook_captured',
-                    description: `Razorpay Webhook: Payment captured successfully for Order ${order_id || 'N/A'}`
-                }
-            ]);
+                description = `Razorpay Auto-Downgrade Webhook: Subscription ended legally via status [${eventType}]. User instantly restored to Free tier globally.`;
 
-            // We let the frontend /api/razorpay/verify handle the actual PLAN UPGRADE because it has the 
-            // plan context, while this strictly exists as a fallback activity logger to prove the webhook works.
+                // 2. Automated Recurring Billing Iterations
+            } else if (eventType === 'subscription.charged') {
+                const planLength = subscriptionEntity?.end_at - subscriptionEntity?.start_at > 31000000 ? 365 : 30; // check length roughly
+                const now = new Date();
+                const endCycle = new Date(now.getTime() + planLength * 24 * 60 * 60 * 1000);
 
-        } else if (eventType === 'subscription.charged') {
+                await supabase
+                    .from('vikdash_users')
+                    .update({ plan_ends_at: endCycle.toISOString() })
+                    .eq('email', email);
 
-            // AUTOMATED RECURRING BILLING EVENT
-            // Extend the exact user's plan cycle by another iteration natively in DB.
-            const subscriptionInfo = payload.payload.subscription?.entity;
-            const planLength = subscriptionInfo?.end_at - subscriptionInfo?.start_at > 31000000 ? 365 : 30; // check length roughly
-            const now = new Date();
-            const endCycle = new Date(now.getTime() + planLength * 24 * 60 * 60 * 1000);
+                description = `Razorpay Auto-Renewal Webhook: Automatic recurrent charge succeeded. Subscription actively extended seamlessly for ${planLength} Days.`;
 
-            await supabase
-                .from('vikdash_users')
-                .update({ plan_ends_at: endCycle.toISOString() })
-                .eq('email', email);
+                // 3. Positive Setup Transitions Logging
+            } else if (['subscription.created', 'subscription.authenticated', 'subscription.activated', 'subscription.pending'].includes(eventType)) {
+                description = `Razorpay Lifecycle Webhook: Subscription explicitly transitioned positively to ${eventType.replace('subscription.', '').toUpperCase()}`;
+            }
 
+            // Centralized Subscription Actvity Log Push
             await supabase.from('user_activities').insert([{
                 user_email: email,
-                activity_type: 'payment_webhook_renewed',
-                description: `Razorpay Auto-Renewal Webhook: Automatic recurrent charge succeeded. Subscription extended seamlessly for ${planLength} Days.`
+                activity_type: `payment_webhook_${eventType.replace('.', '_')}`,
+                description: description
+            }]);
+
+            // --- STANDARD PAYMENT / ORDER LIFECYCLE MANAGEMENT ---
+        } else if (eventType === 'payment.captured' || eventType === 'order.paid') {
+            await supabase.from('user_activities').insert([{
+                user_email: email,
+                activity_type: 'payment_webhook_captured',
+                description: `Razorpay Webhook: Payment captured successfully for Order ${paymentEntity?.order_id || orderEntity?.id || 'N/A'}`
             }]);
 
         } else if (eventType === 'payment.failed') {
+            const errorReason = paymentEntity?.error_reason || 'Unknown';
+            const errorDescription = paymentEntity?.error_description || 'No description';
 
-            // Server-to-Server failure logging
-            const errorReason = paymentEntity.error_reason || 'Unknown';
-            const errorDescription = paymentEntity.error_description || 'No description';
-
-            await supabase.from('user_activities').insert([
-                {
-                    user_email: email,
-                    activity_type: 'payment_webhook_failed',
-                    description: `Razorpay Webhook: Failed payment (Order: ${order_id || 'N/A'}). Reason: ${errorReason} - ${errorDescription}`
-                }
-            ]);
+            await supabase.from('user_activities').insert([{
+                user_email: email,
+                activity_type: 'payment_webhook_failed',
+                description: `Razorpay Webhook: Failed payment (Order: ${paymentEntity?.order_id || 'N/A'}). Reason: ${errorReason} - ${errorDescription}`
+            }]);
         }
 
         // Always return 200 OK so Razorpay knows we received the webhook and doesn't keep retrying
