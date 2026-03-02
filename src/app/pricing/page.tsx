@@ -74,8 +74,24 @@ export default function PricingPage() {
 
             // 4. Open Razorpay Check Modal
             const rzp = new (window as any).Razorpay(options);
-            rzp.on('payment.failed', function (response: any) {
+            rzp.on('payment.failed', async function (response: any) {
+                // Show localized/Razorpay error logo and description natively
                 alert(`Payment Failed: ${response.error.description}`);
+
+                // Track failure silently backend to monitor interest
+                try {
+                    await fetch('/api/razorpay/failed', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            error_code: response.error.code,
+                            error_description: response.error.description,
+                            error_reason: response.error.reason,
+                            order_id: response.error.metadata.order_id,
+                            payment_id: response.error.metadata.payment_id
+                        })
+                    });
+                } catch (e) { /* ignore */ }
             });
             rzp.open();
 
