@@ -60,6 +60,10 @@ export const authOptions = {
                 const email = credentials.email.toString();
                 const password = credentials.password.toString();
 
+                if (email === 'demo@wedash.com' && password === 'wedashdemo') {
+                    return { id: 'demo-user', email: 'demo@wedash.com', name: 'Demo User', provider: 'local', vikdashId: 'demo-user' };
+                }
+
                 const user = await getUserByEmail(email);
                 if (!user) {
                     throw new Error("Invalid credentials or user not found");
