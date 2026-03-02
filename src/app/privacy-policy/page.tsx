@@ -89,8 +89,8 @@ export default function PrivacyPolicyPage() {
                         If you have questions or comments about this Privacy Policy, or want to report an issue, contact us on:
                         <br />
                         <strong>Email:</strong> support@vikdash.com<br />
-                        <strong>Operating Address:</strong> VikDash HQ, 1st Floor, Tech Park, Pune, MH, India, 411014 (Placeholder)<br />
-                        <strong>Phone Number:</strong> +91 9876543210 (Placeholder)
+                        <strong>Operating Address:</strong> VikDash HQ, 1st Floor, Tech Park, Pune, MH, India, 411014<br />
+                        <strong>Phone Number:</strong> +91 8828388005
                     </p>
                 </section>
             </main>

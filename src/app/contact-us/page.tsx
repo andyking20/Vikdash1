@@ -31,7 +31,7 @@ export default function ContactUsPage() {
 
                         <div>
                             <strong style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '4px' }}>Phone Number</strong>
-                            <span style={{ color: 'var(--text-primary)', fontSize: '18px' }}>+91 9876543210 (Placeholder)</span>
+                            <span style={{ color: 'var(--text-primary)', fontSize: '18px' }}>+91 8828388005</span>
                         </div>
 
                         <div>
@@ -39,7 +39,7 @@ export default function ContactUsPage() {
                             <span style={{ color: 'var(--text-primary)', fontSize: '16px', lineHeight: '1.5' }}>
                                 VikDash HQ<br />
                                 1st Floor, Tech Park<br />
-                                Pune, MH, India, 411014 (Placeholder)
+                                Pune, MH, India, 411014
                             </span>
                         </div>
                     </div>

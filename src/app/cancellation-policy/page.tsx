@@ -47,8 +47,8 @@ export default function CancellationPolicyPage() {
                     <p style={{ color: 'var(--text-secondary)' }}>
                         If you encounter any issues while attempting to cancel through the dashboard, you must proactively inform our support team before your next billing date. We are here to assist you.<br /><br />
                         <strong>Email:</strong> support@vikdash.com<br />
-                        <strong>Operating Address:</strong> VikDash HQ, 1st Floor, Tech Park, Pune, MH, India, 411014 (Placeholder)<br />
-                        <strong>Phone Number:</strong> +91 9876543210 (Placeholder)
+                        <strong>Operating Address:</strong> VikDash HQ, 1st Floor, Tech Park, Pune, MH, India, 411014<br />
+                        <strong>Phone Number:</strong> +91 8828388005
                     </p>
                 </section>
             </main>

@@ -50,8 +50,8 @@ export default function RefundPolicyPage() {
                         To request a refund exception, you must contact our support staff within 7 days of the transaction date. Please include your VikDash User ID, the transaction receipt, and the detailed reason for your request.
                         <br /><br />
                         <strong>Email:</strong> support@vikdash.com<br />
-                        <strong>Operating Address:</strong> VikDash HQ, 1st Floor, Tech Park, Pune, MH, India, 411014 (Placeholder)<br />
-                        <strong>Phone Number:</strong> +91 9876543210 (Placeholder)
+                        <strong>Operating Address:</strong> VikDash HQ, 1st Floor, Tech Park, Pune, MH, India, 411014<br />
+                        <strong>Phone Number:</strong> +91 8828388005
                     </p>
                 </section>
             </main>
