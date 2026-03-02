@@ -11,37 +11,6 @@ export default function PricingPage() {
     const router = useRouter();
     const [isAnnual, setIsAnnual] = useState(false);
     const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
-    const [localCurrency, setLocalCurrency] = useState({ code: 'USD', rate: 1, symbol: '$' });
-
-    React.useEffect(() => {
-        const fetchCurrency = async () => {
-            try {
-                let currencyCode = 'USD';
-                try {
-                    const country = Intl.DateTimeFormat().resolvedOptions().timeZone.split('/')[1];
-                    if (country === 'Calcutta' || country === 'Kolkata') currencyCode = 'INR';
-                    else if (country === 'London') currencyCode = 'GBP';
-                    else if (country === 'Paris' || country === 'Berlin' || country === 'Rome') currencyCode = 'EUR';
-                    else {
-                        const parts = new Intl.NumberFormat().resolvedOptions().currency;
-                        if (parts) currencyCode = parts;
-                    }
-                } catch (e) { }
-
-                if (currencyCode === 'USD') return;
-
-                const res = await fetch('https://open.er-api.com/v6/latest/USD');
-                const data = await res.json();
-                if (data.rates[currencyCode]) {
-                    const amountInCurrency = data.rates[currencyCode];
-                    const symbolResult = (0).toLocaleString(undefined, { style: 'currency', currency: currencyCode, minimumFractionDigits: 0, maximumFractionDigits: 0 });
-                    const symbol = symbolResult.replace(/[\d.,]/g, '').trim() || currencyCode;
-                    setLocalCurrency({ code: currencyCode, rate: amountInCurrency, symbol: symbol });
-                }
-            } catch (e) { }
-        };
-        fetchCurrency();
-    }, []);
 
     const handleCheckout = async (planId: string) => {
         if (!session?.user?.email) {
@@ -293,20 +262,13 @@ export default function PricingPage() {
 
                             <div className="pricing-card-price">
                                 {plan.monthlyPrice !== null ? (
-                                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                        <div>
-                                            <span className="price-currency">$</span>
-                                            <span className="price-amount">
-                                                {isAnnual ? plan.annualPrice : plan.monthlyPrice}
-                                            </span>
-                                            <span className="price-period">/month</span>
-                                        </div>
-                                        {localCurrency.code !== 'USD' && (
-                                            <div style={{ fontSize: '14px', color: 'var(--text-muted)', marginTop: '4px', fontWeight: 500 }}>
-                                                ≈ {localCurrency.symbol}{Math.round((isAnnual ? plan.annualPrice! : plan.monthlyPrice!) * localCurrency.rate).toLocaleString()} {localCurrency.code}
-                                            </div>
-                                        )}
-                                    </div>
+                                    <>
+                                        <span className="price-currency">$</span>
+                                        <span className="price-amount">
+                                            {isAnnual ? plan.annualPrice : plan.monthlyPrice}
+                                        </span>
+                                        <span className="price-period">/month</span>
+                                    </>
                                 ) : (
                                     <span className="price-custom">Custom</span>
                                 )}
@@ -330,7 +292,7 @@ export default function PricingPage() {
                             {plan.planKey !== 'free' && plan.planKey !== 'enterprise' && (
                                 <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '10px', lineHeight: '1.4' }}>
                                     Auto-renews securely. <br />
-                                    <span style={{ opacity: 0.8 }}>To set up the mandate seamlessly, your bank may execute a fully refundable {localCurrency.code === 'INR' ? '₹1' : '$1'} verification charge.</span>
+                                    <span style={{ opacity: 0.8 }}>No hidden fees. Ensure valid cards are used.</span>
                                 </div>
                             )}
 
