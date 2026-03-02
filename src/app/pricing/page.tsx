@@ -289,12 +289,7 @@ export default function PricingPage() {
                                 {loadingPlan === plan.planKey ? 'Processing...' : plan.cta}
                             </button>
 
-                            {plan.planKey !== 'free' && plan.planKey !== 'enterprise' && (
-                                <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '10px', lineHeight: '1.4' }}>
-                                    Auto-renews securely. <br />
-                                    <span style={{ opacity: 0.8 }}>No hidden fees. Ensure valid cards are used.</span>
-                                </div>
-                            )}
+
 
                             <ul className="pricing-features-list" style={{ marginTop: '16px' }}>
                                 {plan.features.map((feature, idx) => {
@@ -344,6 +339,10 @@ export default function PricingPage() {
                         <div className="faq-item">
                             <h4>Is there a free trial for paid plans?</h4>
                             <p>No, we do not offer a free trial at this time, however our Free plan allows you to try the basic features.</p>
+                        </div>
+                        <div className="faq-item">
+                            <h4>How does the billing and auto-renewal work?</h4>
+                            <p>Auto-renews securely. No hidden fees. Ensure valid cards are used. The payment integration is fully enabled for each plan.</p>
                         </div>
                         <div className="faq-item">
                             <h4>What is Marko AI?</h4>

@@ -417,13 +417,6 @@ export default function GrowthPlanPage() {
                                     >
                                         {loadingPlan === plan.id ? 'Processing...' : plan.cta}
                                     </button>
-
-                                    {plan.id !== 'free' && plan.id !== 'enterprise' && (
-                                        <div style={{ fontSize: '10px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '12px', lineHeight: '1.4' }}>
-                                            Auto-renews securely. <br />
-                                            <span style={{ opacity: 0.8 }}>No hidden fees. Ensure valid cards are used.</span>
-                                        </div>
-                                    )}
                                 </div>
                             );
                         })}
@@ -435,6 +428,10 @@ export default function GrowthPlanPage() {
                             Frequently Asked Questions
                         </h2>
                         {[
+                            {
+                                q: 'How does the billing and auto-renewal work?',
+                                a: 'Auto-renews securely. No hidden fees. Ensure valid cards are used. The payment integration is fully enabled for each plan.',
+                            },
                             {
                                 q: 'What counts as a report?',
                                 a: 'Each time you generate and download a CSV or Excel report for a social media profile, it counts as one report. Viewing analytics on the Public Analyzer does NOT count.',
@@ -467,9 +464,9 @@ export default function GrowthPlanPage() {
                         ))}
                     </div>
                 </div>
-            </main>
+            </main >
 
             <MarkoModal isOpen={isMarkoModalOpen} onClose={() => setIsMarkoModalOpen(false)} />
-        </div>
+        </div >
     );
 }
