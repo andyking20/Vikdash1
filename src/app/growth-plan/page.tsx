@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
+import Script from 'next/script';
 import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import MarkoSearch from '@/components/MarkoSearch';
@@ -75,7 +77,7 @@ const PLANS: PlanTier[] = [
     {
         id: 'pro',
         name: 'Pro',
-        price: '$200',
+        price: '$199',
         period: '/month',
         description: 'For agencies and professional marketing teams.',
         features: [
@@ -124,22 +126,111 @@ const PLANS: PlanTier[] = [
 
 export default function GrowthPlanPage() {
     const router = useRouter();
+    const { data: session } = useSession();
     const [isMarkoModalOpen, setIsMarkoModalOpen] = useState(false);
     const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
     const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
+    const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
 
-    const handleSelectPlan = (planId: string) => {
-        setSelectedPlan(planId);
-        // In production: redirect to Stripe checkout or internal payment flow
-        if (planId === 'enterprise') {
-            alert('Our sales team will contact you within 24 hours. Email: sales@vikdash.marketing');
-        } else if (planId !== 'free') {
-            alert(`You selected the ${PLANS.find(p => p.id === planId)?.name} plan. Payment integration coming soon!`);
+    const handleCheckout = async (planId: string) => {
+        const isAnnual = billingCycle === 'yearly';
+
+        if (!session?.user?.email) {
+            router.push('/login');
+            return;
+        }
+
+        if (planId === 'free' || planId === 'enterprise') {
+            if (planId === 'enterprise') window.location.href = 'mailto:support@vikdash.com';
+            return;
+        }
+
+        try {
+            setLoadingPlan(planId);
+            // 1. Create order on secure backend
+            const orderRes = await fetch('/api/razorpay/create-order', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ planId, isAnnual })
+            });
+
+            const order = await orderRes.json();
+            if (order.error) throw new Error(order.error);
+
+            // 2. Setup Razorpay options
+            const options: any = {
+                key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '',
+                name: 'VikDash Analytics',
+                description: `Upgrade to ${planId.toUpperCase()} Plan (Auto-Renewing)`,
+                theme: { color: '#FF0000' },
+                prefill: {
+                    name: session.user.name || '',
+                    email: session.user.email || '',
+                },
+                handler: async function (response: any) {
+                    // 3. Dual-Verify payment on backend
+                    const verifyRes = await fetch('/api/razorpay/verify', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_subscription_id: response.razorpay_subscription_id,
+                            razorpay_signature: response.razorpay_signature,
+                            planId: planId,
+                            isAnnual: isAnnual
+                        })
+                    });
+
+                    const verifyData = await verifyRes.json();
+                    if (verifyData.success) {
+                        alert(`Payment Successful! You are now subscribed to ${planId.toUpperCase()}! Please log out and back in if features are locked.`);
+                        router.push('/settings');
+                    } else {
+                        alert('Payment Verification Failed!');
+                    }
+                }
+            };
+
+            // Link the created server payload dynamically 
+            if (order.isSubscription) {
+                options.subscription_id = order.id;
+            } else {
+                options.order_id = order.id;
+                options.amount = order.amount;
+                options.currency = order.currency;
+            }
+
+            // 4. Open Razorpay Check Modal
+            const rzp = new (window as any).Razorpay(options);
+            rzp.on('payment.failed', async function (response: any) {
+                alert(`Payment Failed: ${response.error.description}`);
+                try {
+                    await fetch('/api/razorpay/failed', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            error_code: response.error.code,
+                            error_description: response.error.description,
+                            error_reason: response.error.reason,
+                            order_id: response.error.metadata?.order_id,
+                            payment_id: response.error.metadata?.payment_id
+                        })
+                    });
+                } catch (e) { /* ignore */ }
+            });
+            rzp.open();
+
+        } catch (e: any) {
+            alert('Failed to initiate checkout: ' + e.message);
+        } finally {
+            setLoadingPlan(null);
         }
     };
 
     return (
         <div className="app-container">
+            <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
             <Sidebar />
             <main className="main-content">
                 <TopBar><MarkoSearch /></TopBar>
@@ -196,7 +287,7 @@ export default function GrowthPlanPage() {
                         margin: '0 auto',
                     }}>
                         {PLANS.map(plan => {
-                            const yearlyPrice = plan.price === '$49' ? '$46' : plan.price === '$200' ? '$190' : plan.price;
+                            const yearlyPrice = plan.price === '$49' ? '$46' : plan.price === '$199' ? '$189' : plan.price;
                             const displayPrice = billingCycle === 'yearly' && plan.price !== '$0' && plan.price !== 'Custom'
                                 ? yearlyPrice : plan.price;
 
@@ -308,8 +399,8 @@ export default function GrowthPlanPage() {
 
                                     {/* CTA Button */}
                                     <button
-                                        onClick={() => handleSelectPlan(plan.id)}
-                                        disabled={plan.id === 'free'}
+                                        onClick={() => handleCheckout(plan.id)}
+                                        disabled={plan.id === 'free' || loadingPlan === plan.id}
                                         style={{
                                             width: '100%', padding: '14px 20px', borderRadius: '12px',
                                             border: plan.highlight ? 'none' : `1px solid ${plan.color}40`,
@@ -324,7 +415,7 @@ export default function GrowthPlanPage() {
                                             transition: 'all 0.2s',
                                         }}
                                     >
-                                        {plan.cta}
+                                        {loadingPlan === plan.id ? 'Processing...' : plan.cta}
                                     </button>
                                 </div>
                             );

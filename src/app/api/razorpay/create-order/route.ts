@@ -32,7 +32,7 @@ export async function POST(req: Request) {
             amount = isAnnual ? 46 * 12 * 100 : 49 * 100;
             pName = `Basic ${isAnnual ? 'Annual' : 'Monthly'}`;
         } else if (planId === 'pro') {
-            amount = isAnnual ? 190 * 12 * 100 : 200 * 100;
+            amount = isAnnual ? 189 * 12 * 100 : 199 * 100;
             pName = `Pro ${isAnnual ? 'Annual' : 'Monthly'}`;
         }
 

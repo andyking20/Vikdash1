@@ -159,8 +159,8 @@ export default function PricingPage() {
         },
         {
             name: 'Pro',
-            monthlyPrice: 200,
-            annualPrice: 190,
+            monthlyPrice: 199,
+            annualPrice: 189,
             description: 'For agencies and professional marketing teams.',
             features: [
                 'Public Analyzer (Unlimited)',
