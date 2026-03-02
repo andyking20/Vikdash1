@@ -97,7 +97,7 @@ const Sidebar: React.FC = () => {
         <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
             <div className="sidebar-header">
                 <Link href="/" className="sidebar-logo">
-                    <div className="logo-icon">V</div>
+                    <img src="/logo.png" alt="VikDash" className="logo-icon" />
                     <span className="logo-text">VikDash</span>
                 </Link>
                 <button

@@ -238,7 +238,7 @@ export default function Home() {
         {/* Simple Header */}
         <header style={{ padding: '20px 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-default)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ width: '36px', height: '36px', background: 'linear-gradient(135deg, #FF0000, #833AB4)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>V</div>
+            <img src="/logo.png" alt="VikDash" style={{ width: '36px', height: '36px', objectFit: 'contain' }} />
             <span style={{ fontSize: '20px', fontWeight: 'bold' }}>VikDash</span>
           </div>
           <div>
@@ -277,7 +277,7 @@ export default function Home() {
         <footer style={{ borderTop: '1px solid var(--border-default)', padding: '40px', background: 'var(--bg-elevated)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '40px' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-              <div style={{ width: '24px', height: '24px', background: 'linear-gradient(135deg, #FF0000, #833AB4)', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '12px' }}>V</div>
+              <img src="/logo.png" alt="VikDash" style={{ width: '24px', height: '24px', objectFit: 'contain' }} />
               <span style={{ fontWeight: 'bold' }}>VikDash Analytics</span>
             </div>
             <p style={{ color: 'var(--text-muted)', fontSize: '13px', lineHeight: 1.6 }}>

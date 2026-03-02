@@ -7,7 +7,7 @@ export default function ContactUsPage() {
             {/* Header */}
             <header style={{ padding: '20px 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-default)' }}>
                 <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none', color: 'inherit' }}>
-                    <div style={{ width: '36px', height: '36px', background: 'linear-gradient(135deg, #FF0000, #833AB4)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>V</div>
+                    <img src="/logo.png" alt="VikDash" style={{ width: '36px', height: '36px', objectFit: 'contain' }} />
                     <span style={{ fontSize: '20px', fontWeight: 'bold' }}>VikDash</span>
                 </Link>
                 <div>

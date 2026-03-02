@@ -259,7 +259,7 @@ export default function LoginPage() {
                 {/* Left Panel - Branding */}
                 <div className="login-branding">
                     <div className="login-logo">
-                        <div className="logo-icon" style={{ width: 48, height: 48, fontSize: 20 }}>V</div>
+                        <img src="/logo.png" alt="VikDash" className="logo-icon" style={{ width: 48, height: 48 }} />
                         <span className="logo-text" style={{ fontSize: 28 }}>VikDash</span>
                     </div>
                     <h1 className="login-headline">The Future of<br /><span className="gradient-text">Marketing Intelligence</span></h1>

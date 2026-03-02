@@ -218,7 +218,7 @@ export default function PricingPage() {
             {/* Header */}
             <nav className="pricing-nav">
                 <Link href="/" className="sidebar-logo">
-                    <div className="logo-icon">V</div>
+                    <img src="/logo.png" alt="VikDash" className="logo-icon" />
                     <span className="logo-text">VikDash</span>
                 </Link>
                 <div style={{ display: 'flex', gap: 12 }}>
