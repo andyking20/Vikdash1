@@ -37,9 +37,10 @@ export default function RefundPolicyPage() {
                 </section>
 
                 <section style={{ marginBottom: '32px' }}>
-                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>3. Processing Time</h2>
+                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>3. Processing Time & Payment Methods</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
-                        If an exception is granted and a refund is approved by our team, it will be processed through your original payment method (via Razorpay). Please allow 5-7 business days for the reversed amount to reflect in your bank account or credit card statement, depending on your financial institution's policies.
+                        If an exception is granted and a refund is approved by our team, it will be processed directly through <strong>Razorpay</strong> to your original payment method (e.g., Credit Card, Debit Card, Net Banking, UPI, or International Payment methods like Diners Club).<br /><br />
+                        Please allow a standard timeframe of <strong>5-7 business days</strong> for the reversed amount to reflect in your bank account or credit card statement, depending heavily on your specific banking partner's internal rules. International transactions or specialized cards (like Diners Club) might occasionally take the full 7 business days to settle.
                     </p>
                 </section>
 
@@ -48,7 +49,9 @@ export default function RefundPolicyPage() {
                     <p style={{ color: 'var(--text-secondary)' }}>
                         To request a refund exception, you must contact our support staff within 7 days of the transaction date. Please include your VikDash User ID, the transaction receipt, and the detailed reason for your request.
                         <br /><br />
-                        <strong>Email:</strong> support@vikdash.com
+                        <strong>Email:</strong> support@vikdash.com<br />
+                        <strong>Operating Address:</strong> VikDash HQ, 1st Floor, Tech Park, Pune, MH, India, 411014 (Placeholder)<br />
+                        <strong>Phone Number:</strong> +91 9876543210 (Placeholder)
                     </p>
                 </section>
             </main>

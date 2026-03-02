@@ -297,6 +297,7 @@ export default function Home() {
               <Link href="/terms-of-service" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Terms of Service</Link>
               <Link href="/refund-policy" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Refund Policy</Link>
               <Link href="/cancellation-policy" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Cancellation Policy</Link>
+              <Link href="/contact-us" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Contact Us</Link>
               <a href="mailto:support@vikdash.com" style={{ color: 'var(--text-secondary)', fontSize: '12px', marginTop: '16px', display: 'block', textDecoration: 'none' }}>
                 For more details, contact us on <span style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>support@vikdash.com</span>
               </a>

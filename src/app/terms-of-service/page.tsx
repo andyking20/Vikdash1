@@ -56,15 +56,25 @@ export default function TermsOfServicePage() {
                 </section>
 
                 <section style={{ marginBottom: '32px' }}>
-                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>5. Fees, Limitations, and Reports</h2>
+                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>5. Fees, Billing, and Payments</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
                         Reports and Workplaces are generated based on Subscription tiers (e.g., Free, Basic, Pro, Enterprise).
                         We enforce strict limits on the number of generated reports, total members per workplace, and total aggregated file storage capacity (MBs) in accordance with your chosen tier. By using the app, you explicitly acknowledge that uploading files past your storage limit requires deleting files to free up space or upgrading your plan. Any attempt to deliberately bypass report download limit counters, manipulate API restrictions, or abuse endpoints via automated scripting will result in immediate API revocation and account closure. For more details on your active plan limits or other queries, contact us on support@vikdash.com.
                     </p>
+                    <p style={{ color: 'var(--text-secondary)', marginTop: '16px' }}>
+                        <strong>Accepted Payment Methods:</strong> We accept a variety of payment options through our secure payment gateway partner, Razorpay. This includes <strong>Credit Cards, Debit Cards, Net Banking, UPI, Wallets, and International Payments (including Diners Club, Visa, Mastercard, and Amex)</strong>. All transactions are securely processed and subject to the terms and conditions of our payment gateway provider, Razorpay.
+                    </p>
+                </section>
+
+                <section style={{ marginBottom: '32px', padding: '24px', background: 'rgba(0, 150, 255, 0.05)', borderRadius: '12px', border: '1px solid rgba(0, 150, 255, 0.2)' }}>
+                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: '#0096FF' }}>6. Shipping & Delivery Policy</h2>
+                    <p style={{ color: 'var(--text-secondary)' }}>
+                        VikDash is a strictly digital Software-as-a-Service (SaaS) platform. <strong>No physical goods are shipped or delivered.</strong> Upon successful verification of your payment (via Razorpay), access to your purchased subscription tools, datasets, and reports is granted instantly and automatically applied to your VikDash account. If you face any delays in account activation post-payment, please contact support immediately.
+                    </p>
                 </section>
 
                 <section style={{ marginBottom: '32px' }}>
-                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>6. Modifications to Service & Termination</h2>
+                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>7. Modifications to Service & Termination</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
                         We reserve the right to temporarily or permanently modify, suspend, or discontinue our Service (or any part or content thereof) at any time with or without notice.
                         We may terminate or suspend your account access immediately, without prior notice or liability, under our sole discretion, for any reason whatsoever and without limitation, including but not limited to a breach of the Terms.
@@ -93,10 +103,12 @@ export default function TermsOfServicePage() {
                 </section>
 
                 <section style={{ marginBottom: '32px' }}>
-                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>10. Contact Us</h2>
+                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>11. Contact Us & Merchant Information</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
                         If you have any questions relating directly to these Terms of Service, for more details, contact us on:<br />
-                        <strong>Email:</strong> support@vikdash.com
+                        <strong>Email:</strong> support@vikdash.com<br />
+                        <strong>Operating Address:</strong> VikDash HQ, 1st Floor, Tech Park, Pune, MH, India, 411014 (Placeholder)<br />
+                        <strong>Phone Number:</strong> +91 9876543210 (Placeholder)
                     </p>
                 </section>
             </main>

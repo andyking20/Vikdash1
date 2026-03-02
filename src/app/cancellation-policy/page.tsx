@@ -35,9 +35,10 @@ export default function CancellationPolicyPage() {
                 </section>
 
                 <section style={{ marginBottom: '32px' }}>
-                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>3. Effective Date of Cancellation</h2>
+                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>3. Effective Date of Cancellation & Card Mandates</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
-                        Upon cancellation, your request takes effect at the end of your current paid billing cycle. You will not be charged again in the future. You will retain full access to all your paid tier features until the exact expiration date of that active billing period. After expiration, your account will be downgraded to the Free tier, and you may lose access to historic reports or features that exceed the Free tier limits.
+                        Upon cancellation, your request takes effect at the end of your current paid billing cycle. You will not be charged again in the future. Any recurring payment mandates setup via Razorpay across Credit Cards, Debit Cards, Net Banking, or Diners Club will be permanently halted upon the expiration of your cycle.<br /><br />
+                        You will retain full access to all your paid tier features until the exact expiration date of that active billing period. After expiration, your account will be downgraded to the Free tier, and you may lose access to historic reports or features that exceed the Free tier limits.
                     </p>
                 </section>
 
@@ -45,7 +46,9 @@ export default function CancellationPolicyPage() {
                     <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>4. Assistance</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
                         If you encounter any issues while attempting to cancel through the dashboard, you must proactively inform our support team before your next billing date. We are here to assist you.<br /><br />
-                        <strong>Email:</strong> support@vikdash.com
+                        <strong>Email:</strong> support@vikdash.com<br />
+                        <strong>Operating Address:</strong> VikDash HQ, 1st Floor, Tech Park, Pune, MH, India, 411014 (Placeholder)<br />
+                        <strong>Phone Number:</strong> +91 9876543210 (Placeholder)
                     </p>
                 </section>
             </main>

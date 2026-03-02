@@ -34,6 +34,7 @@ export default function PrivacyPolicyPage() {
                         <li><strong>Personal Data:</strong> Personally identifiable information, such as your name, email address, and demographic information that you voluntarily give to us when you register.</li>
                         <li><strong>OAuth & API Data:</strong> Data retrieved securely via authorized third-party APIs (such as Google, Meta, TikTok) when you connect your accounts. This may include profile metrics, ad spend, subscriber counts, and campaign data.</li>
                         <li><strong>Usage Data:</strong> Information automatically collected when you access the platform, such as your IP address, browser type, operating system, and interaction with our features.</li>
+                        <li><strong>Payment Information:</strong> We do not store or process complete credit card, debit card, net banking, or Diners Club card numbers on our servers. All international and domestic payments are securely handled by our PCI-DSS compliant partner, <strong>Razorpay</strong>. We only store transaction IDs and subscription status identifiers returned by their robust webhook API.</li>
                     </ul>
                 </section>
 
@@ -83,11 +84,13 @@ export default function PrivacyPolicyPage() {
                 </section>
 
                 <section style={{ marginBottom: '32px' }}>
-                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>9. Contact Us</h2>
+                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>9. Contact Us & Merchant Details</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
-                        If you have questions or comments about this Privacy Policy, for more details, contact us on:
+                        If you have questions or comments about this Privacy Policy, or want to report an issue, contact us on:
                         <br />
-                        <strong>Email:</strong> support@vikdash.com
+                        <strong>Email:</strong> support@vikdash.com<br />
+                        <strong>Operating Address:</strong> VikDash HQ, 1st Floor, Tech Park, Pune, MH, India, 411014 (Placeholder)<br />
+                        <strong>Phone Number:</strong> +91 9876543210 (Placeholder)
                     </p>
                 </section>
             </main>
