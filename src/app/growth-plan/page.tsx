@@ -131,6 +131,37 @@ export default function GrowthPlanPage() {
     const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
     const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
     const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+    const [localCurrency, setLocalCurrency] = useState({ code: 'USD', rate: 1, symbol: '$' });
+
+    React.useEffect(() => {
+        const fetchCurrency = async () => {
+            try {
+                let currencyCode = 'USD';
+                try {
+                    const country = Intl.DateTimeFormat().resolvedOptions().timeZone.split('/')[1];
+                    if (country === 'Calcutta' || country === 'Kolkata') currencyCode = 'INR';
+                    else if (country === 'London') currencyCode = 'GBP';
+                    else if (country === 'Paris' || country === 'Berlin' || country === 'Rome') currencyCode = 'EUR';
+                    else {
+                        const parts = new Intl.NumberFormat().resolvedOptions().currency;
+                        if (parts) currencyCode = parts;
+                    }
+                } catch (e) { }
+
+                if (currencyCode === 'USD') return;
+
+                const res = await fetch('https://open.er-api.com/v6/latest/USD');
+                const data = await res.json();
+                if (data.rates[currencyCode]) {
+                    const amountInCurrency = data.rates[currencyCode];
+                    const symbolResult = (0).toLocaleString(undefined, { style: 'currency', currency: currencyCode, minimumFractionDigits: 0, maximumFractionDigits: 0 });
+                    const symbol = symbolResult.replace(/[\d.,]/g, '').trim() || currencyCode;
+                    setLocalCurrency({ code: currencyCode, rate: amountInCurrency, symbol: symbol });
+                }
+            } catch (e) { }
+        };
+        fetchCurrency();
+    }, []);
 
     const handleCheckout = async (planId: string) => {
         const isAnnual = billingCycle === 'yearly';
@@ -337,14 +368,21 @@ export default function GrowthPlanPage() {
 
                                     {/* Price */}
                                     <div style={{ marginBottom: '8px' }}>
-                                        <span style={{ fontSize: '36px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                                            {displayPrice}
-                                        </span>
-                                        {plan.period && (
-                                            <span style={{ fontSize: '14px', color: 'var(--text-muted)', marginLeft: '4px' }}>
-                                                {billingCycle === 'yearly' && plan.price !== '$0' && plan.price !== 'Custom'
-                                                    ? '/month (billed yearly)' : plan.period}
+                                        <div style={{ display: 'flex', alignItems: 'baseline' }}>
+                                            <span style={{ fontSize: '36px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                                                {displayPrice}
                                             </span>
+                                            {plan.period && (
+                                                <span style={{ fontSize: '14px', color: 'var(--text-muted)', marginLeft: '4px' }}>
+                                                    {billingCycle === 'yearly' && plan.price !== '$0' && plan.price !== 'Custom'
+                                                        ? '/month (billed yearly)' : plan.period}
+                                                </span>
+                                            )}
+                                        </div>
+                                        {localCurrency.code !== 'USD' && plan.price !== '$0' && plan.price !== 'Custom' && (
+                                            <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px', fontWeight: 500 }}>
+                                                ≈ {localCurrency.symbol}{Math.round(parseInt(displayPrice.replace('$', '')) * localCurrency.rate).toLocaleString()} {localCurrency.code}
+                                            </div>
                                         )}
                                     </div>
 
@@ -417,6 +455,13 @@ export default function GrowthPlanPage() {
                                     >
                                         {loadingPlan === plan.id ? 'Processing...' : plan.cta}
                                     </button>
+
+                                    {plan.id !== 'free' && plan.id !== 'enterprise' && (
+                                        <div style={{ fontSize: '10px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '12px', lineHeight: '1.4' }}>
+                                            Auto-renews securely. <br />
+                                            <span style={{ opacity: 0.8 }}>To setup the mandate cleanly, your bank may do a fully refundable {localCurrency.code === 'INR' ? '₹1' : '$1'} verification.</span>
+                                        </div>
+                                    )}
                                 </div>
                             );
                         })}
