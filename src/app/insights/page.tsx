@@ -52,7 +52,7 @@ export default function InsightsPage() {
     const [fetchingPlatform, setFetchingPlatform] = useState<string | null>(null);
     const [refreshingAccount, setRefreshingAccount] = useState<string | null>(null); // 'platform-idx'
 
-    const userPlan = getUserPlan(session?.user?.email, (session?.user as any)?.plan);
+    const userPlan = getUserPlan(session?.user?.email, (session?.user as any)?.plan, (session?.user as any)?.planEndsAt);
     const accountLimit = PLAN_LIMITS[userPlan] || 2;
     const [autoRefreshTick, setAutoRefreshTick] = useState(0); // incremented every 5 min
     const [liveRefreshing, setLiveRefreshing] = useState(false); // silent background refresh indicator

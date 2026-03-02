@@ -268,12 +268,13 @@ export const authOptions = {
 
                         const { data: dbUser } = await supabase
                             .from('vikdash_users')
-                            .select('plan')
+                            .select('plan, plan_ends_at')
                             .eq('email', email)
                             .single();
 
-                        if (dbUser && dbUser.plan) {
-                            token.plan = dbUser.plan;
+                        if (dbUser) {
+                            if (dbUser.plan) token.plan = dbUser.plan;
+                            if (dbUser.plan_ends_at) token.planEndsAt = dbUser.plan_ends_at;
                         }
 
                     }
@@ -306,6 +307,7 @@ export const authOptions = {
                 user: {
                     ...session.user,
                     plan: token.plan || 'free',
+                    planEndsAt: token.planEndsAt || null
                 },
                 // Quick check: which providers are connected
                 providers: {

@@ -90,7 +90,7 @@ export default function ReportsPage() {
     const [activeTab, setActiveTab] = useState('my-reports');
     const userKey = session?.user?.email || 'guest';
     const userId = userKey !== 'guest' ? getOrCreateVikDashId(userKey) : '';
-    const userPlan: PlanTier = getUserPlan(session?.user?.email, (session?.user as any)?.plan);
+    const userPlan: PlanTier = getUserPlan(session?.user?.email, (session?.user as any)?.plan, (session?.user as any)?.planEndsAt);
     const limits = PLAN_LIMITS[userPlan];
     const storageKey = `vikdash_reports_v3_${userKey}`;
 

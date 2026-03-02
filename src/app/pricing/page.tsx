@@ -2,9 +2,89 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Script from 'next/script';
+import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 
 export default function PricingPage() {
+    const { data: session } = useSession();
+    const router = useRouter();
     const [isAnnual, setIsAnnual] = useState(false);
+    const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+
+    const handleCheckout = async (planId: string) => {
+        if (!session?.user?.email) {
+            router.push('/login');
+            return;
+        }
+
+        if (planId === 'free' || planId === 'enterprise') {
+            // Enterprise redirects to support/contact, Free does nothing if already free
+            if (planId === 'enterprise') window.location.href = 'mailto:support@vikdash.com';
+            return;
+        }
+
+        try {
+            setLoadingPlan(planId);
+            // 1. Create order on secure backend
+            const orderRes = await fetch('/api/razorpay/create-order', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ planId, isAnnual })
+            });
+
+            const order = await orderRes.json();
+            if (order.error) throw new Error(order.error);
+
+            // 2. Setup Razorpay options
+            const options = {
+                key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '',
+                amount: order.amount,
+                currency: order.currency,
+                name: 'VikDash Analytics',
+                description: `Upgrade to ${planId.toUpperCase()} Plan (30 Days)`,
+                order_id: order.id,
+                theme: { color: '#8844ff' },
+                prefill: {
+                    name: session.user.name || '',
+                    email: session.user.email || '',
+                },
+                handler: async function (response: any) {
+                    // 3. Dual-Verify payment on backend
+                    const verifyRes = await fetch('/api/razorpay/verify', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_signature: response.razorpay_signature,
+                            planId: planId
+                        })
+                    });
+
+                    const verifyData = await verifyRes.json();
+                    if (verifyData.success) {
+                        alert(`Payment Successful! You are now subscribed to ${planId.toUpperCase()}! Please log out and back in if features are locked.`);
+                        router.push('/settings');
+                    } else {
+                        alert('Payment Verification Failed!');
+                    }
+                }
+            };
+
+            // 4. Open Razorpay Check Modal
+            const rzp = new (window as any).Razorpay(options);
+            rzp.on('payment.failed', function (response: any) {
+                alert(`Payment Failed: ${response.error.description}`);
+            });
+            rzp.open();
+
+        } catch (e: any) {
+            alert('Failed to initiate checkout: ' + e.message);
+        } finally {
+            setLoadingPlan(null);
+        }
+    };
 
     const plans = [
         {
@@ -27,6 +107,7 @@ export default function PricingPage() {
                 'Personalized Marko AI',
             ],
             cta: 'Current Plan',
+            planKey: 'free',
             highlighted: false,
             badge: null,
         },
@@ -48,6 +129,7 @@ export default function PricingPage() {
                 'Personalized Marko AI',
             ],
             cta: 'Upgrade to Basic',
+            planKey: 'basic',
             highlighted: false,
             badge: null,
         },
@@ -70,6 +152,7 @@ export default function PricingPage() {
                 'Personalized Marko AI',
             ],
             cta: 'Upgrade to Pro',
+            planKey: 'pro',
             highlighted: true,
             badge: 'Most Popular',
         },
@@ -92,6 +175,7 @@ export default function PricingPage() {
                 'Personalized Marko AI',
             ],
             cta: 'Contact Sales',
+            planKey: 'enterprise',
             highlighted: false,
             badge: 'Enterprise',
         },
@@ -99,6 +183,8 @@ export default function PricingPage() {
 
     return (
         <div className="pricing-page">
+            <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
+
             {/* Background Effects */}
             <div className="pricing-bg">
                 <div className="login-orb login-orb-1"></div>
@@ -170,8 +256,13 @@ export default function PricingPage() {
                                 </div>
                             )}
 
-                            <button className={`btn ${plan.highlighted ? 'btn-primary' : 'btn-secondary'}`} style={{ width: '100%', padding: 14 }}>
-                                {plan.cta}
+                            <button
+                                className={`btn ${plan.highlighted ? 'btn-primary' : 'btn-secondary'}`}
+                                style={{ width: '100%', padding: 14 }}
+                                onClick={() => handleCheckout(plan.planKey || 'free')}
+                                disabled={loadingPlan === plan.planKey}
+                            >
+                                {loadingPlan === plan.planKey ? 'Processing...' : plan.cta}
                             </button>
 
                             <ul className="pricing-features-list">
