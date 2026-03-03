@@ -1,22 +1,37 @@
 import { NextResponse } from 'next/server';
 import { getUserByEmail, saveUser, UserDb, generateVikDashId, saveOtp, verifyOtp, logOtpRequest, checkOtpRateLimit } from '@/lib/auth-db';
 import bcrypt from 'bcryptjs';
-import Mailjet from 'node-mailjet';
+import nodemailer from 'nodemailer';
 
-// Mailjet REST API Config
-let mailjetClient: any = null;
+// Nodemailer SMTP Transporter (lazy-initialized)
+let transporter: nodemailer.Transporter | null = null;
 
-async function sendEmail(to: string, otp: string, type: 'register' | 'forgot', name?: string) {
-    if (!mailjetClient) {
-        const apiKey = process.env.MAILJET_API_KEY || "242d70c9de3fe09ac8b9f9115f6757df";
-        const apiSecret = process.env.MAILJET_SECRET_KEY || process.env.SMTP_PASSWORD;
+function getTransporter() {
+    if (!transporter) {
+        const host = process.env.SMTP_HOST;
+        const port = parseInt(process.env.SMTP_PORT || '587', 10);
+        const user = process.env.SMTP_USER;
+        const pass = process.env.SMTP_PASSWORD;
 
-        if (!apiSecret) {
-            throw new Error("Missing Mailjet Secret Key. Please add MAILJET_SECRET_KEY dynamically to Vercel and Redeploy.");
+        if (!host || !user || !pass) {
+            throw new Error("Missing SMTP configuration. Please set SMTP_HOST, SMTP_USER, and SMTP_PASSWORD in your Vercel environment variables and redeploy.");
         }
 
-        mailjetClient = Mailjet.apiConnect(apiKey, apiSecret);
+        transporter = nodemailer.createTransport({
+            host,
+            port,
+            secure: port === 465, // true for 465, false for 587
+            auth: {
+                user,
+                pass,
+            },
+        });
     }
+    return transporter;
+}
+
+async function sendEmail(to: string, otp: string, type: 'register' | 'forgot', name?: string) {
+    const mailer = getTransporter();
 
     const userName = name || 'there';
     let subjectLine = "VikDash - Your Verification OTP Code";
@@ -84,37 +99,21 @@ async function sendEmail(to: string, otp: string, type: 'register' | 'forgot', n
         `;
     }
 
-    const requestPayload = {
-        Messages: [
-            {
-                From: {
-                    Email: process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || 'support@vikdash.com',
-                    Name: process.env.SMTP_FROM_NAME || 'VikDash Support'
-                },
-                To: [
-                    {
-                        Email: to,
-                        Name: userName
-                    }
-                ],
-                Subject: subjectLine,
-                TextPart: `Your OTP is: ${otp}. It expires in 2 minutes.`,
-                HTMLPart: htmlContent
-            }
-        ]
-    };
+    const fromEmail = process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || 'support@vikdash.com';
+    const fromName = process.env.SMTP_FROM_NAME || 'VikDash Support';
 
-    const request = await mailjetClient
-        .post('send', { version: 'v3.1' })
-        .request(requestPayload);
+    const info = await mailer.sendMail({
+        from: `"${fromName}" <${fromEmail}>`,
+        to: to,
+        subject: subjectLine,
+        text: `Your OTP is: ${otp}. It expires in 2 minutes.`,
+        html: htmlContent,
+    });
 
     console.log("==========================================");
-    console.log("OTP EMAIL SENT SUCCESSFULLY VIA MAILJET NATIVE API");
+    console.log("OTP EMAIL SENT SUCCESSFULLY VIA NODEMAILER SMTP");
     console.log("Message sent to: %s", to);
-    if (request.body && request.body.Messages && request.body.Messages[0]) {
-        console.log("Status: %s", request.body.Messages[0].Status);
-        console.log("Message ID: %s", request.body.Messages[0].To[0].MessageID);
-    }
+    console.log("Message ID: %s", info.messageId);
     console.log("==========================================");
 }
 
@@ -269,10 +268,10 @@ export async function POST(request: Request) {
 
     } catch (e: any) {
         console.error('API Error:', e);
-        // Explicitly format Mailjet missing credentials error
+        // Explicitly format SMTP missing credentials error
         let errorMessage = e.message || 'Internal server error.';
-        if (errorMessage.includes('Missing credentials') || errorMessage.includes('API_SECRET is required') || errorMessage.includes('Missing Mailjet Secret')) {
-            errorMessage = 'Mail server configuration failed: Missing Mailjet Secret Key. Please add MAILJET_SECRET_KEY dynamically to Vercel and Redeploy.';
+        if (errorMessage.includes('Missing SMTP') || errorMessage.includes('Missing credentials') || errorMessage.includes('EAUTH') || errorMessage.includes('ECONNREFUSED')) {
+            errorMessage = 'Mail server configuration failed: Missing or invalid SMTP credentials. Please set SMTP_HOST, SMTP_USER, and SMTP_PASSWORD in Vercel environment variables and redeploy.';
         }
         return NextResponse.json({ error: errorMessage }, { status: 500 });
     }
