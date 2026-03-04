@@ -371,12 +371,38 @@ export async function POST(request: Request) {
                 return NextResponse.json({ error: 'Invalid or expired OTP.' }, { status: 400 });
             }
 
-            const existing = await getUserByEmail(email);
-            if (!existing) return NextResponse.json({ error: 'User not found.' }, { status: 400 });
+            // Check users table first, then vikdash_users as fallback
+            let existing = await getUserByEmail(email);
+            if (!existing) {
+                // Try cross-table lookup and create users record if needed
+                const { user: crossUser, source } = await getUserByEmailAcrossTables(email);
+                if (!crossUser) return NextResponse.json({ error: 'User not found.' }, { status: 400 });
+
+                if (source === 'vikdash_users') {
+                    // Create users table record for this Google OAuth user
+                    const newUser: UserDb = {
+                        id: generateVikDashId(email),
+                        name: crossUser.name,
+                        email: crossUser.email,
+                        jobRole: crossUser.jobRole || '',
+                        provider: crossUser.provider || 'google',
+                        is_verified: true,
+                        created_at: crossUser.created_at || new Date().toISOString(),
+                        referral_code: crossUser.referral_code || Math.random().toString(36).substring(2, 10).toLowerCase(),
+                        referral_credits: crossUser.referral_credits || 0,
+                        plan: crossUser.plan || 'free'
+                    };
+                    await saveUser(newUser);
+                    existing = newUser;
+                } else {
+                    existing = crossUser;
+                }
+            }
 
             const salt = await bcrypt.genSalt(10);
             const hashedPassword = await bcrypt.hash(newPassword, salt);
             existing.password_hash = hashedPassword;
+            existing.is_verified = true; // Ensure account is verified when password is reset
             await saveUser(existing);
 
             return NextResponse.json({ success: true, message: 'Password updated successfully.' });

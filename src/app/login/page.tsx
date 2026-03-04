@@ -133,6 +133,7 @@ export default function LoginPage() {
     const handleVerifyRegister = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
+        setSuccessMsg('');
         if (!otp.trim()) {
             setError('Please enter the OTP.');
             return;
@@ -140,6 +141,7 @@ export default function LoginPage() {
 
         setIsSubmitting(true);
         try {
+            // Step 1: Verify the OTP via API
             const res = await fetch('/api/auth/custom', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -148,38 +150,35 @@ export default function LoginPage() {
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Failed to verify');
 
-            // Success! Show message and immediately log them in
-            setSuccessMsg('Account verified. Logging you in...');
-            setError(''); // Clear any previous errors
-
-            // Auto-login with credentials
-            const signRes = await signIn('credentials', {
-                redirect: false,
-                email: email.trim().toLowerCase(),
-                password,
-            });
-
-            if (signRes?.error) {
-                console.error('[LOGIN] Auto-login after verify failed:', signRes.error);
-                // Even if auto-login fails, the account IS verified — redirect to login
-                setSuccessMsg('Account verified! Please sign in with your credentials.');
-                setIsVerifyingRegister(false);
-                setIsSignUp(false);
-                setOtp('');
-                setIsSubmitting(false);
-                return;
-            }
-
-            // Force redirect to dashboard — use both methods for reliability
-            setSuccessMsg('Account verified. Redirecting to dashboard...');
-            router.push('/');
-            // Hard fallback: if router.push doesn't fire within 1.5s, force window redirect
-            setTimeout(() => {
-                window.location.href = '/';
-            }, 1500);
+            // Step 2: OTP verified! Show instant success feedback
+            setSuccessMsg('Account verified! Redirecting to dashboard...');
+            setError('');
         } catch (err: any) {
             setError(err.message);
             setIsSubmitting(false);
+            return; // Stop here if OTP verification failed
+        }
+
+        // Step 3: Auto sign-in and redirect (separate try-catch for redirect handling)
+        try {
+            // signIn with redirect=true throws NEXT_REDIRECT which is actually the redirect happening
+            await signIn('credentials', {
+                email: email.trim().toLowerCase(),
+                password,
+                callbackUrl: '/',
+            });
+        } catch (redirectErr: any) {
+            // In NextAuth v5, successful redirect throws NEXT_REDIRECT — this is expected
+            // If it's a real error, the redirect to /login?error= will handle it
+            // As ultimate fallback, force redirect
+            if (redirectErr?.digest?.includes('NEXT_REDIRECT') || redirectErr?.message?.includes('NEXT_REDIRECT')) {
+                // This is the redirect happening — normal behavior, let it propagate
+                throw redirectErr;
+            }
+            // For any other error, just force redirect to home
+            // The account IS verified at this point, worst case user signs in manually
+            console.error('[LOGIN] Sign-in redirect error (non-critical):', redirectErr);
+            window.location.href = '/';
         }
     };
 

@@ -57,7 +57,7 @@ export const authOptions = {
                 if (!credentials?.email || !credentials?.password) {
                     throw new Error("Missing credentials");
                 }
-                const email = credentials.email.toString();
+                const email = credentials.email.toString().trim().toLowerCase();
                 const password = credentials.password.toString();
 
                 if (email === 'demo@wedash.com' && password === 'wedashdemo') {
@@ -80,18 +80,21 @@ export const authOptions = {
                     throw new Error("Invalid password");
                 }
 
-                // Get IP for tracking (req object has headers in Next 14+)
-                // Since this is serverless we just mock location context
-                const clientInfo = await getRequestClientInfo();
-                await saveSession({
-                    session_id: Math.random().toString(36).substring(2),
-                    user_email: user.id || email,
-                    provider: 'credentials',
-                    ip: clientInfo.ip,
-                    device: clientInfo.device,
-                    location: clientInfo.location,
-                    timestamp: new Date().toISOString()
-                });
+                // Session tracking is non-critical — don't let it crash the login
+                try {
+                    const clientInfo = await getRequestClientInfo();
+                    await saveSession({
+                        session_id: Math.random().toString(36).substring(2),
+                        user_email: user.id || email,
+                        provider: 'credentials',
+                        ip: clientInfo.ip,
+                        device: clientInfo.device,
+                        location: clientInfo.location,
+                        timestamp: new Date().toISOString()
+                    });
+                } catch (sessionErr) {
+                    console.error('[AUTH] Session tracking failed (non-critical):', sessionErr);
+                }
 
                 return { id: user.id || email, email: user.email, name: user.name, provider: 'local', vikdashId: user.id };
             }
