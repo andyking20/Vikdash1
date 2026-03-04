@@ -75,16 +75,19 @@ export default function LoginPage() {
             }
 
             // Step 2: NextAuth sign-in
-            // Throws NEXT_REDIRECT on success, exactly like verify flow
-            await signIn('credentials', {
+            const signRes = await signIn('credentials', {
+                redirect: false,
                 email: email.trim().toLowerCase(),
                 password: password.trim(),
-                callbackUrl: '/',
             });
-        } catch (err: any) {
-            if (err?.digest?.includes('NEXT_REDIRECT') || err?.message?.includes('NEXT_REDIRECT')) {
-                throw err;
+
+            if (signRes?.error) {
+                throw new Error('Login failed. Please verify your credentials and try again.');
+            } else {
+                setSuccessMsg('Login successful! Redirecting...');
+                window.location.href = '/';
             }
+        } catch (err: any) {
             setError(err.message || 'Something went wrong. Please try again.');
             setIsSubmitting(false);
         }
@@ -156,26 +159,30 @@ export default function LoginPage() {
             return; // Stop here if OTP verification failed
         }
 
-        // Step 3: Auto sign-in and redirect (separate try-catch for redirect handling)
+        // Step 3: Auto sign-in and redirect
         try {
-            // signIn with redirect=true throws NEXT_REDIRECT which is actually the redirect happening
-            await signIn('credentials', {
+            const signRes = await signIn('credentials', {
+                redirect: false,
                 email: email.trim().toLowerCase(),
                 password,
-                callbackUrl: '/',
             });
-        } catch (redirectErr: any) {
-            // In NextAuth v5, successful redirect throws NEXT_REDIRECT — this is expected
-            // If it's a real error, the redirect to /login?error= will handle it
-            // As ultimate fallback, force redirect
-            if (redirectErr?.digest?.includes('NEXT_REDIRECT') || redirectErr?.message?.includes('NEXT_REDIRECT')) {
-                // This is the redirect happening — normal behavior, let it propagate
-                throw redirectErr;
+
+            if (signRes?.error) {
+                setError('Account verified! Please manually sign in.');
+                setIsVerifyingRegister(false);
+                setIsSignUp(false);
+                setOtp('');
+                setIsSubmitting(false);
+            } else {
+                setSuccessMsg('Account verified! Redirecting to dashboard...');
+                window.location.href = '/';
             }
-            // For any other error, just force redirect to home
-            // The account IS verified at this point, worst case user signs in manually
-            console.error('[LOGIN] Sign-in redirect error (non-critical):', redirectErr);
-            window.location.href = '/';
+        } catch (err: any) {
+            setError('Account verified, but auto-login failed. Please sign in manually.');
+            setIsVerifyingRegister(false);
+            setIsSignUp(false);
+            setOtp('');
+            setIsSubmitting(false);
         }
     };
 
