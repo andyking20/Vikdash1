@@ -66,8 +66,8 @@ export async function getUsers(): Promise<UserDb[]> {
         referral_code: u.referral_code,
         referral_credits: u.referral_credits,
         plan: u.plan,
-        subscription_start: u.plan_started_at,
-        subscription_end: u.plan_ends_at
+        subscription_start: u.plan_started_at || null,
+        subscription_end: u.plan_ends_at || null
     })) as UserDb[];
 }
 
@@ -86,8 +86,8 @@ export async function getUserByEmail(email: string): Promise<UserDb | null> {
         referral_code: data.referral_code,
         referral_credits: data.referral_credits,
         plan: data.plan,
-        subscription_start: data.plan_started_at,
-        subscription_end: data.plan_ends_at
+        subscription_start: data.plan_started_at || null,
+        subscription_end: data.plan_ends_at || null
     };
 }
 
@@ -133,8 +133,8 @@ export async function saveUser(user: UserDb) {
     // Check if user already exists
     const dbCheck = await supabase.from('users').select('id').eq('email', user.email).single();
 
-    const payload = {
-        id: user.id,
+    const payload: any = {
+        id: user.id || user.email, // fallback if ID is missing (can happen on new signups)
         name: user.name,
         email: user.email,
         job_role: user.jobRole,
@@ -144,9 +144,7 @@ export async function saveUser(user: UserDb) {
         created_at: user.created_at,
         referral_code: user.referral_code,
         referral_credits: user.referral_credits,
-        plan: user.plan,
-        plan_started_at: user.subscription_start,
-        plan_ends_at: user.subscription_end
+        plan: user.plan
     };
 
     if (dbCheck.data) {
