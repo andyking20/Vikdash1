@@ -350,10 +350,15 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
 
     } catch (e: any) {
-        console.error('[AUTH] Error:', e);
-        let errorMessage = e.message || 'Internal server error.';
-        if (errorMessage.includes('Missing') || errorMessage.includes('EAUTH') || errorMessage.includes('ECONNREFUSED') || errorMessage.includes('Invalid login')) {
-            errorMessage = 'Email service configuration error. Please verify your Brevo SMTP credentials (SMTP_USER and SMTP_PASSWORD) in Vercel environment variables and redeploy.';
+        console.error('[AUTH] Raw Error:', e);
+        const rawMessage = e.message || 'Internal server error.';
+
+        // Debug: Log which env vars are present (not their values)
+        console.error('[AUTH] ENV CHECK → SMTP_HOST:', !!process.env.SMTP_HOST, '| SMTP_USER:', !!process.env.SMTP_USER, '| SMTP_PASSWORD:', !!process.env.SMTP_PASSWORD, '| SMTP_FROM_EMAIL:', !!process.env.SMTP_FROM_EMAIL);
+
+        let errorMessage = rawMessage;
+        if (rawMessage.includes('Missing') || rawMessage.includes('EAUTH') || rawMessage.includes('ECONNREFUSED') || rawMessage.includes('Invalid login') || rawMessage.includes('ESOCKET')) {
+            errorMessage = `Email service error: ${rawMessage}. Please verify SMTP_USER and SMTP_PASSWORD in Vercel environment variables. SMTP_USER set: ${!!process.env.SMTP_USER}, SMTP_PASSWORD set: ${!!process.env.SMTP_PASSWORD}`;
         }
         return NextResponse.json({ error: errorMessage }, { status: 500 });
     }
