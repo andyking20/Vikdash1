@@ -44,16 +44,13 @@ export async function POST(req: Request) {
 
         const exactINR = Math.round(amount * EXCHANGE_RATE * 100);
 
-        if (planId === 'pro' && isAnnual) {
-            // PRO YEARLY LOGIC (Bypass 1 Rupee Verification explicitly for massive amounts)
-            // Because Pro Yearly massively exceeds the ₹15,000 RBI UPI AutoPay limit, creating a subscription
-            // forces Razorpay to silently downgrade the QR code to ₹1 for verification.
-            // By building it as a standard Order instead, the user explicitly sees the full ₹1,91,000 correctly
-            // and pays it frictionlessly in 1 step without AFA failure.
+        // ONLY Yearly plans use the manual Native Order flow (to bypass the ₹1 AutoPay Mandate limit on massive charges)
+        // Monthly plans use the standard recurring Subscription API (UPI AutoPay etc)
+        if (isAnnual) {
             const order = await razorpay.orders.create({
                 amount: exactINR,
                 currency: 'INR',
-                receipt: `pro_yearly_receipt_${Date.now()}`,
+                receipt: `vikdash_${planId}_annual_receipt_${Date.now()}`,
                 notes: { email: session.user.email }
             });
 
@@ -64,7 +61,7 @@ export async function POST(req: Request) {
                 amount: exactINR,
             });
         } else {
-            // SUBSCRIPTION LOGIC (Basic Monthly, Basic Yearly, Pro Monthly)
+            // SUBSCRIPTION LOGIC (Basic Monthly, Pro Monthly)
             // Because these are either under ₹15,000 or users expect normal Auto-Renewing subscriptions.
             const planSearchName = `VikDash ${pName} (INR)`;
             let razorpayPlanId = null;
