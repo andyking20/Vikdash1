@@ -5,6 +5,25 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 
+// Blocked disposable/temporary email domains
+const BLOCKED_EMAIL_DOMAINS = [
+    'tempmail.com', 'throwaway.email', 'guerrillamail.com', 'mailinator.com',
+    'yopmail.com', 'sharklasers.com', 'grr.la', 'guerrillamailblock.com',
+    'pokemail.net', 'spam4.me', 'bccto.me', 'trashmail.com',
+    'dispostable.com', 'maildrop.cc', 'temp-mail.org', 'fakeinbox.com',
+    'tempail.com', '10minutemail.com', 'getnada.com', 'mohmal.com',
+    'emailondeck.com', 'mintemail.com', 'trashmail.me', 'harakirimail.com',
+    'discard.email', 'mailnesia.com', 'tempr.email', 'burnermail.io',
+    'guerrillamail.info', 'throwaway.email', 'mailcatch.com', 'mytemp.email',
+    'tempinbox.com', 'trash-mail.com', 'jetable.org', 'fakemailgenerator.com'
+];
+
+function isDisposableEmail(email: string): boolean {
+    const domain = email.split('@')[1]?.toLowerCase();
+    if (!domain) return true;
+    return BLOCKED_EMAIL_DOMAINS.includes(domain);
+}
+
 export default function LoginPage() {
     // Auth Input States
     const [name, setName] = useState('');
@@ -30,8 +49,13 @@ export default function LoginPage() {
     const handleSignIn = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
-        if (!email.trim() || !password.trim()) {
-            setError('Please enter both email and password.');
+        setSuccessMsg('');
+        if (!email.trim()) {
+            setError('Please enter your email address.');
+            return;
+        }
+        if (!password.trim()) {
+            setError('Please enter your password.');
             return;
         }
 
@@ -39,17 +63,31 @@ export default function LoginPage() {
         try {
             const res = await signIn('credentials', {
                 redirect: false,
-                email,
+                email: email.trim().toLowerCase(),
                 password,
             });
 
             if (res?.error) {
-                setError(res.error);
+                // Map NextAuth errors to user-friendly messages
+                const err = res.error;
+                if (err.includes('not found') || err.includes('Invalid credentials')) {
+                    setError('No account found with this email address. Please create an account first.');
+                } else if (err.includes('Invalid password')) {
+                    setError('Incorrect password. Please try again or click "Forgot password?" to reset it.');
+                } else if (err.includes('verify')) {
+                    setError('Your email is not verified yet. Please sign up again to receive a new OTP.');
+                } else if (err.includes('registered via')) {
+                    setError(err);
+                } else if (err === 'CredentialsSignin' || err === 'Configuration') {
+                    setError('Invalid email or password. Please check your credentials and try again.');
+                } else {
+                    setError(err);
+                }
             } else {
                 router.push('/');
             }
         } catch (err: any) {
-            setError('Invalid credentials or system error.');
+            setError('Something went wrong. Please try again.');
         } finally {
             setIsSubmitting(false);
         }
@@ -59,8 +97,16 @@ export default function LoginPage() {
     const handleSignUp = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
-        if (!email.trim() || !password.trim() || !name.trim() || !jobRole.trim()) {
-            setError('Please complete all fields.');
+        setSuccessMsg('');
+        if (!name.trim()) { setError('Please enter your full name.'); return; }
+        if (!email.trim()) { setError('Please enter your email address.'); return; }
+        if (!password.trim()) { setError('Please enter a password.'); return; }
+        if (password.trim().length < 6) { setError('Password must be at least 6 characters long.'); return; }
+        if (!jobRole.trim()) { setError('Please enter your job role.'); return; }
+
+        // Block disposable/temporary email addresses
+        if (isDisposableEmail(email.trim())) {
+            setError('Temporary or disposable email addresses are not accepted. Please use a professional or business email address (e.g., Google, Microsoft, or company email).');
             return;
         }
 
@@ -69,12 +115,12 @@ export default function LoginPage() {
             const res = await fetch('/api/auth/custom', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'register', name, email, password, jobRole })
+                body: JSON.stringify({ action: 'register', name: name.trim(), email: email.trim().toLowerCase(), password, jobRole: jobRole.trim() })
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Failed to register');
 
-            setSuccessMsg('Verification sent! Please check your email.');
+            setSuccessMsg('Verification OTP sent! Please check your email inbox.');
             setIsVerifyingRegister(true);
         } catch (err: any) {
             setError(err.message);

@@ -96,7 +96,7 @@ function buildRegistrationOtpEmail(userName: string, otp: string): string {
                         &copy; ${new Date().getFullYear()} VikDash Analytics &middot; <a href="https://vikdash.com/privacy-policy" style="color:#888; text-decoration:underline;">Privacy Policy</a> &middot; <a href="https://vikdash.com/terms-of-service" style="color:#888; text-decoration:underline;">Terms</a>
                     </p>
                     <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:11px; color:#bbb; margin:8px 0 0;">
-                        support@vikdash.com &middot; +91 8828388005
+                        support@vikdash.com
                     </p>
                 </td></tr>
 
@@ -171,7 +171,7 @@ function buildForgotPasswordEmail(userName: string, otp: string): string {
                         &copy; ${new Date().getFullYear()} VikDash Analytics &middot; <a href="https://vikdash.com/privacy-policy" style="color:#888; text-decoration:underline;">Privacy Policy</a> &middot; <a href="https://vikdash.com/terms-of-service" style="color:#888; text-decoration:underline;">Terms</a>
                     </p>
                     <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:11px; color:#bbb; margin:8px 0 0;">
-                        support@vikdash.com &middot; +91 8828388005
+                        support@vikdash.com
                     </p>
                 </td></tr>
 

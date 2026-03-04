@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 }
 
 // --- Protected Route Wrapper ---
-const PUBLIC_ROUTES = ['/', '/login', '/pricing', '/public/analyzer', '/onboarding', '/terms-of-service', '/privacy-policy', '/view'];
+const PUBLIC_ROUTES = ['/', '/login', '/pricing', '/public/analyzer', '/onboarding', '/terms-of-service', '/privacy-policy', '/cancellation-policy', '/refund-policy', '/contact-us', '/view'];
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
     const { isAuthenticated, isLoading } = useAuth();

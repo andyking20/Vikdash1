@@ -99,6 +99,10 @@ export const authOptions = {
     ],
     secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET || "vikdash-super-secret-development-key-123456789",
     trustHost: true,
+    pages: {
+        signIn: '/login',
+        error: '/login',
+    },
     callbacks: {
         async signIn({ user, account, profile }: any) {
             try {
