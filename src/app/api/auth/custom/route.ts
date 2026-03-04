@@ -3,127 +3,226 @@ import { getUserByEmail, saveUser, UserDb, generateVikDashId, saveOtp, verifyOtp
 import bcrypt from 'bcryptjs';
 import nodemailer from 'nodemailer';
 
-// Nodemailer SMTP Transporter (lazy-initialized)
+// ============================================================
+// BREVO (Sendinblue) SMTP Configuration — Nodemailer Transport
+// Free Tier: 300 emails/day (~9,000/month)
+// Docs: https://developers.brevo.com/docs/send-a-transactional-email
+// ============================================================
 let transporter: nodemailer.Transporter | null = null;
 
 function getTransporter() {
     if (!transporter) {
-        const host = process.env.SMTP_HOST;
+        const host = process.env.SMTP_HOST || 'smtp-relay.brevo.com';
         const port = parseInt(process.env.SMTP_PORT || '587', 10);
         const user = process.env.SMTP_USER;
         const pass = process.env.SMTP_PASSWORD;
 
-        if (!host || !user || !pass) {
-            throw new Error("Missing SMTP configuration. Please set SMTP_HOST, SMTP_USER, and SMTP_PASSWORD in your Vercel environment variables and redeploy.");
+        if (!user || !pass) {
+            throw new Error(
+                "Missing Brevo SMTP credentials. Please set SMTP_USER (your Brevo login email) and SMTP_PASSWORD (your Brevo SMTP key) in Vercel environment variables, then redeploy."
+            );
         }
 
         transporter = nodemailer.createTransport({
             host,
             port,
-            secure: port === 465, // true for 465, false for 587
-            auth: {
-                user,
-                pass,
-            },
+            secure: port === 465,
+            auth: { user, pass },
         });
+
+        console.log(`[MAIL] Brevo SMTP transporter initialized → ${host}:${port}`);
     }
     return transporter;
 }
 
+// ============================================================
+// EMAIL TEMPLATE 1: Registration OTP
+// ============================================================
+function buildRegistrationOtpEmail(userName: string, otp: string): string {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0; padding:0; background-color:#f4f4f5;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f5; padding: 40px 0;">
+        <tr><td align="center">
+            <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="background:#ffffff; border-radius:16px; overflow:hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.08);">
+                
+                <!-- Header Banner -->
+                <tr><td style="background: linear-gradient(135deg, #0F0F0F 0%, #1a1a2e 50%, #16213e 100%); padding: 48px 40px; text-align:center;">
+                    <h1 style="color:#ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:28px; font-weight:800; margin:0; letter-spacing:-0.5px;">VikDash</h1>
+                    <p style="color:rgba(255,255,255,0.7); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:14px; margin:8px 0 0;">AI-Powered Marketing Intelligence</p>
+                </td></tr>
+
+                <!-- Body -->
+                <tr><td style="padding: 40px;">
+                    <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:18px; color:#111; margin:0 0 8px; font-weight:600;">Welcome, ${userName}! 👋</p>
+                    <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:15px; color:#555; line-height:1.6; margin:0 0 32px;">
+                        Thank you for signing up for VikDash. To complete your registration, please enter the one-time verification code below. This code expires in <strong style="color:#111;">2 minutes</strong>.
+                    </p>
+
+                    <!-- OTP Code -->
+                    <div style="text-align:center; margin: 32px 0;">
+                        <div style="display:inline-block; background: linear-gradient(135deg, #0F0F0F, #1a1a2e); padding: 20px 48px; border-radius:12px;">
+                            <span style="font-family: 'Courier New', monospace; font-size:36px; font-weight:800; color:#ffffff; letter-spacing:12px;">${otp}</span>
+                        </div>
+                    </div>
+
+                    <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:14px; color:#888; text-align:center; margin:24px 0 32px;">
+                        Enter this code on the VikDash verification screen
+                    </p>
+
+                    <!-- CTA Button -->
+                    <div style="text-align:center; margin: 32px 0;">
+                        <a href="https://vikdash.com/login" style="display:inline-block; background:#FF0000; color:#fff; padding:14px 40px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:15px; font-weight:600; text-decoration:none; border-radius:40px;">Go to VikDash →</a>
+                    </div>
+
+                    <!-- Divider -->
+                    <hr style="border:none; border-top:1px solid #eee; margin:32px 0;" />
+
+                    <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:13px; color:#999; line-height:1.6; margin:0;">
+                        If you didn't create a VikDash account, please ignore this email. No action is needed and your data remains secure.
+                    </p>
+                </td></tr>
+
+                <!-- Footer -->
+                <tr><td style="background:#f9f9fb; padding: 24px 40px; text-align:center; border-top:1px solid #eee;">
+                    <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:12px; color:#aaa; margin:0;">
+                        &copy; ${new Date().getFullYear()} VikDash Analytics &middot; <a href="https://vikdash.com/privacy-policy" style="color:#888; text-decoration:underline;">Privacy Policy</a> &middot; <a href="https://vikdash.com/terms-of-service" style="color:#888; text-decoration:underline;">Terms</a>
+                    </p>
+                    <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:11px; color:#bbb; margin:8px 0 0;">
+                        support@vikdash.com &middot; +91 8828388005
+                    </p>
+                </td></tr>
+
+            </table>
+        </td></tr>
+    </table>
+</body>
+</html>`;
+}
+
+// ============================================================
+// EMAIL TEMPLATE 2: Forgot Password OTP
+// ============================================================
+function buildForgotPasswordEmail(userName: string, otp: string): string {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0; padding:0; background-color:#f4f4f5;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f5; padding: 40px 0;">
+        <tr><td align="center">
+            <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="background:#ffffff; border-radius:16px; overflow:hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.08);">
+                
+                <!-- Header Banner -->
+                <tr><td style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); padding: 48px 40px; text-align:center;">
+                    <div style="width:56px; height:56px; background:rgba(255,255,255,0.15); border-radius:14px; display:inline-block; margin-bottom:16px; line-height:56px;">
+                        <span style="font-size:28px;">&#128274;</span>
+                    </div>
+                    <h1 style="color:#ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:24px; font-weight:700; margin:0;">Password Reset Request</h1>
+                </td></tr>
+
+                <!-- Body -->
+                <tr><td style="padding: 40px;">
+                    <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:16px; color:#111; margin:0 0 8px; font-weight:600;">Hi ${userName},</p>
+                    <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:15px; color:#555; line-height:1.6; margin:0 0 32px;">
+                        We received a request to reset the password for your VikDash account. Use the verification code below to set a new password. This code is valid for <strong style="color:#111;">2 minutes</strong>.
+                    </p>
+
+                    <!-- OTP Code -->
+                    <div style="text-align:center; margin: 32px 0;">
+                        <div style="display:inline-block; background: linear-gradient(135deg, #e74c3c, #c0392b); padding: 20px 48px; border-radius:12px;">
+                            <span style="font-family: 'Courier New', monospace; font-size:36px; font-weight:800; color:#ffffff; letter-spacing:12px;">${otp}</span>
+                        </div>
+                    </div>
+
+                    <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:14px; color:#888; text-align:center; margin:24px 0 32px;">
+                        Enter this code on the password reset screen
+                    </p>
+
+                    <!-- CTA Button -->
+                    <div style="text-align:center; margin: 32px 0;">
+                        <a href="https://vikdash.com/login" style="display:inline-block; background:#111; color:#fff; padding:14px 40px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:15px; font-weight:600; text-decoration:none; border-radius:40px;">Reset My Password &rarr;</a>
+                    </div>
+
+                    <!-- Divider -->
+                    <hr style="border:none; border-top:1px solid #eee; margin:32px 0;" />
+
+                    <!-- Security Notice -->
+                    <div style="background:#fff8f0; border-left: 4px solid #f39c12; padding:16px 20px; border-radius:0 8px 8px 0; margin-bottom:24px;">
+                        <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:13px; color:#7d6608; margin:0; line-height:1.5;">
+                            <strong>Security Notice:</strong> If you did not request this password reset, please ignore this email. Your current password will remain unchanged and your account is secure.
+                        </p>
+                    </div>
+
+                    <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:13px; color:#999; line-height:1.6; margin:0;">
+                        Need help? Contact us at <a href="mailto:support@vikdash.com" style="color:#555;">support@vikdash.com</a>
+                    </p>
+                </td></tr>
+
+                <!-- Footer -->
+                <tr><td style="background:#f9f9fb; padding: 24px 40px; text-align:center; border-top:1px solid #eee;">
+                    <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:12px; color:#aaa; margin:0;">
+                        &copy; ${new Date().getFullYear()} VikDash Analytics &middot; <a href="https://vikdash.com/privacy-policy" style="color:#888; text-decoration:underline;">Privacy Policy</a> &middot; <a href="https://vikdash.com/terms-of-service" style="color:#888; text-decoration:underline;">Terms</a>
+                    </p>
+                    <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:11px; color:#bbb; margin:8px 0 0;">
+                        support@vikdash.com &middot; +91 8828388005
+                    </p>
+                </td></tr>
+
+            </table>
+        </td></tr>
+    </table>
+</body>
+</html>`;
+}
+
+// ============================================================
+// SEND EMAIL (unified sender for both templates)
+// ============================================================
 async function sendEmail(to: string, otp: string, type: 'register' | 'forgot', name?: string) {
     const mailer = getTransporter();
-
     const userName = name || 'there';
-    let subjectLine = "VikDash - Your Verification OTP Code";
-    let htmlContent = "";
 
-    if (type === 'register') {
-        subjectLine = "Welcome to VikDash! Complete your registration";
-        htmlContent = `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; max-width: 600px; margin: 0 auto; padding: 40px 20px; color: #111;">
-            <div style="text-align: center; margin-bottom: 30px;">
-                <h1 style="font-size: 32px; font-weight: 800; margin: 0;">VikDash</h1>
-            </div>
-            
-            <div style="background: linear-gradient(135deg, #FF0000, #833AB4); border-radius: 12px; padding: 60px 20px; text-align: center; margin-bottom: 40px; color: white;">
-                <div style="width: 60px; height: 60px; background: rgba(255,255,255,0.2); border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; margin-bottom: 16px;">
-                    V
-                </div>
-            </div>
+    const subjectLine = type === 'register'
+        ? "VikDash — Verify your email to get started"
+        : "VikDash — Reset your password";
 
-            <p style="font-size: 16px;">Hi ${userName},</p>
-            <p style="font-size: 16px;">Welcome to VikDash!</p>
-            <p style="font-size: 16px; margin-bottom: 30px; line-height: 1.5;">To help you get started, please confirm your email address using the one-time verification code below. This code is valid for <strong>2 minutes</strong>.</p>
-            
-            <div style="text-align: center; margin: 40px 0;">
-                <span style="display: inline-block; background-color: #222; color: #fff; padding: 16px 32px; border-radius: 12px; font-size: 32px; font-weight: 800; letter-spacing: 8px;">${otp}</span>
-            </div>
-
-            <p style="font-size: 16px; line-height: 1.5; margin-bottom: 30px;">Once verified, you'll be able to securely connect your platforms and let Marko analyze your marketing data!</p>
-
-            <div style="text-align: center; margin: 40px 0;">
-                <a href="https://vikdash.com/login" style="background-color: #111; color: #fff; padding: 14px 32px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 16px; display: inline-block;">Get started</a>
-            </div>
-
-            <p style="font-size: 16px; margin-bottom: 8px;">We're here to help if you have any questions. You can:</p>
-            <ul style="font-size: 16px; margin-bottom: 30px; line-height: 1.5;">
-                <li>reach us securely via <strong>support@vikdash.com</strong></li>
-                <li>explore our documentation for API limitations and features</li>
-            </ul>
-
-            <p style="font-size: 16px; margin-bottom: 30px;">Happy building!</p>
-            <p style="font-size: 16px; color: #555;">VikDash team</p>
-        </div>
-        `;
-    } else {
-        subjectLine = "VikDash - Reset your password";
-        htmlContent = `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; max-width: 600px; margin: 0 auto; padding: 40px 20px; color: #111;">
-            <div style="text-align: center; margin-bottom: 40px;">
-                <h1 style="font-size: 32px; font-weight: 800; margin: 0;">VikDash</h1>
-            </div>
-
-            <p style="font-size: 16px;">Hi ${userName},</p>
-            <p style="font-size: 16px; line-height: 1.5; margin-bottom: 30px;">We received a request to reset the password for your VikDash account securely.</p>
-            
-            <p style="font-size: 16px; margin-bottom: 30px;">Please enter the verification code below to proceed. This code is valid for <strong>2 minutes</strong>.</p>
-            
-            <div style="text-align: center; margin: 40px 0;">
-                <span style="display: inline-block; background-color: #222; color: #fff; padding: 16px 32px; border-radius: 12px; font-size: 32px; font-weight: 800; letter-spacing: 8px;">${otp}</span>
-            </div>
-
-            <p style="font-size: 15px; color: #666; line-height: 1.5; margin-top: 40px; padding-top: 30px; border-top: 1px solid #eaeaea;">If you did not make this request, please ignore this email. Your account remains completely secure and no changes have been made.</p>
-
-            <p style="font-size: 16px; color: #555; margin-top: 30px;">VikDash team</p>
-        </div>
-        `;
-    }
+    const htmlContent = type === 'register'
+        ? buildRegistrationOtpEmail(userName, otp)
+        : buildForgotPasswordEmail(userName, otp);
 
     const fromEmail = process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || 'support@vikdash.com';
-    const fromName = process.env.SMTP_FROM_NAME || 'VikDash Support';
+    const fromName = process.env.SMTP_FROM_NAME || 'VikDash';
 
     const info = await mailer.sendMail({
         from: `"${fromName}" <${fromEmail}>`,
-        to: to,
+        to,
         subject: subjectLine,
-        text: `Your OTP is: ${otp}. It expires in 2 minutes.`,
+        text: type === 'register'
+            ? `Welcome to VikDash! Your OTP is: ${otp}. It expires in 2 minutes.`
+            : `Your VikDash password reset OTP is: ${otp}. It expires in 2 minutes.`,
         html: htmlContent,
     });
 
     console.log("==========================================");
-    console.log("OTP EMAIL SENT SUCCESSFULLY VIA NODEMAILER SMTP");
-    console.log("Message sent to: %s", to);
-    console.log("Message ID: %s", info.messageId);
+    console.log(`[MAIL] ${type.toUpperCase()} EMAIL SENT via Brevo SMTP`);
+    console.log(`[MAIL] To: ${to}`);
+    console.log(`[MAIL] Subject: ${subjectLine}`);
+    console.log(`[MAIL] Message ID: ${info.messageId}`);
     console.log("==========================================");
 }
 
+// ============================================================
+// AUTH API ROUTE — POST Handler
+// ============================================================
 export async function POST(request: Request) {
     try {
         const body = await request.json();
         const { action } = body;
 
-        console.log(`[AUTH CUSTOM ROUTE] Action called: ${action}`);
+        console.log(`[AUTH] Action: ${action}`);
 
+        // ── REGISTER (Create Account → Send OTP) ─────────
         if (action === 'register') {
             const { name, email, password, jobRole } = body;
             const existing = await getUserByEmail(email);
@@ -139,15 +238,15 @@ export async function POST(request: Request) {
                 return NextResponse.json({ error: `Too many attempts. Please try again in ${rateLimit.waitMinutes} minute(s).` }, { status: 429 });
             }
 
-            // Generate OTP
+            // Generate 6-digit OTP
             const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
             await saveOtp(email, otpCode, 'register');
 
-            // Send Email securely
+            // Send registration OTP email via Brevo
             await sendEmail(email, otpCode, 'register', name || existing?.name);
             await logOtpRequest(email);
 
-            // Hash Password natively with bcrypt
+            // Hash password with bcrypt
             const salt = await bcrypt.genSalt(10);
             const hashedPassword = await bcrypt.hash(password, salt);
 
@@ -167,7 +266,6 @@ export async function POST(request: Request) {
                 };
                 await saveUser(newUser);
             } else {
-                // Update unverified user's new password/data
                 existing.name = name;
                 existing.jobRole = jobRole;
                 existing.password_hash = hashedPassword;
@@ -177,6 +275,7 @@ export async function POST(request: Request) {
             return NextResponse.json({ success: true, message: 'OTP sent to email.' });
         }
 
+        // ── VERIFY REGISTRATION OTP ───────────────────────
         else if (action === 'verify_register') {
             const { email, otp } = body;
             const isValid = await verifyOtp(email, otp, 'register');
@@ -194,6 +293,7 @@ export async function POST(request: Request) {
             return NextResponse.json({ success: true, message: 'Account verified successfully.' });
         }
 
+        // ── FORGOT PASSWORD (Send OTP) ────────────────────
         else if (action === 'forgot') {
             const { email } = body;
             const existing = await getUserByEmail(email);
@@ -206,48 +306,31 @@ export async function POST(request: Request) {
                 return NextResponse.json({ error: `Too many attempts. Please try again in ${rateLimit.waitMinutes} minute(s).` }, { status: 429 });
             }
 
-            // Generate OTP
+            // Generate 6-digit OTP
             const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
             await saveOtp(email, otpCode, 'forgot');
 
-            // Send Email securely
+            // Send forgot password email via Brevo
             await sendEmail(email, otpCode, 'forgot', existing.name);
             await logOtpRequest(email);
 
             return NextResponse.json({ success: true, message: 'OTP sent for password reset.' });
         }
 
+        // ── VERIFY FORGOT PASSWORD OTP ────────────────────
         else if (action === 'verify_forgot') {
             const { email, otp } = body;
             const isValid = await verifyOtp(email, otp, 'forgot');
             if (!isValid) {
                 return NextResponse.json({ error: 'Invalid or expired OTP.' }, { status: 400 });
             }
-            // Once OTP verified, we send a temporary reset token to allow password change, or just allow the client to send the new password right away. 
-            // In a highly secure system, we issue a time-limited token. For simplicity, we just verify the OTP and the client must immediately submit 'reset' with the SAME OTP.
             return NextResponse.json({ success: true, message: 'OTP verified. Please set new password.' });
         }
 
-        else if (action === 'reset') {
-            const { email, otp, newPassword } = body;
-            // The client MUST pass the OTP again which must still be valid.
-            // Wait, we delete the OTP upon verification in 'verify_forgot'. 
-            // Let's modify verifyOtp to not delete if we want, OR we can just do verification and reset in ONE step.
-            // The client does Verification -> gets OK -> User enters new password -> Submits reset.
-            // Let's just issue a quick short-term code back, OR combine them. Let's combine them natively for robust security:
-            // "once the OTP has been confirmed... we ask them for change the password" so verify FIRST.
-            // Since verify deletes the OTP, we will generate a temporary reset token and return it.
-            // But wait, the user says "Once the person has been again asked the OTP, we ask them for change the password". 
-            // We can just add a simple action that verifies OTP AND resets password in one go from the UI.
-            return NextResponse.json({ error: 'Use verify_and_reset instead.' }, { status: 400 });
-        }
-
+        // ── VERIFY OTP + RESET PASSWORD (combined) ────────
         else if (action === 'verify_and_reset') {
             const { email, otp, newPassword } = body;
 
-            // To be secure, the client hits this directly with OTP and new password, OR
-            // hits verify_forgot, and then hits this with OTP (if I edit verifyOtp to not delete).
-            // Actually, verifyOtp currently deletes the OTP. So the client MUST collect the new password BEFORE verifying the OTP.
             const isValid = await verifyOtp(email, otp, 'forgot');
             if (!isValid) {
                 return NextResponse.json({ error: 'Invalid or expired OTP.' }, { status: 400 });
@@ -267,11 +350,10 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
 
     } catch (e: any) {
-        console.error('API Error:', e);
-        // Explicitly format SMTP missing credentials error
+        console.error('[AUTH] Error:', e);
         let errorMessage = e.message || 'Internal server error.';
-        if (errorMessage.includes('Missing SMTP') || errorMessage.includes('Missing credentials') || errorMessage.includes('EAUTH') || errorMessage.includes('ECONNREFUSED')) {
-            errorMessage = 'Mail server configuration failed: Missing or invalid SMTP credentials. Please set SMTP_HOST, SMTP_USER, and SMTP_PASSWORD in Vercel environment variables and redeploy.';
+        if (errorMessage.includes('Missing') || errorMessage.includes('EAUTH') || errorMessage.includes('ECONNREFUSED') || errorMessage.includes('Invalid login')) {
+            errorMessage = 'Email service configuration error. Please verify your Brevo SMTP credentials (SMTP_USER and SMTP_PASSWORD) in Vercel environment variables and redeploy.';
         }
         return NextResponse.json({ error: errorMessage }, { status: 500 });
     }
