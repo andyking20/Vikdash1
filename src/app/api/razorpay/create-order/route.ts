@@ -25,16 +25,15 @@ export async function POST(req: Request) {
             key_secret: RAZORPAY_SECRET,
         });
 
-        // Map plan IDs precisely to UI amounts (in USD -> exactly converted to INR to bypass 1 rupee authorization)
+        // Map plan IDs directly to flat USD amounts as requested
         let amount = 0;
         let pName = '';
-        const EXCHANGE_RATE = 84.32; // Standard internal peg to match ChatGPT exactly
 
         if (planId === 'basic') {
-            amount = isAnnual ? 46 * 12 : 49;
+            amount = isAnnual ? 46 : 49; // Now a flat fee, not multiplied by 12
             pName = `Basic ${isAnnual ? 'Annual' : 'Monthly'}`;
         } else if (planId === 'pro') {
-            amount = isAnnual ? 189 * 12 : 199;
+            amount = isAnnual ? 189 : 199; // Now a flat fee, not multiplied by 12
             pName = `Pro ${isAnnual ? 'Annual' : 'Monthly'}`;
         }
 
@@ -42,15 +41,15 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Invalid plan ID' }, { status: 400 });
         }
 
-        const exactINR = Math.round(amount * EXCHANGE_RATE * 100);
+        const exactCents = amount * 100; // Native USD
 
         // ALL PLANS USE STANDARD ORDERS TO GUARANTEE FULL UPFRONT PAYMENT
         // Because Razorpay Subscriptions trigger confusing ₹1 RBI UPI AutoPay mandates
         // which alarm users who expect to pay the full displayed price immediately.
 
         const order = await razorpay.orders.create({
-            amount: exactINR,
-            currency: 'INR',
+            amount: exactCents,
+            currency: 'USD',
             receipt: `vikdash_${isAnnual ? 'annual' : 'monthly'}_receipt_${Date.now()}`,
             notes: { email: session.user.email, planId: planId, isAnnual: isAnnual ? 'true' : 'false' }
         });
@@ -58,8 +57,8 @@ export async function POST(req: Request) {
         return NextResponse.json({
             id: order.id,
             isSubscription: false,
-            currency: 'INR',
-            amount: exactINR,
+            currency: 'USD',
+            amount: exactCents,
         });
 
     } catch (e: any) {
