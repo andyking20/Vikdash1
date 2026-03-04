@@ -130,24 +130,40 @@ export async function getUserByEmailAcrossTables(email: string): Promise<{ user:
 }
 
 export async function saveUser(user: UserDb) {
-    const { error } = await supabase.from('users').upsert([
-        {
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            job_role: user.jobRole,
-            password_hash: user.password_hash,
-            provider: user.provider,
-            is_verified: user.is_verified,
-            created_at: user.created_at,
-            referral_code: user.referral_code,
-            referral_credits: user.referral_credits,
-            plan: user.plan,
-            plan_started_at: user.subscription_start,
-            plan_ends_at: user.subscription_end
+    // Check if user already exists
+    const dbCheck = await supabase.from('users').select('id').eq('email', user.email).single();
+
+    const payload = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        job_role: user.jobRole,
+        password_hash: user.password_hash,
+        provider: user.provider,
+        is_verified: user.is_verified,
+        created_at: user.created_at,
+        referral_code: user.referral_code,
+        referral_credits: user.referral_credits,
+        plan: user.plan,
+        plan_started_at: user.subscription_start,
+        plan_ends_at: user.subscription_end
+    };
+
+    if (dbCheck.data) {
+        // Update existing
+        const { error } = await supabase.from('users').update(payload).eq('email', user.email);
+        if (error) {
+            console.error('Supabase saveUser UPDATE error:', error);
+            throw new Error(`Database error updating user: ${error.message}`);
         }
-    ], { onConflict: 'email' });
-    if (error) console.error('Supabase saveUser error:', error);
+    } else {
+        // Insert new
+        const { error } = await supabase.from('users').insert([payload]);
+        if (error) {
+            console.error('Supabase saveUser INSERT error:', error);
+            throw new Error(`Database error saving user: ${error.message}`);
+        }
+    }
 }
 
 // ========================
