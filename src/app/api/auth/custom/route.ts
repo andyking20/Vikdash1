@@ -4,15 +4,15 @@ import bcrypt from 'bcryptjs';
 import nodemailer from 'nodemailer';
 
 // ============================================================
-// BREVO (Sendinblue) SMTP Configuration — Nodemailer Transport
-// Free Tier: 300 emails/day (~9,000/month)
-// Docs: https://developers.brevo.com/docs/send-a-transactional-email
+// SENDPULSE SMTP Configuration — Nodemailer Transport
+// Free Tier: 12,000 emails/month (500/day)
+// SMTP Docs: https://sendpulse.com/integrations/api/smtp
 // ============================================================
 let transporter: nodemailer.Transporter | null = null;
 
 function getTransporter() {
     if (!transporter) {
-        const host = (process.env.SMTP_HOST || 'smtp-relay.brevo.com').trim();
+        const host = (process.env.SMTP_HOST || 'smtp-pulse.com').trim();
         const port = parseInt((process.env.SMTP_PORT || '587').trim(), 10);
         const user = (process.env.SMTP_USER || '').trim();
         const pass = (process.env.SMTP_PASSWORD || '').trim();
@@ -21,11 +21,11 @@ function getTransporter() {
         console.log(`[MAIL] SMTP_HOST: "${host}"`);
         console.log(`[MAIL] SMTP_PORT: ${port}`);
         console.log(`[MAIL] SMTP_USER: "${user}" (length: ${user.length})`);
-        console.log(`[MAIL] SMTP_PASSWORD length: ${pass.length} chars, starts with: "${pass.substring(0, 6)}..."`);
+        console.log(`[MAIL] SMTP_PASSWORD length: ${pass.length} chars`);
 
         if (!user || !pass) {
             throw new Error(
-                "Missing SMTP credentials. Please set SMTP_USER and SMTP_PASSWORD in Vercel environment variables, then redeploy."
+                "Missing SendPulse SMTP credentials. Please set SMTP_USER and SMTP_PASSWORD in Vercel environment variables, then redeploy."
             );
         }
 
@@ -36,7 +36,7 @@ function getTransporter() {
             auth: { user, pass },
         });
 
-        console.log(`[MAIL] SMTP transporter initialized → ${host}:${port} as ${user}`);
+        console.log(`[MAIL] SendPulse SMTP transporter initialized → ${host}:${port} as ${user}`);
     }
     return transporter;
 }
@@ -364,7 +364,7 @@ export async function POST(request: Request) {
 
         let errorMessage = rawMessage;
         if (rawMessage.includes('Missing') || rawMessage.includes('EAUTH') || rawMessage.includes('ECONNREFUSED') || rawMessage.includes('Invalid login') || rawMessage.includes('ESOCKET')) {
-            errorMessage = `Email service error: ${rawMessage}. Please verify SMTP_USER and SMTP_PASSWORD in Vercel environment variables. SMTP_USER set: ${!!process.env.SMTP_USER}, SMTP_PASSWORD set: ${!!process.env.SMTP_PASSWORD}`;
+            errorMessage = `Email service error: ${rawMessage}. Please verify your SendPulse SMTP credentials (SMTP_USER and SMTP_PASSWORD) in Vercel environment variables and redeploy.`;
         }
         return NextResponse.json({ error: errorMessage }, { status: 500 });
     }
