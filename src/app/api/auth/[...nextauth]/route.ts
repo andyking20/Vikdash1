@@ -3,7 +3,7 @@ import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { supabase } from "@/lib/supabase";
 import { cookies, headers } from "next/headers";
-import { getUserByEmail, saveSession, generateVikDashId } from "@/lib/auth-db";
+import { getUserByEmail, getUserByEmailAcrossTables, saveSession, generateVikDashId } from "@/lib/auth-db";
 import bcrypt from "bcryptjs";
 
 async function getRequestClientInfo() {
@@ -64,20 +64,24 @@ export const authOptions = {
                     return { id: 'demo-user', email: 'demo@wedash.com', name: 'Demo User', provider: 'local', vikdashId: 'demo-user' };
                 }
 
-                const user = await getUserByEmail(email);
+                const { user } = await getUserByEmailAcrossTables(email);
                 if (!user) {
-                    throw new Error("Invalid credentials or user not found");
+                    console.error("[AUTH] Authorize: User not found:", email);
+                    return null;
                 }
                 if (!user.is_verified) {
-                    throw new Error("Please verify your email via OTP first");
+                    console.error("[AUTH] Authorize: User not verified:", email);
+                    return null;
                 }
                 if (!user.password_hash) {
-                    throw new Error(`Account registered via ${user.provider}. Please use that method.`);
+                    console.error("[AUTH] Authorize: No password set (OAuth):", email);
+                    return null;
                 }
 
                 const isValid = await bcrypt.compare(password, user.password_hash);
                 if (!isValid) {
-                    throw new Error("Invalid password");
+                    console.error("[AUTH] Authorize: Invalid password:", email);
+                    return null;
                 }
 
                 // Session tracking is non-critical — don't let it crash the login

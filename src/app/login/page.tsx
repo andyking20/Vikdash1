@@ -61,34 +61,31 @@ export default function LoginPage() {
 
         setIsSubmitting(true);
         try {
-            const res = await signIn('credentials', {
-                redirect: false,
-                email: email.trim().toLowerCase(),
-                password,
+            // Step 1: Pre-validate credentials via API
+            // We do this because NextAuth v5 swallows specific error messages
+            const res = await fetch('/api/auth/custom', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'pre_login', email: email.trim().toLowerCase(), password: password.trim() })
             });
+            const data = await res.json();
 
-            if (res?.error) {
-                // Map NextAuth errors to user-friendly messages
-                const err = res.error;
-                if (err.includes('not found') || err.includes('Invalid credentials')) {
-                    setError('No account found with this email address. Please create an account first.');
-                } else if (err.includes('Invalid password')) {
-                    setError('Incorrect password. Please try again or click "Forgot password?" to reset it.');
-                } else if (err.includes('verify')) {
-                    setError('Your email is not verified yet. Please sign up again to receive a new OTP.');
-                } else if (err.includes('registered via')) {
-                    setError(err);
-                } else if (err === 'CredentialsSignin' || err === 'Configuration') {
-                    setError('Invalid email or password. Please check your credentials and try again.');
-                } else {
-                    setError(err);
-                }
-            } else {
-                router.push('/');
+            if (!res.ok) {
+                throw new Error(data.error || 'Failed to authenticate');
             }
+
+            // Step 2: NextAuth sign-in
+            // Throws NEXT_REDIRECT on success, exactly like verify flow
+            await signIn('credentials', {
+                email: email.trim().toLowerCase(),
+                password: password.trim(),
+                callbackUrl: '/',
+            });
         } catch (err: any) {
-            setError('Something went wrong. Please try again.');
-        } finally {
+            if (err?.digest?.includes('NEXT_REDIRECT') || err?.message?.includes('NEXT_REDIRECT')) {
+                throw err;
+            }
+            setError(err.message || 'Something went wrong. Please try again.');
             setIsSubmitting(false);
         }
     };

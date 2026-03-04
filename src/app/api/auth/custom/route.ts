@@ -281,6 +281,35 @@ export async function POST(request: Request) {
             return NextResponse.json({ success: true, message: 'OTP sent to email.' });
         }
 
+        // ── PRE-LOGIN VALIDATION ─────────────────────────
+        // NextAuth v5 hides specific error messages, so we pre-validate to show UI errors
+        else if (action === 'pre_login') {
+            const { email, password } = body;
+
+            if (email === 'demo@wedash.com' && password === 'wedashdemo') {
+                return NextResponse.json({ success: true });
+            }
+
+            const { user: existing, source } = await getUserByEmailAcrossTables(email);
+
+            if (!existing) {
+                return NextResponse.json({ error: 'No account found with this email address. Please create an account first.' }, { status: 400 });
+            }
+            if (!existing.is_verified) {
+                return NextResponse.json({ error: 'Your email is not verified yet. Please sign up again to receive a new OTP.' }, { status: 400 });
+            }
+            if (!existing.password_hash) {
+                return NextResponse.json({ error: `Account registered via ${existing.provider || 'Google'}. Please use that method.` }, { status: 400 });
+            }
+
+            const isValid = await bcrypt.compare(password, existing.password_hash);
+            if (!isValid) {
+                return NextResponse.json({ error: 'Incorrect password. Please try again or click "Forgot password?" to reset it.' }, { status: 400 });
+            }
+
+            return NextResponse.json({ success: true });
+        }
+
         // ── VERIFY REGISTRATION OTP ───────────────────────
         else if (action === 'verify_register') {
             const { email, otp } = body;
