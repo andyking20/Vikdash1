@@ -25,15 +25,16 @@ export async function POST(req: Request) {
             key_secret: RAZORPAY_SECRET,
         });
 
-        // Map plan IDs directly to flat USD amounts as requested
+        // Map plan IDs precisely to UI amounts (in USD -> exactly converted to INR to bypass 1 rupee authorization)
         let amount = 0;
         let pName = '';
+        const EXCHANGE_RATE = 84.32; // Standard internal peg to match ChatGPT exactly
 
         if (planId === 'basic') {
-            amount = isAnnual ? 46 : 49; // Now a flat fee, not multiplied by 12
+            amount = isAnnual ? 46 * 12 : 49;
             pName = `Basic ${isAnnual ? 'Annual' : 'Monthly'}`;
         } else if (planId === 'pro') {
-            amount = isAnnual ? 189 : 199; // Now a flat fee, not multiplied by 12
+            amount = isAnnual ? 189 * 12 : 199;
             pName = `Pro ${isAnnual ? 'Annual' : 'Monthly'}`;
         }
 
@@ -41,25 +42,66 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Invalid plan ID' }, { status: 400 });
         }
 
-        const exactCents = amount * 100; // Native USD
+        const exactINR = Math.round(amount * EXCHANGE_RATE * 100);
 
-        // ALL PLANS USE STANDARD ORDERS TO GUARANTEE FULL UPFRONT PAYMENT
-        // Because Razorpay Subscriptions trigger confusing ₹1 RBI UPI AutoPay mandates
-        // which alarm users who expect to pay the full displayed price immediately.
+        if (planId === 'pro' && isAnnual) {
+            // PRO YEARLY LOGIC (Bypass 1 Rupee Verification explicitly for massive amounts)
+            // Because Pro Yearly massively exceeds the ₹15,000 RBI UPI AutoPay limit, creating a subscription
+            // forces Razorpay to silently downgrade the QR code to ₹1 for verification.
+            // By building it as a standard Order instead, the user explicitly sees the full ₹1,91,000 correctly
+            // and pays it frictionlessly in 1 step without AFA failure.
+            const order = await razorpay.orders.create({
+                amount: exactINR,
+                currency: 'INR',
+                receipt: `pro_yearly_receipt_${Date.now()}`,
+                notes: { email: session.user.email }
+            });
 
-        const order = await razorpay.orders.create({
-            amount: exactCents,
-            currency: 'USD',
-            receipt: `vikdash_${isAnnual ? 'annual' : 'monthly'}_receipt_${Date.now()}`,
-            notes: { email: session.user.email, planId: planId, isAnnual: isAnnual ? 'true' : 'false' }
-        });
+            return NextResponse.json({
+                id: order.id,
+                isSubscription: false,
+                currency: 'INR',
+                amount: exactINR,
+            });
+        } else {
+            // SUBSCRIPTION LOGIC (Basic Monthly, Basic Yearly, Pro Monthly)
+            // Because these are either under ₹15,000 or users expect normal Auto-Renewing subscriptions.
+            const planSearchName = `VikDash ${pName} (INR)`;
+            let razorpayPlanId = null;
 
-        return NextResponse.json({
-            id: order.id,
-            isSubscription: false,
-            currency: 'USD',
-            amount: exactCents,
-        });
+            const allPlans = await razorpay.plans.all();
+            const existingPlan = allPlans.items?.find((p: any) => p.item.name === planSearchName);
+
+            if (existingPlan) {
+                razorpayPlanId = existingPlan.id;
+            } else {
+                const newPlan = await razorpay.plans.create({
+                    period: isAnnual ? 'yearly' : 'monthly',
+                    interval: 1,
+                    item: {
+                        name: planSearchName,
+                        amount: exactINR,
+                        currency: 'INR',
+                        description: `VikDash Auto-Renewing Subscription`
+                    }
+                });
+                razorpayPlanId = newPlan.id;
+            }
+
+            const subscription = await razorpay.subscriptions.create({
+                plan_id: razorpayPlanId,
+                customer_notify: 1,
+                total_count: 120, // Max billing cycles allowed by default
+                notes: { email: session.user.email }
+            });
+
+            return NextResponse.json({
+                id: subscription.id,
+                isSubscription: true,
+                currency: 'INR',
+                amount: exactINR,
+            });
+        }
 
     } catch (e: any) {
         console.error('Razorpay Create Order Error:', e);
