@@ -36,11 +36,13 @@ export default function PricingPage() {
             const order = await orderRes.json();
             if (order.error) throw new Error(order.error);
 
+            console.log('[DEBUG] Razorpay Order Payload Received:', order);
+
             // 2. Setup Razorpay options
             const options: any = {
                 key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '',
                 name: 'VikDash Analytics',
-                description: `Upgrade to ${planId.toUpperCase()} Plan (Auto-Renewing)`,
+                description: `Upgrade to ${planId.toUpperCase()} ${isAnnual ? 'Plan (Billed Yearly)' : 'Plan (Monthly Subscription)'}`,
                 theme: { color: '#8844ff' },
                 prefill: {
                     name: session.user.name || '',
