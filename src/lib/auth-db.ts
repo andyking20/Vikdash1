@@ -91,6 +91,44 @@ export async function getUserByEmail(email: string): Promise<UserDb | null> {
     };
 }
 
+/**
+ * Check BOTH 'users' (manual signup) and 'vikdash_users' (Google OAuth) tables.
+ * Returns the user data if found in either table, along with which table it was found in.
+ */
+export async function getUserByEmailAcrossTables(email: string): Promise<{ user: UserDb | null, source: 'users' | 'vikdash_users' | null }> {
+    // First check the 'users' table (manual signups)
+    const localUser = await getUserByEmail(email);
+    if (localUser) {
+        return { user: localUser, source: 'users' };
+    }
+
+    // Then check 'vikdash_users' table (Google OAuth signups)
+    const { data, error } = await supabase.from('vikdash_users').select('*').eq('email', email).single();
+    if (error || !data) {
+        return { user: null, source: null };
+    }
+
+    // Map vikdash_users row to UserDb format
+    return {
+        user: {
+            id: data.id?.toString() || data.email,
+            name: data.name || 'User',
+            email: data.email,
+            jobRole: data.job_role || '',
+            password_hash: data.password_hash || undefined,
+            provider: data.provider || 'google',
+            is_verified: true, // Google accounts are always verified
+            created_at: data.created_at || new Date().toISOString(),
+            referral_code: data.referral_code || '',
+            referral_credits: data.referral_credits || 0,
+            plan: data.plan || 'free',
+            subscription_start: data.plan_started_at || null,
+            subscription_end: data.plan_ends_at || null,
+        },
+        source: 'vikdash_users'
+    };
+}
+
 export async function saveUser(user: UserDb) {
     const { error } = await supabase.from('users').upsert([
         {

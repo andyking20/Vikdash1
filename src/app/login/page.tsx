@@ -143,19 +143,42 @@ export default function LoginPage() {
             const res = await fetch('/api/auth/custom', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'verify_register', email, otp })
+                body: JSON.stringify({ action: 'verify_register', email: email.trim().toLowerCase(), otp: otp.trim() })
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Failed to verify');
 
-            // Success! Immediately log them in
+            // Success! Show message and immediately log them in
             setSuccessMsg('Account verified. Logging you in...');
-            const signRes = await signIn('credentials', { redirect: false, email, password });
-            if (signRes?.error) throw new Error(signRes.error);
+            setError(''); // Clear any previous errors
+
+            // Auto-login with credentials
+            const signRes = await signIn('credentials', {
+                redirect: false,
+                email: email.trim().toLowerCase(),
+                password,
+            });
+
+            if (signRes?.error) {
+                console.error('[LOGIN] Auto-login after verify failed:', signRes.error);
+                // Even if auto-login fails, the account IS verified — redirect to login
+                setSuccessMsg('Account verified! Please sign in with your credentials.');
+                setIsVerifyingRegister(false);
+                setIsSignUp(false);
+                setOtp('');
+                setIsSubmitting(false);
+                return;
+            }
+
+            // Force redirect to dashboard — use both methods for reliability
+            setSuccessMsg('Account verified. Redirecting to dashboard...');
             router.push('/');
+            // Hard fallback: if router.push doesn't fire within 1.5s, force window redirect
+            setTimeout(() => {
+                window.location.href = '/';
+            }, 1500);
         } catch (err: any) {
             setError(err.message);
-        } finally {
             setIsSubmitting(false);
         }
     };

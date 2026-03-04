@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getUserByEmail, saveUser, UserDb, generateVikDashId, saveOtp, verifyOtp, logOtpRequest, checkOtpRateLimit } from '@/lib/auth-db';
+import { getUserByEmail, getUserByEmailAcrossTables, saveUser, UserDb, generateVikDashId, saveOtp, verifyOtp, logOtpRequest, checkOtpRateLimit } from '@/lib/auth-db';
 import bcrypt from 'bcryptjs';
 import nodemailer from 'nodemailer';
 
@@ -296,15 +296,43 @@ export async function POST(request: Request) {
                 await saveUser(user);
             }
 
-            return NextResponse.json({ success: true, message: 'Account verified successfully.' });
+            // Return autoLogin flag so the frontend knows to sign in and redirect immediately
+            return NextResponse.json({ success: true, autoLogin: true, message: 'Account verified successfully.' });
         }
 
         // ── FORGOT PASSWORD (Send OTP) ────────────────────
+        // Checks BOTH 'users' table (manual signups) and 'vikdash_users' table (Google OAuth users)
         else if (action === 'forgot') {
             const { email } = body;
-            const existing = await getUserByEmail(email);
-            if (!existing) {
-                return NextResponse.json({ error: 'Account not found.' }, { status: 400 });
+
+            // Search across both tables to find the account
+            const { user: existingUser, source } = await getUserByEmailAcrossTables(email);
+
+            if (!existingUser) {
+                return NextResponse.json({ error: 'Account not found. Please check your email address or create a new account.' }, { status: 400 });
+            }
+
+            // If user was found in vikdash_users (Google OAuth) but not in 'users' table,
+            // create a record in the 'users' table so they can set a password for manual login too
+            if (source === 'vikdash_users') {
+                const localUser = await getUserByEmail(email);
+                if (!localUser) {
+                    // Create a 'users' table entry for this Google-authenticated user
+                    const newUser: UserDb = {
+                        id: generateVikDashId(email),
+                        name: existingUser.name,
+                        email: existingUser.email,
+                        jobRole: existingUser.jobRole || '',
+                        provider: existingUser.provider || 'google',
+                        is_verified: true, // Google accounts are pre-verified
+                        created_at: existingUser.created_at || new Date().toISOString(),
+                        referral_code: existingUser.referral_code || Math.random().toString(36).substring(2, 10).toLowerCase(),
+                        referral_credits: existingUser.referral_credits || 0,
+                        plan: existingUser.plan || 'free'
+                    };
+                    await saveUser(newUser);
+                    console.log(`[AUTH] Created 'users' record for Google OAuth user: ${email}`);
+                }
             }
 
             const rateLimit = await checkOtpRateLimit(email);
@@ -316,10 +344,11 @@ export async function POST(request: Request) {
             const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
             await saveOtp(email, otpCode, 'forgot');
 
-            // Send forgot password email via Brevo
-            await sendEmail(email, otpCode, 'forgot', existing.name);
+            // Send forgot password email via SMTP
+            await sendEmail(email, otpCode, 'forgot', existingUser.name);
             await logOtpRequest(email);
 
+            console.log(`[AUTH] Forgot password OTP sent to ${email} (found in: ${source})`);
             return NextResponse.json({ success: true, message: 'OTP sent for password reset.' });
         }
 
