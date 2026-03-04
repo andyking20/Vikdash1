@@ -12,14 +12,20 @@ let transporter: nodemailer.Transporter | null = null;
 
 function getTransporter() {
     if (!transporter) {
-        const host = process.env.SMTP_HOST || 'smtp-relay.brevo.com';
-        const port = parseInt(process.env.SMTP_PORT || '587', 10);
-        const user = process.env.SMTP_USER;
-        const pass = process.env.SMTP_PASSWORD;
+        const host = (process.env.SMTP_HOST || 'smtp-relay.brevo.com').trim();
+        const port = parseInt((process.env.SMTP_PORT || '587').trim(), 10);
+        const user = (process.env.SMTP_USER || '').trim();
+        const pass = (process.env.SMTP_PASSWORD || '').trim();
+
+        // Diagnostic logging (safe — never logs full credentials)
+        console.log(`[MAIL] SMTP_HOST: "${host}"`);
+        console.log(`[MAIL] SMTP_PORT: ${port}`);
+        console.log(`[MAIL] SMTP_USER: "${user}" (length: ${user.length})`);
+        console.log(`[MAIL] SMTP_PASSWORD length: ${pass.length} chars, starts with: "${pass.substring(0, 6)}..."`);
 
         if (!user || !pass) {
             throw new Error(
-                "Missing Brevo SMTP credentials. Please set SMTP_USER (your Brevo login email) and SMTP_PASSWORD (your Brevo SMTP key) in Vercel environment variables, then redeploy."
+                "Missing SMTP credentials. Please set SMTP_USER and SMTP_PASSWORD in Vercel environment variables, then redeploy."
             );
         }
 
@@ -30,7 +36,7 @@ function getTransporter() {
             auth: { user, pass },
         });
 
-        console.log(`[MAIL] Brevo SMTP transporter initialized → ${host}:${port}`);
+        console.log(`[MAIL] SMTP transporter initialized → ${host}:${port} as ${user}`);
     }
     return transporter;
 }
