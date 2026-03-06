@@ -244,8 +244,6 @@ export default function PricingPage() {
 
     return (
         <div className="pricing-page">
-            <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
-
             {/* Background Effects */}
             <div className="pricing-bg">
                 <div className="login-orb login-orb-1"></div>

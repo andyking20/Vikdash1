@@ -266,7 +266,6 @@ export default function GrowthPlanPage() {
 
     return (
         <div className="app-container">
-            <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
             <Sidebar />
             <main className="main-content">
                 <TopBar><MarkoSearch /></TopBar>
