@@ -103,6 +103,20 @@ export default function PricingPage() {
                 }
             }
 
+            // UPI has strict limits (usually ₹1 Lakh). Disable UPI purely for massive Yearly plans to prevent declines.
+            if (isAnnual) {
+                options.config = {
+                    display: {
+                        hide: [
+                            { method: "upi" }
+                        ],
+                        preferences: {
+                            show_default_blocks: true
+                        }
+                    }
+                };
+            }
+
             // 4. Open Razorpay Check Modal
             const rzp = new (window as any).Razorpay(options);
             rzp.on('payment.failed', async function (response: any) {
