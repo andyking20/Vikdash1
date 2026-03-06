@@ -147,11 +147,24 @@ export default function GrowthPlanPage() {
 
         try {
             setLoadingPlan(planId);
-            // 1. Create order on secure backend
+
+            // 0. Detect user currency to charge them in their native region's money natively
+            let localCurrency = 'USD';
+            try {
+                const ipRes = await fetch('https://ipapi.co/currency');
+                const currText = await ipRes.text();
+                if (currText && currText.length === 3 && !currText.includes('Err')) {
+                    localCurrency = currText.trim().toUpperCase();
+                }
+            } catch (e) {
+                console.warn('Could not detect local currency. Defaulting to USD.', e);
+            }
+
+            // 1. Create order on secure backend dynamically in user's home currency
             const orderRes = await fetch('/api/razorpay/create-order', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ planId, isAnnual })
+                body: JSON.stringify({ planId, isAnnual, currency: localCurrency })
             });
 
             const order = await orderRes.json();
@@ -203,10 +216,11 @@ export default function GrowthPlanPage() {
                 options.currency = order.currency;
             }
 
-            // Force Razorpay display conversion so it shows USD natively
-            if (order.amountUSD) {
-                options.display_amount = order.amountUSD;
-                options.display_currency = 'USD';
+            // Fallback for native wallet popups: if it's an international payment (not INR), let Razorpay know.
+            if (order.currency && order.currency !== 'INR') {
+                options.external = {
+                    wallets: ['paypal']
+                }
             }
 
             // 4. Open Razorpay Check Modal

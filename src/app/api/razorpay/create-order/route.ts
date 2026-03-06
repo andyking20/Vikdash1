@@ -11,12 +11,11 @@ export async function POST(req: Request) {
 
         const body = await req.json();
         const planId = body.planId;
-        // Handle both boolean and stringified boolean from frontend
         const isAnnual = body.isAnnual === true || body.isAnnual === 'true';
+        const targetCurrency = body.currency || 'USD';
 
-        console.log(`[RAZORPAY] Create Order Request: planId=${planId}, isAnnual=${isAnnual}`);
+        console.log(`[RAZORPAY] Create Order Request: planId=${planId}, isAnnual=${isAnnual}, targetCurrency=${targetCurrency}`);
 
-        // You should configure these from environment variables in production
         const RAZORPAY_KEY = process.env.RAZORPAY_KEY_ID || '';
         const RAZORPAY_SECRET = process.env.RAZORPAY_KEY_SECRET || '';
 
@@ -30,35 +29,64 @@ export async function POST(req: Request) {
             key_secret: RAZORPAY_SECRET,
         });
 
-        // Map plan IDs precisely to UI amounts (in USD -> exactly converted to INR to bypass 1 rupee authorization)
-        let amount = 0;
+        // 1. Determine base USD amount
+        let amountUSD = 0;
         let pName = '';
-        const EXCHANGE_RATE = 84.32; // Standard internal peg to match UI
 
         if (planId === 'basic') {
-            amount = isAnnual ? 46 * 12 : 49;
+            amountUSD = isAnnual ? 46 * 12 : 49;
             pName = `Basic ${isAnnual ? 'Annual' : 'Monthly'}`;
         } else if (planId === 'pro') {
-            amount = isAnnual ? 189 * 12 : 199;
+            amountUSD = isAnnual ? 189 * 12 : 199;
             pName = `Pro ${isAnnual ? 'Annual' : 'Monthly'}`;
         }
 
-        if (amount === 0) {
+        if (amountUSD === 0) {
             console.warn(`[RAZORPAY] Invalid plan ID: ${planId}`);
             return NextResponse.json({ error: 'Invalid plan ID' }, { status: 400 });
         }
 
-        const exactINR = Math.round(amount * EXCHANGE_RATE * 100);
-        console.log(`[RAZORPAY] Calculated amount: ${amount} USD -> ${exactINR} INR (paise)`);
+        // 2. Determine target currency and fetch Exchange Rate
+        const SUPPORTED_CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AUD', 'CAD', 'SGD', 'AED', 'JPY', 'CHF', 'NZD', 'HKD'];
+        const finalCurrency = SUPPORTED_CURRENCIES.includes(targetCurrency) ? targetCurrency : 'USD';
 
-        // ONLY Yearly plans use the manual Native Order flow (to bypass the ₹1 AutoPay Mandate limit on massive charges)
-        // Monthly plans use the standard recurring Subscription API (UPI AutoPay etc)
+        let exchangeRate = 1;
+        if (finalCurrency !== 'USD') {
+            try {
+                const fxRes = await fetch('https://open.er-api.com/v6/latest/USD');
+                const fxData = await fxRes.json();
+                if (fxData && fxData.rates && fxData.rates[finalCurrency]) {
+                    exchangeRate = fxData.rates[finalCurrency];
+                } else if (finalCurrency === 'INR') {
+                    exchangeRate = 84.32; // Fallback hardcode
+                }
+            } catch (e) {
+                console.warn('[RAZORPAY] Exchange rate API failed, using fallback.');
+                if (finalCurrency === 'INR') exchangeRate = 84.32;
+            }
+        }
+
+        // Calculate amount in the smallest subunit (e.g. cents, paise)
+        let finalAmountInSmallestUnit = 0;
+
+        // JPY doesn't have decimals, so we don't multiply by 100 for JPY.
+        if (finalCurrency === 'JPY') {
+            finalAmountInSmallestUnit = Math.round(amountUSD * exchangeRate);
+        } else {
+            finalAmountInSmallestUnit = Math.round(amountUSD * exchangeRate * 100);
+        }
+
+        console.log(`[RAZORPAY] Base $${amountUSD} USD -> Rate: ${exchangeRate} -> Final: ${finalAmountInSmallestUnit} units in ${finalCurrency}`);
+
+        // 3. Create Razorpay Payload
+        // ONLY Yearly plans use Native Order flow (to bypass the ₹1 AutoPay Mandate limit on massive charges)
+        // Monthly plans use standard recurring Subscription API 
         if (isAnnual) {
-            console.log('[RAZORPAY] Processing as YEARLY ORDER (Full Upfront)');
+            console.log(`[RAZORPAY] Processing as YEARLY ORDER in ${finalCurrency} (Full Upfront)`);
             const order = await razorpay.orders.create({
-                amount: exactINR,
-                currency: 'INR',
-                receipt: `vikdash_${planId}_annual_receipt_${Date.now()}`,
+                amount: finalAmountInSmallestUnit,
+                currency: finalCurrency,
+                receipt: `vikdash_${planId}_annual_${Date.now()}`,
                 notes: { email: session.user.email, planId, isAnnual: 'true' }
             });
 
@@ -67,15 +95,14 @@ export async function POST(req: Request) {
             return NextResponse.json({
                 id: order.id,
                 isSubscription: false,
-                currency: 'INR',
-                amount: exactINR,
-                amountUSD: amount,
+                currency: finalCurrency,
+                amount: finalAmountInSmallestUnit,
                 planId: planId,
                 isAnnual: true
             });
         } else {
-            console.log('[RAZORPAY] Processing as MONTHLY SUBSCRIPTION (Auto-Renewing)');
-            const planSearchName = `VikDash ${pName} (INR)`;
+            console.log(`[RAZORPAY] Processing as MONTHLY SUBSCRIPTION in ${finalCurrency}`);
+            const planSearchName = `VikDash ${pName} (${finalCurrency})`;
             let razorpayPlanId = null;
 
             const allPlans = await razorpay.plans.all();
@@ -89,9 +116,9 @@ export async function POST(req: Request) {
                     interval: 1,
                     item: {
                         name: planSearchName,
-                        amount: exactINR,
-                        currency: 'INR',
-                        description: `VikDash Auto-Renewing Subscription`
+                        amount: finalAmountInSmallestUnit,
+                        currency: finalCurrency,
+                        description: `VikDash Auto-Renewing Monthly`
                     }
                 });
                 razorpayPlanId = newPlan.id;
@@ -100,7 +127,7 @@ export async function POST(req: Request) {
             const subscription = await razorpay.subscriptions.create({
                 plan_id: razorpayPlanId,
                 customer_notify: 1,
-                total_count: 120, // Max billing cycles allowed by default
+                total_count: 120, // Max billing cycles allowed
                 notes: { email: session.user.email, planId, isAnnual: 'false' }
             });
 
@@ -109,9 +136,8 @@ export async function POST(req: Request) {
             return NextResponse.json({
                 id: subscription.id,
                 isSubscription: true,
-                currency: 'INR',
-                amount: exactINR,
-                amountUSD: amount,
+                currency: finalCurrency,
+                amount: finalAmountInSmallestUnit,
                 planId: planId,
                 isAnnual: false
             });
