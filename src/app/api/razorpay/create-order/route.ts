@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
 import { auth } from '@/app/api/auth/[...nextauth]/route';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export async function POST(req: Request) {
     try {
         const session = await auth();
@@ -79,27 +82,69 @@ export async function POST(req: Request) {
         console.log(`[RAZORPAY] Base $${amountUSD} USD -> Rate: ${exchangeRate} -> Final: ${finalAmountInSmallestUnit} units in ${finalCurrency}`);
 
         // 3. Create Razorpay Payload
-        // ALL plans (Monthly + Yearly) ONLY use Native Order flow 
-        // This is to forcefully bypass the ₹1 AutoPay Mandate limit and charge full amount upfront
-        console.log(`[RAZORPAY] Processing as ${isAnnual ? 'YEARLY' : 'MONTHLY'} ORDER in ${finalCurrency} (Full Upfront)`);
+        // YEARLY plans use Native Order flow (Full Upfront) to bypass the ₹1 AutoPay Mandate explicitly
+        // MONTHLY plans use standard recurring Subscription flow as requested by user
+        if (isAnnual) {
+            console.log(`[RAZORPAY] Processing as YEARLY ORDER in ${finalCurrency} (Full Upfront Explicitly)`);
+            const order = await razorpay.orders.create({
+                amount: finalAmountInSmallestUnit,
+                currency: finalCurrency,
+                receipt: `vikdash_${planId}_annual_${Date.now()}`,
+                notes: { email: session.user.email, planId, isAnnual: 'true' }
+            });
 
-        const order = await razorpay.orders.create({
-            amount: finalAmountInSmallestUnit,
-            currency: finalCurrency,
-            receipt: `vikdash_${planId}_${isAnnual ? 'annual' : 'monthly'}_${Date.now()}`,
-            notes: { email: session.user.email, planId, isAnnual: isAnnual ? 'true' : 'false' }
-        });
+            console.log(`[RAZORPAY] Order Created: ${order.id}`);
 
-        console.log(`[RAZORPAY] Order Created: ${order.id}`);
+            return NextResponse.json({
+                id: order.id,
+                isSubscription: false,
+                currency: finalCurrency,
+                amount: finalAmountInSmallestUnit,
+                planId: planId,
+                isAnnual: true
+            });
+        } else {
+            console.log(`[RAZORPAY] Processing as MONTHLY SUBSCRIPTION in ${finalCurrency}`);
+            const planSearchName = `VikDash ${pName} (${finalCurrency})`;
+            let razorpayPlanId = null;
 
-        return NextResponse.json({
-            id: order.id,
-            isSubscription: false, // Permanently kill subscriptions to prevent 1 Rupee charge
-            currency: finalCurrency,
-            amount: finalAmountInSmallestUnit,
-            planId: planId,
-            isAnnual: isAnnual
-        });
+            const allPlans = await razorpay.plans.all();
+            const existingPlan = allPlans.items?.find((p: any) => p.item.name === planSearchName);
+
+            if (existingPlan) {
+                razorpayPlanId = existingPlan.id;
+            } else {
+                const newPlan = await razorpay.plans.create({
+                    period: 'monthly',
+                    interval: 1,
+                    item: {
+                        name: planSearchName,
+                        amount: finalAmountInSmallestUnit,
+                        currency: finalCurrency,
+                        description: `VikDash Auto-Renewing Monthly`
+                    }
+                });
+                razorpayPlanId = newPlan.id;
+            }
+
+            const subscription = await razorpay.subscriptions.create({
+                plan_id: razorpayPlanId,
+                customer_notify: 1,
+                total_count: 120, // Max billing cycles allowed
+                notes: { email: session.user.email, planId, isAnnual: 'false' }
+            });
+
+            console.log(`[RAZORPAY] Subscription Created: ${subscription.id}`);
+
+            return NextResponse.json({
+                id: subscription.id,
+                isSubscription: true,
+                currency: finalCurrency,
+                amount: finalAmountInSmallestUnit,
+                planId: planId,
+                isAnnual: false
+            });
+        }
 
     } catch (e: any) {
         console.error('Razorpay Create Order Error:', e);

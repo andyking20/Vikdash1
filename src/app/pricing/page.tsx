@@ -41,7 +41,7 @@ export default function PricingPage() {
             }
 
             // 1. Create order on secure backend dynamically in user's home currency
-            const orderRes = await fetch('/api/razorpay/create-order', {
+            const orderRes = await fetch(`/api/razorpay/create-order?t=${Date.now()}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ planId, isAnnual, currency: localCurrency })
