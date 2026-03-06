@@ -19,14 +19,14 @@ export default function PricingPage() {
         }
 
         if (planId === 'free' || planId === 'enterprise') {
-            // Enterprise redirects to support/contact, Free does nothing if already free
             if (planId === 'enterprise') window.location.href = 'mailto:support@vikdash.com';
             return;
         }
 
         try {
             setLoadingPlan(planId);
-            // 1. Create order on secure backend
+
+            // 1. Create order on secure backend (USD full upfront — no ₹1 issue)
             const orderRes = await fetch('/api/razorpay/create-order', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -36,27 +36,81 @@ export default function PricingPage() {
             const order = await orderRes.json();
             if (order.error) throw new Error(order.error);
 
-            console.log('[DEBUG] Razorpay Order Payload Received:', order);
+            console.log('[DEBUG] Razorpay Order Payload:', order);
 
-            // 2. Setup Razorpay options
+            // 2. Setup Razorpay options — ALL payment methods enabled
             const options: any = {
                 key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '',
                 name: 'VikDash Analytics',
-                description: `Upgrade to ${planId.toUpperCase()} ${isAnnual ? 'Plan (Billed Yearly)' : 'Plan (Monthly Subscription)'}`,
+                image: '/logo.png',
+                description: `${order.planName || planId.toUpperCase()} Plan — $${order.amountDisplay} USD`,
+                order_id: order.id,
+                amount: order.amount,
+                currency: order.currency || 'USD',
                 theme: { color: '#8844ff' },
                 prefill: {
                     name: session.user.name || '',
                     email: session.user.email || '',
                 },
+                // ═══════════════════════════════════════════════════════
+                // PAYMENT METHODS — Enable ALL supported gateways
+                // Cards, UPI, Netbanking, Wallets, PayPal, Apple Pay,
+                // International Bank Transfer (ACH), EMI, etc.
+                // ═══════════════════════════════════════════════════════
+                method: {
+                    card: true,         // Visa, Mastercard, Amex, Diners, JCB, etc.
+                    upi: true,          // Google Pay, PhonePe, Paytm UPI, etc.
+                    netbanking: true,   // All supported banks (domestic + intl)
+                    wallet: true,       // Paytm, PhonePe, Amazon Pay, etc.
+                    emi: true,          // EMI options for large plans
+                    paylater: true,     // Buy now pay later (Simpl, LazyPay, etc.)
+                    bank_transfer: true,// International bank/ACH transfers
+                    // PayPal — enabled via Razorpay PayPal integration  
+                    // Apple Pay — enabled via Razorpay on Safari/iOS
+                },
+                // External payment methods (PayPal via Razorpay)
+                external: {
+                    wallets: ['paypal', 'applepay'],
+                },
+                config: {
+                    display: {
+                        // Show all available payment blocks
+                        blocks: {
+                            banks: {
+                                name: 'Pay via Bank',
+                                instruments: [
+                                    { method: 'bank_transfer' },
+                                    { method: 'netbanking' },
+                                ],
+                            },
+                            international: {
+                                name: 'International Payment',
+                                instruments: [
+                                    { method: 'card', issuers: ['VISA', 'MASTERCARD', 'AMEX', 'DINERS', 'JCB'] },
+                                    { method: 'wallet', wallets: ['paypal'] },
+                                ],
+                            },
+                        },
+                        sequence: ['block.banks', 'block.international'],
+                        preferences: {
+                            show_default_blocks: true, // Show UPI, Cards, Wallets etc. by default
+                        },
+                    },
+                },
+                // Allow international payments
+                notes: {
+                    planId: planId,
+                    isAnnual: isAnnual ? 'true' : 'false',
+                    amountUSD: order.amountDisplay?.toString() || '',
+                },
                 handler: async function (response: any) {
-                    // 3. Dual-Verify payment on backend
+                    // 3. Verify payment securely on backend
                     const verifyRes = await fetch('/api/razorpay/verify', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             razorpay_payment_id: response.razorpay_payment_id,
                             razorpay_order_id: response.razorpay_order_id,
-                            razorpay_subscription_id: response.razorpay_subscription_id,
                             razorpay_signature: response.razorpay_signature,
                             planId: planId,
                             isAnnual: isAnnual
@@ -65,30 +119,25 @@ export default function PricingPage() {
 
                     const verifyData = await verifyRes.json();
                     if (verifyData.success) {
-                        alert(`Payment Successful! You are now subscribed to ${planId.toUpperCase()}! Please log out and back in if features are locked.`);
+                        alert(`✅ Payment Successful! You are now subscribed to ${planId.toUpperCase()}! Please log out and back in if features are locked.`);
                         router.push('/settings');
                     } else {
-                        alert('Payment Verification Failed!');
+                        alert('❌ Payment Verification Failed! Please contact support@vikdash.com');
                     }
-                }
+                },
+                modal: {
+                    escape: true,
+                    confirm_close: true,
+                    ondismiss: function () {
+                        console.log('[RAZORPAY] Checkout modal dismissed by user');
+                    },
+                },
             };
 
-            // Link the created server payload dynamically 
-            if (order.isSubscription) {
-                options.subscription_id = order.id;
-            } else {
-                options.order_id = order.id;
-                options.amount = order.amount;
-                options.currency = order.currency;
-            }
-
-            // 4. Open Razorpay Check Modal
+            // 4. Open Razorpay Checkout Modal
             const rzp = new (window as any).Razorpay(options);
             rzp.on('payment.failed', async function (response: any) {
-                // Show localized/Razorpay error logo and description natively
                 alert(`Payment Failed: ${response.error.description}`);
-
-                // Track failure silently backend to monitor interest
                 try {
                     await fetch('/api/razorpay/failed', {
                         method: 'POST',
@@ -97,8 +146,8 @@ export default function PricingPage() {
                             error_code: response.error.code,
                             error_description: response.error.description,
                             error_reason: response.error.reason,
-                            order_id: response.error.metadata.order_id,
-                            payment_id: response.error.metadata.payment_id
+                            order_id: response.error.metadata?.order_id,
+                            payment_id: response.error.metadata?.payment_id
                         })
                     });
                 } catch (e) { /* ignore */ }
@@ -245,7 +294,7 @@ export default function PricingPage() {
                             <div className={`toggle-dot ${isAnnual ? 'active' : ''}`}></div>
                         </button>
                         <span className={isAnnual ? 'active' : ''}>
-                            Annual <span className="discount-badge">Save 5%</span>
+                            Yearly <span className="discount-badge">Save 5%</span>
                         </span>
                     </div>
                 </div>
@@ -267,18 +316,22 @@ export default function PricingPage() {
                                     <>
                                         <span className="price-currency">$</span>
                                         <span className="price-amount">
-                                            {isAnnual ? plan.annualPrice : plan.monthlyPrice}
+                                            {isAnnual
+                                                ? (plan.annualPrice! * 12)
+                                                : plan.monthlyPrice}
                                         </span>
-                                        <span className="price-period">/month</span>
+                                        <span className="price-period">
+                                            {isAnnual ? '/year' : '/month'}
+                                        </span>
                                     </>
                                 ) : (
                                     <span className="price-custom">Custom</span>
                                 )}
                             </div>
 
-                            {isAnnual && plan.monthlyPrice && plan.annualPrice && (
+                            {isAnnual && plan.monthlyPrice !== null && plan.monthlyPrice > 0 && plan.annualPrice !== null && (
                                 <div className="pricing-card-savings">
-                                    Save ${(plan.monthlyPrice - plan.annualPrice) * 12}/year
+                                    You save ${(plan.monthlyPrice - plan.annualPrice) * 12}/year (${plan.annualPrice}/mo)
                                 </div>
                             )}
 
@@ -291,7 +344,19 @@ export default function PricingPage() {
                                 {loadingPlan === plan.planKey ? 'Processing...' : plan.cta}
                             </button>
 
-
+                            {/* Payment Methods Badge */}
+                            {plan.monthlyPrice !== null && plan.monthlyPrice > 0 && (
+                                <div style={{
+                                    display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'center',
+                                    marginTop: '12px', fontSize: '10px', color: 'var(--text-muted)',
+                                }}>
+                                    <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)' }}>💳 Cards</span>
+                                    <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)' }}>📱 UPI</span>
+                                    <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)' }}>🏦 Net Banking</span>
+                                    <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)' }}>🅿️ PayPal</span>
+                                    <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)' }}> Apple Pay</span>
+                                </div>
+                            )}
 
                             <ul className="pricing-features-list" style={{ marginTop: '16px' }}>
                                 {plan.features.map((feature, idx) => {
@@ -320,8 +385,41 @@ export default function PricingPage() {
                     ))}
                 </div>
 
+                {/* Accepted Payment Methods Section */}
+                <div style={{
+                    textAlign: 'center', margin: '32px auto 16px',
+                    padding: '20px 24px', maxWidth: '700px',
+                    background: 'var(--bg-card)', border: '1px solid var(--border-default)',
+                    borderRadius: '16px',
+                }}>
+                    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '12px' }}>
+                        🔒 Secure Payments Powered by Razorpay
+                    </div>
+                    <div style={{
+                        display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center',
+                        fontSize: '12px', color: 'var(--text-muted)',
+                    }}>
+                        <span>💳 Visa / Mastercard / Amex</span>
+                        <span>•</span>
+                        <span>📱 UPI (GPay, PhonePe, Paytm)</span>
+                        <span>•</span>
+                        <span>🏦 Net Banking</span>
+                        <span>•</span>
+                        <span>💰 Wallets</span>
+                        <span>•</span>
+                        <span>🅿️ PayPal</span>
+                        <span>•</span>
+                        <span> Apple Pay</span>
+                        <span>•</span>
+                        <span>🌍 International Cards & Bank Transfer</span>
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px', opacity: 0.7 }}>
+                        Prices displayed in USD • Converted to your local currency at checkout
+                    </div>
+                </div>
+
                 {/* Payment Terms Disclaimer */}
-                <div style={{ textAlign: 'center', marginTop: '32px', marginBottom: '16px', fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.6' }}>
+                <div style={{ textAlign: 'center', marginTop: '16px', marginBottom: '16px', fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.6' }}>
                     By upgrading to a paid plan, you agree to our <Link href="/terms-of-service" style={{ color: 'var(--accent-primary)', textDecoration: 'none' }}>Terms of Service</Link>, <Link href="/refund-policy" style={{ color: 'var(--accent-primary)', textDecoration: 'none' }}>Refund Policy</Link>, and <Link href="/cancellation-policy" style={{ color: 'var(--accent-primary)', textDecoration: 'none' }}>Cancellation Policy</Link>. <br />
                     Users on paid plans are also subject to the <a href="https://razorpay.com/terms/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>Razorpay Terms</a>.
                 </div>
@@ -336,15 +434,19 @@ export default function PricingPage() {
                         </div>
                         <div className="faq-item">
                             <h4>What payment methods do you accept?</h4>
-                            <p>All major credit cards via Razorpay. Enterprise plans support invoicing.</p>
+                            <p>We accept all major credit/debit cards (Visa, Mastercard, Amex, Diners, JCB), UPI (Google Pay, PhonePe, Paytm), Net Banking (all major banks), digital wallets, PayPal, Apple Pay, and international bank transfers — all powered securely by Razorpay.</p>
+                        </div>
+                        <div className="faq-item">
+                            <h4>Do you accept international payments?</h4>
+                            <p>Yes! We accept payments from all countries. Prices are in USD and automatically converted to your local currency at checkout. PayPal, Apple Pay, international cards, and bank transfers are all supported.</p>
                         </div>
                         <div className="faq-item">
                             <h4>Is there a free trial for paid plans?</h4>
                             <p>No, we do not offer a free trial at this time, however our Free plan allows you to try the basic features.</p>
                         </div>
                         <div className="faq-item">
-                            <h4>How does the billing and auto-renewal work?</h4>
-                            <p>Auto-renews securely. No hidden fees. Ensure valid cards are used. The payment integration is fully enabled for each plan.</p>
+                            <h4>How does billing work?</h4>
+                            <p>The full amount is charged upfront securely — monthly or yearly depending on your selection. No hidden fees. No ₹1 authorization charges. You pay the exact plan price displayed.</p>
                         </div>
                         <div className="faq-item">
                             <h4>What is Marko AI?</h4>

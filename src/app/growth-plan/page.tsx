@@ -16,7 +16,8 @@ import MarkoModal from '@/components/MarkoModal';
 interface PlanTier {
     id: string;
     name: string;
-    price: string;
+    monthlyPrice: number | null;
+    annualPricePerMonth: number | null;
     period: string;
     description: string;
     features: string[];
@@ -31,7 +32,8 @@ const PLANS: PlanTier[] = [
     {
         id: 'free',
         name: 'Free',
-        price: '$0',
+        monthlyPrice: 0,
+        annualPricePerMonth: 0,
         period: 'forever',
         description: 'Get started with basic analytics and limited reports.',
         features: [
@@ -55,7 +57,8 @@ const PLANS: PlanTier[] = [
     {
         id: 'basic',
         name: 'Basic',
-        price: '$49',
+        monthlyPrice: 49,
+        annualPricePerMonth: 46,
         period: '/month',
         description: 'For growing creators and small marketing teams.',
         features: [
@@ -77,7 +80,8 @@ const PLANS: PlanTier[] = [
     {
         id: 'pro',
         name: 'Pro',
-        price: '$199',
+        monthlyPrice: 199,
+        annualPricePerMonth: 189,
         period: '/month',
         description: 'For agencies and professional marketing teams.',
         features: [
@@ -102,7 +106,8 @@ const PLANS: PlanTier[] = [
     {
         id: 'enterprise',
         name: 'Enterprise',
-        price: 'Custom',
+        monthlyPrice: null,
+        annualPricePerMonth: null,
         period: '',
         description: 'For large organizations with custom needs.',
         features: [
@@ -147,7 +152,8 @@ export default function GrowthPlanPage() {
 
         try {
             setLoadingPlan(planId);
-            // 1. Create order on secure backend
+
+            // 1. Create order on secure backend (USD full upfront — no ₹1 issue)
             const orderRes = await fetch('/api/razorpay/create-order', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -157,27 +163,77 @@ export default function GrowthPlanPage() {
             const order = await orderRes.json();
             if (order.error) throw new Error(order.error);
 
-            console.log('[DEBUG] Razorpay Order Payload Received:', order);
+            console.log('[DEBUG] Razorpay Order Payload:', order);
 
-            // 2. Setup Razorpay options
+            // 2. Setup Razorpay options — ALL payment methods enabled
             const options: any = {
                 key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '',
                 name: 'VikDash Analytics',
-                description: `Upgrade to ${planId.toUpperCase()} ${isAnnual ? 'Plan (Billed Yearly)' : 'Plan (Monthly Subscription)'}`,
+                image: '/logo.png',
+                description: `${order.planName || planId.toUpperCase()} Plan — $${order.amountDisplay} USD`,
+                order_id: order.id,
+                amount: order.amount,
+                currency: order.currency || 'USD',
                 theme: { color: '#FF0000' },
                 prefill: {
                     name: session.user.name || '',
                     email: session.user.email || '',
                 },
+                // ═══════════════════════════════════════════════════════
+                // PAYMENT METHODS — Enable ALL supported gateways
+                // Cards, UPI, Netbanking, Wallets, PayPal, Apple Pay,
+                // International Bank Transfer (ACH), EMI, etc.
+                // ═══════════════════════════════════════════════════════
+                method: {
+                    card: true,         // Visa, Mastercard, Amex, Diners, JCB, etc.
+                    upi: true,          // Google Pay, PhonePe, Paytm UPI, etc.
+                    netbanking: true,   // All supported banks (domestic + intl)
+                    wallet: true,       // Paytm, PhonePe, Amazon Pay, etc.
+                    emi: true,          // EMI options for large plans
+                    paylater: true,     // Buy now pay later (Simpl, LazyPay, etc.)
+                    bank_transfer: true,// International bank/ACH transfers
+                },
+                // External payment methods (PayPal + Apple Pay via Razorpay)
+                external: {
+                    wallets: ['paypal', 'applepay'],
+                },
+                config: {
+                    display: {
+                        blocks: {
+                            banks: {
+                                name: 'Pay via Bank',
+                                instruments: [
+                                    { method: 'bank_transfer' },
+                                    { method: 'netbanking' },
+                                ],
+                            },
+                            international: {
+                                name: 'International Payment',
+                                instruments: [
+                                    { method: 'card', issuers: ['VISA', 'MASTERCARD', 'AMEX', 'DINERS', 'JCB'] },
+                                    { method: 'wallet', wallets: ['paypal'] },
+                                ],
+                            },
+                        },
+                        sequence: ['block.banks', 'block.international'],
+                        preferences: {
+                            show_default_blocks: true,
+                        },
+                    },
+                },
+                notes: {
+                    planId: planId,
+                    isAnnual: isAnnual ? 'true' : 'false',
+                    amountUSD: order.amountDisplay?.toString() || '',
+                },
                 handler: async function (response: any) {
-                    // 3. Dual-Verify payment on backend
+                    // 3. Verify payment securely on backend
                     const verifyRes = await fetch('/api/razorpay/verify', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             razorpay_payment_id: response.razorpay_payment_id,
                             razorpay_order_id: response.razorpay_order_id,
-                            razorpay_subscription_id: response.razorpay_subscription_id,
                             razorpay_signature: response.razorpay_signature,
                             planId: planId,
                             isAnnual: isAnnual
@@ -186,24 +242,22 @@ export default function GrowthPlanPage() {
 
                     const verifyData = await verifyRes.json();
                     if (verifyData.success) {
-                        alert(`Payment Successful! You are now subscribed to ${planId.toUpperCase()}! Please log out and back in if features are locked.`);
+                        alert(`✅ Payment Successful! You are now subscribed to ${planId.toUpperCase()}! Please log out and back in if features are locked.`);
                         router.push('/settings');
                     } else {
-                        alert('Payment Verification Failed!');
+                        alert('❌ Payment Verification Failed! Please contact support@vikdash.com');
                     }
-                }
+                },
+                modal: {
+                    escape: true,
+                    confirm_close: true,
+                    ondismiss: function () {
+                        console.log('[RAZORPAY] Checkout modal dismissed by user');
+                    },
+                },
             };
 
-            // Link the created server payload dynamically 
-            if (order.isSubscription) {
-                options.subscription_id = order.id;
-            } else {
-                options.order_id = order.id;
-                options.amount = order.amount;
-                options.currency = order.currency;
-            }
-
-            // 4. Open Razorpay Check Modal
+            // 4. Open Razorpay Checkout Modal
             const rzp = new (window as any).Razorpay(options);
             rzp.on('payment.failed', async function (response: any) {
                 alert(`Payment Failed: ${response.error.description}`);
@@ -289,9 +343,26 @@ export default function GrowthPlanPage() {
                         margin: '0 auto',
                     }}>
                         {PLANS.map(plan => {
-                            const yearlyPrice = plan.price === '$49' ? '$46' : plan.price === '$199' ? '$189' : plan.price;
-                            const displayPrice = billingCycle === 'yearly' && plan.price !== '$0' && plan.price !== 'Custom'
-                                ? yearlyPrice : plan.price;
+                            const isYearly = billingCycle === 'yearly';
+                            const isPaid = plan.monthlyPrice !== null && plan.monthlyPrice > 0;
+
+                            // Show full yearly total or monthly price
+                            let displayPrice: string;
+                            let displayPeriod: string;
+
+                            if (plan.monthlyPrice === null) {
+                                displayPrice = 'Custom';
+                                displayPeriod = '';
+                            } else if (plan.monthlyPrice === 0) {
+                                displayPrice = '$0';
+                                displayPeriod = 'forever';
+                            } else if (isYearly && plan.annualPricePerMonth) {
+                                displayPrice = `$${plan.annualPricePerMonth * 12}`;
+                                displayPeriod = `/year ($${plan.annualPricePerMonth}/mo)`;
+                            } else {
+                                displayPrice = `$${plan.monthlyPrice}`;
+                                displayPeriod = '/month';
+                            }
 
                             return (
                                 <div
@@ -342,13 +413,24 @@ export default function GrowthPlanPage() {
                                         <span style={{ fontSize: '36px', fontWeight: 800, color: 'var(--text-primary)' }}>
                                             {displayPrice}
                                         </span>
-                                        {plan.period && (
+                                        {displayPeriod && (
                                             <span style={{ fontSize: '14px', color: 'var(--text-muted)', marginLeft: '4px' }}>
-                                                {billingCycle === 'yearly' && plan.price !== '$0' && plan.price !== 'Custom'
-                                                    ? '/month (billed yearly)' : plan.period}
+                                                {displayPeriod}
                                             </span>
                                         )}
                                     </div>
+
+                                    {/* Savings badge for yearly */}
+                                    {isYearly && isPaid && plan.annualPricePerMonth && plan.monthlyPrice && (
+                                        <div style={{
+                                            padding: '4px 12px', borderRadius: '8px',
+                                            background: '#00E67615', border: '1px solid #00E67630',
+                                            color: '#00E676', fontSize: '11px', fontWeight: 600,
+                                            marginBottom: '12px', display: 'inline-block', width: 'fit-content',
+                                        }}>
+                                            💰 You save ${(plan.monthlyPrice - plan.annualPricePerMonth) * 12}/year
+                                        </div>
+                                    )}
 
                                     {/* Description */}
                                     <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '16px', lineHeight: '1.5' }}>
@@ -376,7 +458,7 @@ export default function GrowthPlanPage() {
 
                                     {/* Features */}
                                     <ul style={{
-                                        listStyle: 'none', padding: 0, margin: '0 0 24px 0',
+                                        listStyle: 'none', padding: 0, margin: '0 0 18px 0',
                                         flex: 1,
                                     }}>
                                         {plan.features.map((f, i) => {
@@ -398,6 +480,20 @@ export default function GrowthPlanPage() {
                                             )
                                         })}
                                     </ul>
+
+                                    {/* Payment Methods Mini-Badge */}
+                                    {isPaid && (
+                                        <div style={{
+                                            display: 'flex', flexWrap: 'wrap', gap: '4px', justifyContent: 'center',
+                                            marginBottom: '14px', fontSize: '9px', color: 'var(--text-muted)',
+                                        }}>
+                                            <span style={{ padding: '2px 6px', borderRadius: '4px', background: `${plan.color}08`, border: `1px solid ${plan.color}15` }}>💳 Cards</span>
+                                            <span style={{ padding: '2px 6px', borderRadius: '4px', background: `${plan.color}08`, border: `1px solid ${plan.color}15` }}>📱 UPI</span>
+                                            <span style={{ padding: '2px 6px', borderRadius: '4px', background: `${plan.color}08`, border: `1px solid ${plan.color}15` }}>🅿️ PayPal</span>
+                                            <span style={{ padding: '2px 6px', borderRadius: '4px', background: `${plan.color}08`, border: `1px solid ${plan.color}15` }}> Apple Pay</span>
+                                            <span style={{ padding: '2px 6px', borderRadius: '4px', background: `${plan.color}08`, border: `1px solid ${plan.color}15` }}>🌍 Intl</span>
+                                        </div>
+                                    )}
 
                                     {/* CTA Button */}
                                     <button
@@ -424,6 +520,39 @@ export default function GrowthPlanPage() {
                         })}
                     </div>
 
+                    {/* Accepted Payment Methods */}
+                    <div style={{
+                        textAlign: 'center', margin: '40px auto 0', maxWidth: '700px',
+                        padding: '16px 20px',
+                        background: 'var(--bg-card)', border: '1px solid var(--border-default)',
+                        borderRadius: '14px',
+                    }}>
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>
+                            🔒 Secure Payments via Razorpay
+                        </div>
+                        <div style={{
+                            display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center',
+                            fontSize: '11px', color: 'var(--text-muted)',
+                        }}>
+                            <span>💳 Visa/MC/Amex</span>
+                            <span>•</span>
+                            <span>📱 UPI</span>
+                            <span>•</span>
+                            <span>🏦 Net Banking</span>
+                            <span>•</span>
+                            <span>💰 Wallets</span>
+                            <span>•</span>
+                            <span>🅿️ PayPal</span>
+                            <span>•</span>
+                            <span> Apple Pay</span>
+                            <span>•</span>
+                            <span>🌍 International</span>
+                        </div>
+                        <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '6px', opacity: 0.7 }}>
+                            Prices in USD • Auto-converted to your local currency
+                        </div>
+                    </div>
+
                     {/* FAQ Section */}
                     <div style={{ maxWidth: '700px', margin: '60px auto 0', textAlign: 'center' }}>
                         <h2 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '24px' }}>
@@ -431,8 +560,8 @@ export default function GrowthPlanPage() {
                         </h2>
                         {[
                             {
-                                q: 'How does the billing and auto-renewal work?',
-                                a: 'Auto-renews securely. No hidden fees. Ensure valid cards are used. The payment integration is fully enabled for each plan.',
+                                q: 'How does billing work?',
+                                a: 'The full amount is charged upfront securely in USD — monthly or yearly depending on your selection. No hidden fees. No ₹1 authorization charges. Razorpay auto-converts to your local currency.',
                             },
                             {
                                 q: 'What counts as a report?',
@@ -448,7 +577,11 @@ export default function GrowthPlanPage() {
                             },
                             {
                                 q: 'What payment methods do you accept?',
-                                a: 'All major credit cards via Razorpay. Enterprise plans support invoicing.',
+                                a: 'We accept credit/debit cards (Visa, Mastercard, Amex, Diners, JCB), UPI (Google Pay, PhonePe, Paytm), Net Banking, digital wallets, PayPal, Apple Pay, and international bank transfers — all via Razorpay.',
+                            },
+                            {
+                                q: 'Do you accept international payments?',
+                                a: 'Yes! We accept payments from all countries worldwide. PayPal, Apple Pay, international cards, and bank transfers are all supported via Razorpay.',
                             },
                         ].map((faq, i) => (
                             <div key={i} style={{
@@ -472,3 +605,4 @@ export default function GrowthPlanPage() {
         </div >
     );
 }
+
