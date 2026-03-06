@@ -11,6 +11,29 @@ export default function PricingPage() {
     const router = useRouter();
     const [isAnnual, setIsAnnual] = useState(false);
     const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+    const loadRazorpayScript = () => {
+        return new Promise((resolve) => {
+            if (typeof window !== 'undefined' && typeof (window as any).Razorpay === 'function') {
+                resolve(true);
+                return;
+            }
+            if (document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]')) {
+                const check = setInterval(() => {
+                    if (typeof (window as any).Razorpay === 'function') {
+                        clearInterval(check);
+                        resolve(true);
+                    }
+                }, 200);
+                setTimeout(() => { clearInterval(check); resolve(false); }, 5000);
+                return;
+            }
+            const script = document.createElement('script');
+            script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+            script.onload = () => resolve(true);
+            script.onerror = () => resolve(false);
+            document.body.appendChild(script);
+        });
+    };
 
     const handleCheckout = async (planId: string) => {
         if (!session?.user?.email) {
@@ -26,6 +49,13 @@ export default function PricingPage() {
 
         try {
             setLoadingPlan(planId);
+
+            const isLoaded = await loadRazorpayScript();
+            if (!isLoaded) {
+                alert('Razorpay gateway failed to load. Please check your internet connection or disable adblockers.');
+                setLoadingPlan(null);
+                return;
+            }
 
             // 0. Detect user currency to charge them in their native region's money natively
             let localCurrency = 'USD';
