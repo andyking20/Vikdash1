@@ -25,20 +25,12 @@ export const authOptions = {
             clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
             authorization: {
                 params: {
-                    // All Google scopes needed for VikDash
-                    // The "adwords" scope is restricted and will show a 
-                    // "Google hasn't verified this app" warning — users just 
-                    // click "Advanced → Continue" to proceed (normal for dev mode)
+                    // Basic scopes only. Removing sensitive scopes (AdWords, YouTube) 
+                    // prevents the "Google hasn't verified this app" warning.
                     scope: [
                         "openid",
                         "email",
-                        "profile",
-                        // YouTube Data API
-                        "https://www.googleapis.com/auth/youtube.readonly",
-                        // Google Analytics 4 Data API
-                        "https://www.googleapis.com/auth/analytics.readonly",
-                        // Google Ads API — requires developer token (stored in .env.local)
-                        "https://www.googleapis.com/auth/adwords",
+                        "profile"
                     ].join(" "),
                     prompt: "consent",
                     access_type: "offline",
