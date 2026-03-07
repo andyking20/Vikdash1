@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import { getUserPlan } from '@/lib/planUtils';
+import { Mic, FileUp, Globe, Brain, BarChart3, TrendingUp, Search, Target, Sparkles, MessageSquare, Image, AppWindow, FolderOpen, FileText } from 'lucide-react';
 
 // ═══════════════════════════════════════════════════════════════
 // MARKO AI — Full Page Chat Interface (ChatGPT Style)
@@ -441,12 +442,12 @@ export default function MarkoPage() {
     };
 
     const quickPrompts = [
-        { icon: '📊', text: 'Analyze my marketing performance this month' },
-        { icon: '🔍', text: 'Research latest digital marketing trends' },
-        { icon: '💰', text: 'How to improve my ROAS on Meta Ads?' },
-        { icon: '🎯', text: 'Create a social media content strategy' },
-        { icon: '📈', text: 'Compare Google Ads vs Meta Ads performance' },
-        { icon: '🧠', text: 'What are the best AI marketing tools in 2026?' },
+        { icon: <BarChart3 size={20} color="#FF6B35" />, text: 'Analyze my marketing performance this month' },
+        { icon: <Search size={20} color="#00E676" />, text: 'Research latest digital marketing trends' },
+        { icon: <TrendingUp size={20} color="#FFD600" />, text: 'How to improve my ROAS on Meta Ads?' },
+        { icon: <Target size={20} color="#FF4081" />, text: 'Create a social media content strategy' },
+        { icon: <Globe size={20} color="#4facfe" />, text: 'Compare Google Ads vs Meta Ads performance' },
+        { icon: <Brain size={20} color="#BB86FC" />, text: 'What are the best AI marketing tools in 2026?' },
     ];
 
     return (
@@ -468,15 +469,15 @@ export default function MarkoPage() {
                         {/* Sidebar Navigation */}
                         <div style={{ padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
                             {[
-                                { key: 'chats', icon: '💬', label: 'Chats' },
-                                { key: 'search', icon: '🔍', label: 'Search Chats' },
-                                { key: 'images', icon: '🖼️', label: 'Images' },
-                                { key: 'apps', icon: '📱', label: 'Apps' },
-                                { key: 'projects', icon: '📁', label: 'Projects' },
+                                { key: 'chats', icon: <MessageSquare size={16} />, label: 'Chats' },
+                                { key: 'search', icon: <Search size={16} />, label: 'Search Chats' },
+                                { key: 'images', icon: <Image size={16} />, label: 'Images' },
+                                { key: 'apps', icon: <AppWindow size={16} />, label: 'Apps' },
+                                { key: 'projects', icon: <FolderOpen size={16} />, label: 'Projects' },
                             ].map(item => (
                                 <button key={item.key} onClick={() => setSidebarTab(item.key as any)}
                                     style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', borderRadius: '8px', border: 'none', background: sidebarTab === item.key ? 'rgba(255,0,0,0.1)' : 'transparent', color: sidebarTab === item.key ? '#FF6B35' : 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px', fontWeight: sidebarTab === item.key ? 700 : 500, fontFamily: 'inherit', width: '100%', textAlign: 'left', transition: 'all 0.15s' }}>
-                                    <span style={{ fontSize: '15px' }}>{item.icon}</span>
+                                    <span style={{ display: 'flex', alignItems: 'center' }}>{item.icon}</span>
                                     {item.label}
                                 </button>
                             ))}
@@ -526,7 +527,7 @@ export default function MarkoPage() {
                             {sidebarTab === 'images' && (
                                 <div style={{ padding: '12px' }}>
                                     <div style={{ fontSize: '12px', color: 'var(--text-muted)', textAlign: 'center', padding: '20px' }}>
-                                        <span style={{ fontSize: '32px', display: 'block', marginBottom: '8px' }}>🖼️</span>
+                                        <span style={{ display: 'flex', justifyContent: 'center', marginBottom: '8px' }}><Image size={32} color="var(--text-muted)" /></span>
                                         Images from your chats and reports will appear here
                                     </div>
                                     {sessions.flatMap(s => s.messages.filter(m => m.attachments?.some(a => ['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(a.type)))).length === 0 && (
@@ -621,7 +622,7 @@ export default function MarkoPage() {
 
                                     {projects.length === 0 && !showNewProject && (
                                         <div style={{ padding: '20px', fontSize: '12px', color: 'var(--text-muted)', textAlign: 'center' }}>
-                                            <span style={{ fontSize: '28px', display: 'block', marginBottom: '8px' }}>📁</span>
+                                            <span style={{ display: 'flex', justifyContent: 'center', marginBottom: '8px' }}><FolderOpen size={28} color="var(--text-muted)" /></span>
                                             Create projects to organize your campaigns, budgets, and data
                                         </div>
                                     )}
@@ -651,7 +652,7 @@ export default function MarkoPage() {
                                 <div>
                                     <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         Marko AI
-                                        <span style={{ fontSize: '10px', fontWeight: 700, background: 'linear-gradient(135deg, #FF0000, #FF6B35)', color: 'white', padding: '2px 8px', borderRadius: '99px' }}>Agent</span>
+                                        <span style={{ fontSize: '10px', fontWeight: 700, background: 'linear-gradient(135deg, #FF0000, #FF6B35)', color: 'white', padding: '2px 8px', borderRadius: '99px', letterSpacing: '0.5px' }}>Agent</span>
                                         <span style={{ fontSize: '10px', color: '#00E676', fontWeight: 600 }}>● Live</span>
                                     </div>
                                     <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Super-intelligent marketing AI assistant</div>
@@ -673,8 +674,15 @@ export default function MarkoPage() {
                                         I&apos;m Marko, your AI marketing analyst. Ask me anything — analyze campaigns, research trends, review files, or get actionable insights.
                                     </p>
                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', marginBottom: '24px' }}>
-                                        {['🎤 Voice Input', '📁 File Upload (5MB)', '🌐 Web Search', '🧠 Memory', '📊 Analytics', '🔮 Forecasting'].map((cap, i) => (
-                                            <span key={i} style={{ padding: '6px 14px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '99px', fontSize: '12px', color: 'var(--text-secondary)' }}>{cap}</span>
+                                        {[
+                                            { icon: <Mic size={13} />, label: 'Voice Input' },
+                                            { icon: <FileUp size={13} />, label: 'File Upload' },
+                                            { icon: <Globe size={13} />, label: 'Web Search' },
+                                            { icon: <Brain size={13} />, label: 'Memory' },
+                                            { icon: <BarChart3 size={13} />, label: 'Analytics' },
+                                            { icon: <TrendingUp size={13} />, label: 'Forecasting' },
+                                        ].map((cap, i) => (
+                                            <span key={i} style={{ padding: '6px 14px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '99px', fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>{cap.icon} {cap.label}</span>
                                         ))}
                                     </div>
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px', maxWidth: '560px', width: '100%' }}>
@@ -684,7 +692,7 @@ export default function MarkoPage() {
                                                 onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(255,0,0,0.3)'; e.currentTarget.style.background = 'rgba(255,0,0,0.04)'; }}
                                                 onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-default)'; e.currentTarget.style.background = 'var(--bg-card)'; }}
                                             >
-                                                <span style={{ fontSize: '22px' }}>{p.icon}</span>
+                                                <span style={{ display: 'flex', alignItems: 'center' }}>{p.icon}</span>
                                                 <span>{p.text}</span>
                                             </button>
                                         ))}
@@ -695,13 +703,15 @@ export default function MarkoPage() {
                             {messages.map((msg, idx) => (
                                 <div key={idx} style={{ display: 'flex', gap: '12px', maxWidth: '800px', width: '100%', margin: '0 auto', flexDirection: msg.role === 'user' ? 'row-reverse' : 'row' }}>
                                     {msg.role === 'assistant' && (
-                                        <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'linear-gradient(135deg, #FF0000, #FF6B35)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: '2px' }}>
-                                            <span style={{ fontSize: '14px', fontWeight: 800, color: 'white' }}>M</span>
-                                        </div>
+                                        <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'linear-gradient(135deg, #FF0000, #FF6B35)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '16px', flexShrink: 0, marginTop: '2px', boxShadow: '0 0 10px rgba(255,0,0,0.2)' }}>M</div>
                                     )}
                                     <div style={{ maxWidth: '85%', padding: '14px 18px', background: msg.role === 'user' ? 'rgba(255,0,0,0.08)' : 'var(--bg-card)', border: `1px solid ${msg.role === 'user' ? 'rgba(255,0,0,0.15)' : 'var(--border-default)'}`, borderRadius: msg.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                                            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>{msg.role === 'user' ? 'You' : 'Marko'}</span>
+                                            {msg.role === 'user' ? (
+                                                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>You</span>
+                                            ) : (
+                                                <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>Marko AI</span>
+                                            )}
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                                 {msg.source === 'llm' && <span style={{ fontSize: '9px', padding: '1px 6px', background: 'rgba(255,0,0,0.12)', color: '#FF6B35', borderRadius: '99px', fontWeight: 600 }}>⚡ Marko</span>}
                                                 <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
@@ -710,7 +720,7 @@ export default function MarkoPage() {
                                         {msg.attachments && (
                                             <div style={{ display: 'flex', gap: '6px', marginBottom: '8px', flexWrap: 'wrap' }}>
                                                 {msg.attachments.map((a, ai) => (
-                                                    <span key={ai} style={{ padding: '4px 10px', background: 'rgba(255,107,53,0.1)', border: '1px solid rgba(255,107,53,0.2)', borderRadius: '8px', fontSize: '11px', color: 'var(--text-secondary)' }}>📄 {a.name} ({a.size})</span>
+                                                    <span key={ai} style={{ padding: '4px 10px', background: 'rgba(255,107,53,0.1)', border: '1px solid rgba(255,107,53,0.2)', borderRadius: '8px', fontSize: '11px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '4px' }}><FileText size={12} /> {a.name} ({a.size})</span>
                                                 ))}
                                             </div>
                                         )}
@@ -791,12 +801,10 @@ export default function MarkoPage() {
 
                             {isTyping && (
                                 <div style={{ display: 'flex', gap: '12px', maxWidth: '800px', margin: '0 auto', width: '100%' }}>
-                                    <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'linear-gradient(135deg, #FF0000, #FF6B35)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                        <span style={{ fontSize: '14px', fontWeight: 800, color: 'white' }}>M</span>
-                                    </div>
+                                    <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'linear-gradient(135deg, #FF0000, #FF6B35)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '16px', flexShrink: 0, boxShadow: '0 0 10px rgba(255,0,0,0.2)' }}>M</div>
                                     <div style={{ padding: '14px 18px', background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '18px 18px 18px 4px' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                            <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontStyle: 'italic' }}>Marko is thinking</span>
+                                            <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Marko is thinking</span>
                                             <div style={{ display: 'flex', gap: '4px' }}>
                                                 {[0, 1, 2].map(i => (<div key={i} style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#FF0000', animation: `typingBounce 1.4s ease-in-out infinite`, animationDelay: `${i * 0.15}s` }} />))}
                                             </div>
@@ -811,7 +819,7 @@ export default function MarkoPage() {
                         {attachedFile && (
                             <div style={{ padding: '8px 24px', borderTop: '1px solid var(--border-default)', background: 'rgba(255,107,53,0.03)' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', background: 'var(--bg-elevated)', border: '1px solid rgba(255,107,53,0.2)', borderRadius: '8px', fontSize: '13px', color: 'var(--text-secondary)', width: 'fit-content' }}>
-                                    📄 {attachedFile.name} ({(attachedFile.size / 1024).toFixed(1)}KB)
+                                    <FileText size={14} /> {attachedFile.name} ({(attachedFile.size / 1024).toFixed(1)}KB)
                                     <button onClick={() => { setAttachedFile(null); setFileContent(''); }} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '18px', padding: 0, lineHeight: 1 }}>×</button>
                                 </div>
                             </div>
@@ -869,7 +877,7 @@ export default function MarkoPage() {
                                             <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls,.pdf,.txt,.json,.md,.log" onChange={handleFileSelect} hidden />
                                             <button onClick={() => fileInputRef.current?.click()} className="marko-toolbar-btn">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></svg>
-                                                Upload File (max 5MB)
+                                                Upload File
                                             </button>
                                             {!isListening && (
                                                 <button onClick={startVoice} className="marko-toolbar-btn">

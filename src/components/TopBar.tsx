@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { getOrCreateVikDashId, getNotifications, markNotificationsRead, acceptInvite, type VikDashNotification } from '@/lib/vikdashId';
+import { User, Settings, MessageSquare, LogOut, FileText, Home, Bot, Plus, Building2, LayoutDashboard, Database, Coins, HelpCircle, Bell } from 'lucide-react';
 
 interface TopBarProps {
     children?: React.ReactNode;
@@ -77,10 +78,10 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
     }, []);
 
     const createIcons: Record<string, React.ReactNode> = {
-        'New Report': <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="18" rx="1.5" fill="#FF4444" /><rect x="14" y="8" width="7" height="13" rx="1.5" fill="#FF7777" /><rect x="14" y="3" width="7" height="3" rx="1" fill="#FF9999" /></svg>,
-        'New Space': <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8" height="8" rx="2" fill="#FF4444" /><rect x="13" y="3" width="8" height="8" rx="2" fill="#FF7777" /><rect x="3" y="13" width="8" height="8" rx="2" fill="#FF7777" /><rect x="13" y="13" width="8" height="8" rx="2" fill="#FF4444" /></svg>,
-        'New Dashboard': <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 20V10" stroke="#FF4444" strokeWidth="3" strokeLinecap="round" /><path d="M9 20V4" stroke="#FF7777" strokeWidth="3" strokeLinecap="round" /><path d="M14 20V14" stroke="#FF4444" strokeWidth="3" strokeLinecap="round" /><path d="M19 20V8" stroke="#FF7777" strokeWidth="3" strokeLinecap="round" /></svg>,
-        'Connect Source': <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="7" cy="12" r="3" stroke="#FF4444" strokeWidth="2" /><circle cx="17" cy="12" r="3" stroke="#FF4444" strokeWidth="2" /><path d="M10 12H14" stroke="#FF7777" strokeWidth="2" strokeLinecap="round" /></svg>,
+        'New Report': <FileText size={18} color="var(--accent-primary)" />,
+        'New Space': <Building2 size={18} color="var(--accent-primary)" />,
+        'New Dashboard': <LayoutDashboard size={18} color="var(--accent-primary)" />,
+        'Connect Source': <Database size={18} color="var(--accent-primary)" />,
     };
     const createItems = [
         { label: 'New Report', href: '/reports' },
@@ -211,7 +212,7 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                                         <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>No notifications yet.<br /><span style={{ fontSize: '11px' }}>Space invitations will appear here.</span></div>
                                     ) : notifications.map(n => (
                                         <div key={n.id} style={{ padding: '12px 18px', borderBottom: '1px solid var(--border-default)', background: n.read ? 'transparent' : 'rgba(255,0,0,0.04)', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                                            <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(255,0,0,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', flexShrink: 0 }}>{n.type === 'space_invite' ? '🏠' : '📊'}</div>
+                                            <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(255,0,0,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent-primary)', flexShrink: 0 }}>{n.type === 'space_invite' ? <Home size={18} /> : <FileText size={18} />}</div>
                                             <div style={{ flex: 1 }}>
                                                 <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{n.title}</div>
                                                 <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{n.body}</div>
@@ -316,18 +317,18 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
 
                                 {/* Menu Items */}
                                 <div style={{ padding: '6px 8px' }}>
-                                    <ProfileMenuItem icon="👤" label="Profile" onClick={() => { setIsProfileOpen(false); router.push('/settings'); }} hasArrow />
-                                    <ProfileMenuItem icon="⚙️" label="Settings" onClick={() => { setIsProfileOpen(false); router.push('/settings'); }} hasArrow />
+                                    <ProfileMenuItem icon={<User size={16} />} label="Profile" onClick={() => { setIsProfileOpen(false); router.push('/settings'); }} hasArrow />
+                                    <ProfileMenuItem icon={<Settings size={16} />} label="Settings" onClick={() => { setIsProfileOpen(false); router.push('/settings'); }} hasArrow />
                                 </div>
 
 
 
                                 <div style={{ borderTop: '1px solid var(--border-default)', padding: '6px 8px' }}>
-                                    <ProfileMenuItem icon="💬" label="Contact Support" onClick={() => { setIsProfileOpen(false); setIsSupportOpen(true); }} />
+                                    <ProfileMenuItem icon={<MessageSquare size={16} />} label="Contact Support" onClick={() => { setIsProfileOpen(false); setIsSupportOpen(true); }} />
                                 </div>
 
                                 <div style={{ borderTop: '1px solid var(--border-default)', padding: '6px 8px' }}>
-                                    <ProfileMenuItem icon="🚪" label="Sign out" onClick={handleSignOut} danger />
+                                    <ProfileMenuItem icon={<LogOut size={16} />} label="Sign out" onClick={handleSignOut} danger />
                                 </div>
                             </div>
                         )}
@@ -371,9 +372,9 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                fontSize: '18px',
+                                color: 'white',
                             }}>
-                                🤖
+                                <Bot size={20} />
                             </div>
                             <div>
                                 <div style={{ fontWeight: 600, fontSize: '14px', color: 'var(--text-primary)' }}>Marko Support</div>
@@ -476,7 +477,7 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
 
 // Profile Menu Item Component
 const ProfileMenuItem = ({ icon, label, onClick, hasArrow, danger }: {
-    icon: string;
+    icon: React.ReactNode;
     label: string;
     onClick: () => void;
     hasArrow?: boolean;
@@ -506,34 +507,12 @@ const ProfileMenuItem = ({ icon, label, onClick, hasArrow, danger }: {
     </button>
 );
 
-const CoinIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" />
-        <path d="M12 6V18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        <path d="M15 9.5C15 8.11929 13.6569 7 12 7C10.3431 7 9 8.11929 9 9.5C9 10.8807 10.3431 12 12 12C13.6569 12 15 13.1193 15 14.5C15 15.8807 13.6569 17 12 17C10.3431 17 9 15.8807 9 14.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-);
+const CoinIcon = () => <Coins size={16} />;
 
-const PlusIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 5V19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        <path d="M5 12H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-);
+const PlusIcon = () => <Plus size={16} />;
 
-const HelpIcon = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" />
-        <path d="M9.09 9C9.3251 8.33167 9.78915 7.76811 10.4 7.40913C11.0108 7.05016 11.7289 6.91894 12.4272 7.03871C13.1255 7.15849 13.7588 7.52152 14.2151 8.06353C14.6713 8.60553 14.9211 9.29152 14.92 10C14.92 12 11.92 13 11.92 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="12" cy="17" r="1" fill="currentColor" />
-    </svg>
-);
+const HelpIcon = () => <HelpCircle size={18} />;
 
-const NotificationIcon = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M18 8C18 6.4087 17.3679 4.88258 16.2426 3.75736C15.1174 2.63214 13.5913 2 12 2C10.4087 2 8.88258 2.63214 7.75736 3.75736C6.63214 4.88258 6 6.4087 6 8C6 15 3 17 3 17H21C21 17 18 15 18 8Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M13.73 21C13.5542 21.3031 13.3019 21.5547 12.9982 21.7295C12.6946 21.9044 12.3504 21.9965 12 21.9965C11.6496 21.9965 11.3054 21.9044 11.0018 21.7295C10.6982 21.5547 10.4458 21.3031 10.27 21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-);
+const NotificationIcon = () => <Bell size={18} />;
 
 export default TopBar;

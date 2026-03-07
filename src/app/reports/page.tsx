@@ -8,6 +8,12 @@ import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
 import { useRouter } from 'next/navigation';
 import { getUserPlan, PlanTier } from '@/lib/planUtils';
+import {
+    Youtube, Instagram, Music, Twitter, Facebook, BarChart3,
+    Download as DownloadIcon, Bot, LineChart, FileText,
+    Lock, CheckCircle2, XCircle, Clock, AlertCircle, FileSpreadsheet,
+    Zap, RefreshCcw, Archive, Shield, Layers, LayoutTemplate, Activity, Plus
+} from 'lucide-react';
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -46,11 +52,11 @@ const PLAN_LIMITS: Record<string, { maxReports: number; label: string }> = {
 };
 
 const PLATFORMS = [
-    { id: 'youtube', label: 'YouTube', icon: '🔴', color: '#FF0000' },
-    { id: 'instagram', label: 'Instagram', icon: '📸', color: '#E1306C' },
-    { id: 'tiktok', label: 'TikTok', icon: '🎵', color: '#25F4EE' },
-    { id: 'twitter', label: 'Twitter / X', icon: '🐦', color: '#1DA1F2' },
-    { id: 'facebook', label: 'Facebook', icon: '📘', color: '#1877F2' },
+    { id: 'youtube', label: 'YouTube', icon: <Youtube size={16} />, iconLg: <Youtube size={22} />, color: '#FF0000' },
+    { id: 'instagram', label: 'Instagram', icon: <Instagram size={16} />, iconLg: <Instagram size={22} />, color: '#E1306C' },
+    { id: 'tiktok', label: 'TikTok', icon: <Music size={16} />, iconLg: <Music size={22} />, color: '#25F4EE' },
+    { id: 'twitter', label: 'Twitter / X', icon: <Twitter size={16} />, iconLg: <Twitter size={22} />, color: '#1DA1F2' },
+    { id: 'facebook', label: 'Facebook', icon: <Facebook size={16} />, iconLg: <Facebook size={22} />, color: '#1877F2' },
 ];
 
 function fmtShort(n: number) {
@@ -90,7 +96,13 @@ export default function ReportsPage() {
     const [activeTab, setActiveTab] = useState('my-reports');
     const userKey = session?.user?.email || 'guest';
     const userId = userKey !== 'guest' ? getOrCreateVikDashId(userKey) : '';
-    const userPlan: PlanTier = getUserPlan(session?.user?.email, (session?.user as any)?.plan, (session?.user as any)?.planEndsAt);
+    let userPlan: PlanTier = getUserPlan(session?.user?.email, (session?.user as any)?.plan, (session?.user as any)?.planEndsAt);
+
+    // Developer unlock for local testing
+    if (process.env.NODE_ENV === 'development' && userId === 'WD-MM6BW84S-4TFH') {
+        userPlan = 'max';
+    }
+
     const limits = PLAN_LIMITS[userPlan];
     const storageKey = `vikdash_reports_v3_${userKey}`;
 
@@ -353,7 +365,7 @@ export default function ReportsPage() {
                 <div className="page-content">
                     {userPlan === 'free' ? (
                         <div style={{ textAlign: 'center', padding: '60px 20px' }}>
-                            <div style={{ fontSize: '56px', marginBottom: '24px' }}>📊</div>
+                            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '24px' }}><BarChart3 size={56} color="var(--accent-primary)" /></div>
                             <h1 style={{ fontSize: '32px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '16px' }}>Unlock Advanced Reports</h1>
                             <p style={{ fontSize: '16px', color: 'var(--text-muted)', maxWidth: '600px', margin: '0 auto 40px', lineHeight: '1.6' }}>
                                 Generate, download, and automate custom marketing reports across all platforms. Get deeper insights to grow your audience and revenue.
@@ -363,13 +375,13 @@ export default function ReportsPage() {
 
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px', maxWidth: '800px', margin: '0 auto 40px' }}>
                                 {[
-                                    { icon: '📥', title: 'Download Offline', desc: 'Export unlimited customized reports in CSV and PPTX formats.' },
-                                    { icon: '🤖', title: 'Automated Reports', desc: 'Schedule reports to generate daily, weekly, or monthly automagically.' },
-                                    { icon: '📈', title: 'Advanced Analytics', desc: 'Access 365-day backdated history and predictive forecasting.' },
-                                    { icon: '📝', title: 'Team Templates', desc: 'Save custom report layouts for quick access across your workspace.' }
+                                    { icon: <DownloadIcon size={36} color="var(--text-secondary)" />, title: 'Download Offline', desc: 'Export unlimited customized reports in CSV and PPTX formats.' },
+                                    { icon: <Bot size={36} color="var(--text-secondary)" />, title: 'Automated Reports', desc: 'Schedule reports to generate daily, weekly, or monthly automagically.' },
+                                    { icon: <LineChart size={36} color="var(--text-secondary)" />, title: 'Advanced Analytics', desc: 'Access 365-day backdated history and predictive forecasting.' },
+                                    { icon: <FileText size={36} color="var(--text-secondary)" />, title: 'Team Templates', desc: 'Save custom report layouts for quick access across your workspace.' }
                                 ].map((feature, i) => (
                                     <div key={i} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '16px', padding: '24px', textAlign: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
-                                        <div style={{ fontSize: '36px', marginBottom: '16px' }}>{feature.icon}</div>
+                                        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>{feature.icon}</div>
                                         <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 10px', color: 'var(--text-primary)' }}>{feature.title}</h3>
                                         <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: 0, lineHeight: '1.5' }}>{feature.desc}</p>
                                     </div>
@@ -396,7 +408,7 @@ export default function ReportsPage() {
                                     </div>
                                 </div>
                                 <button onClick={() => router.push('/marko')} style={{ ...BTN_P, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                    <span style={{ fontSize: '16px' }}>🤖</span>Create Report with Marko
+                                    <Bot size={18} />Create Report with Marko
                                 </button>
                             </div>
 
@@ -413,10 +425,10 @@ export default function ReportsPage() {
                                 <div>
                                     {reports.length === 0 ? (
                                         <div className="card"><div className="empty-state">
-                                            <div className="empty-state-icon">📊</div>
+                                            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}><BarChart3 size={42} color="var(--text-muted)" /></div>
                                             <h3 className="empty-state-title">No reports yet</h3>
                                             <p className="empty-state-text">Create a report to fetch live analytics. Files are downloaded directly to your computer.</p>
-                                            <button onClick={() => setShowCreate(true)} className="btn btn-secondary">+ Create Your First Report</button>
+                                            <button onClick={() => setShowCreate(true)} className="btn btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Plus size={14} /> Create Your First Report</button>
                                         </div></div>
                                     ) : (
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -424,7 +436,7 @@ export default function ReportsPage() {
                                                 const p = pi(r.platform);
                                                 return (
                                                     <div key={r.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '14px', padding: '18px 22px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-                                                        <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: `${p.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '22px', flexShrink: 0 }}>{p.icon}</div>
+                                                        <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: `${p.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: p.color, flexShrink: 0 }}>{p.iconLg}</div>
                                                         <div style={{ flex: 1, minWidth: 0 }}>
                                                             <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</div>
                                                             <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px' }}>
@@ -447,9 +459,9 @@ export default function ReportsPage() {
                                                                     </div>
                                                                     <button
                                                                         onClick={() => setDownloadReport(r)}
-                                                                        style={{ padding: '6px 14px', borderRadius: '8px', background: `${p.color}18`, color: p.color, border: `1px solid ${p.color}30`, fontSize: '12px', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s' }}
+                                                                        style={{ padding: '6px 14px', borderRadius: '8px', background: `${p.color}18`, color: p.color, border: `1px solid ${p.color}30`, fontSize: '12px', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '6px' }}
                                                                     >
-                                                                        ↓ Download
+                                                                        <DownloadIcon size={14} /> Download
                                                                     </button>
                                                                 </>
                                                             )}
@@ -484,7 +496,7 @@ export default function ReportsPage() {
                                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
                                             {automatedReports.length === 0 ? (
                                                 <div className="empty-state" style={{ background: 'var(--bg-card)', borderRadius: '16px', border: '1px solid var(--border-default)' }}>
-                                                    <div style={{ fontSize: '42px', marginBottom: '16px' }}>🤖</div>
+                                                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}><Bot size={42} color="var(--text-muted)" /></div>
                                                     <h3 style={{ margin: '0 0 8px', color: 'var(--text-primary)' }}>Autopilot disabled</h3>
                                                     <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '300px', margin: '0 auto 20px' }}>Setup an automated report and Marko will email it to you regularly.</p>
                                                 </div>
@@ -495,7 +507,7 @@ export default function ReportsPage() {
                                                         return (
                                                             <div key={auto.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '14px', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                                                                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: `${p.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>{p.icon}</div>
+                                                                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: `${p.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: p.color }}>{p.iconLg}</div>
                                                                     <div>
                                                                         <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>{auto.title}</div>
                                                                         <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>Every {auto.frequency} • Next run: {new Date(auto.nextRun).toLocaleDateString()}</div>
@@ -522,7 +534,7 @@ export default function ReportsPage() {
                                 <div style={{ position: 'relative' }}>
                                     <div className="card">
                                         <div className="empty-state">
-                                            <div className="empty-state-icon">📋</div>
+                                            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}><LayoutTemplate size={42} color="var(--text-muted)" /></div>
                                             <h3 className="empty-state-title">Team Templates</h3>
                                             <p className="empty-state-text">Save report configs as reusable templates.</p>
                                             <button className="btn btn-secondary" disabled style={{ opacity: 0.5 }}>Coming Soon</button>
@@ -532,7 +544,7 @@ export default function ReportsPage() {
                             )}
 
                             {activeTab === 'archived' && (
-                                <div className="card"><div className="empty-state"><div className="empty-state-icon">🗄️</div><h3 className="empty-state-title">Archived Reports</h3><p className="empty-state-text">Archived reports appear here.</p></div></div>
+                                <div className="card"><div className="empty-state"><div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}><Archive size={42} color="var(--text-muted)" /></div><h3 className="empty-state-title">Archived Reports</h3><p className="empty-state-text">Archived reports appear here.</p></div></div>
                             )}
                         </>
                     )}
@@ -544,7 +556,7 @@ export default function ReportsPage() {
                 <div style={MODAL} onClick={() => !isGenerating && setShowCreate(false)}>
                     <div style={PANEL} onClick={e => e.stopPropagation()}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-                            <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>🤖 Create Report with Marko</h2>
+                            <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}><Bot size={24} /> Create Report with Marko</h2>
                             <button onClick={() => setShowCreate(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '18px' }}>✕</button>
                         </div>
 
@@ -577,11 +589,11 @@ export default function ReportsPage() {
                         <div style={{ marginBottom: '22px' }}>
                             <label style={LABEL}>File Format</label>
                             <div style={{ display: 'flex', gap: '10px' }}>
-                                <button onClick={() => setCreateFormat('csv')} style={{ flex: 1, padding: '10px 16px', borderRadius: '10px', border: `1px solid ${createFormat === 'csv' ? '#00E676' : 'var(--border-default)'}`, background: createFormat === 'csv' ? 'rgba(0,230,118,0.08)' : 'var(--bg-elevated)', color: createFormat === 'csv' ? '#00E676' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, fontSize: '13px' }}>
-                                    📊 CSV
+                                <button onClick={() => setCreateFormat('csv')} style={{ flex: 1, padding: '10px 16px', borderRadius: '10px', border: `1px solid ${createFormat === 'csv' ? '#00E676' : 'var(--border-default)'}`, background: createFormat === 'csv' ? 'rgba(0,230,118,0.08)' : 'var(--bg-elevated)', color: createFormat === 'csv' ? '#00E676' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                                    <FileSpreadsheet size={16} /> CSV
                                 </button>
-                                <button onClick={() => setCreateFormat('xls')} style={{ flex: 1, padding: '10px 16px', borderRadius: '10px', border: `1px solid ${createFormat === 'xls' ? '#00E676' : 'var(--border-default)'}`, background: createFormat === 'xls' ? 'rgba(0,230,118,0.08)' : 'var(--bg-elevated)', color: createFormat === 'xls' ? '#00E676' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, fontSize: '13px' }}>
-                                    📗 Excel (XLS)
+                                <button onClick={() => setCreateFormat('xls')} style={{ flex: 1, padding: '10px 16px', borderRadius: '10px', border: `1px solid ${createFormat === 'xls' ? '#00E676' : 'var(--border-default)'}`, background: createFormat === 'xls' ? 'rgba(0,230,118,0.08)' : 'var(--bg-elevated)', color: createFormat === 'xls' ? '#00E676' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                                    <FileText size={16} /> Excel (XLS)
                                 </button>
                             </div>
                         </div>
@@ -603,7 +615,7 @@ export default function ReportsPage() {
             {downloadReport && (
                 <div style={MODAL} onClick={() => !isDownloading && setDownloadReport(null)}>
                     <div style={{ ...PANEL, maxWidth: '420px' }} onClick={e => e.stopPropagation()}>
-                        <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 8px 0' }}>↓ Download Report</h2>
+                        <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 8px 0', display: 'flex', alignItems: 'center', gap: '8px' }}><DownloadIcon size={20} /> Download Report</h2>
                         <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 16px 0' }}>{downloadReport.title}</p>
 
                         {downloadReport.data && (
@@ -622,13 +634,13 @@ export default function ReportsPage() {
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                             <button onClick={() => handleDownload(downloadReport, 'csv')} disabled={isDownloading}
-                                style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 18px', borderRadius: '12px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', cursor: isDownloading ? 'not-allowed' : 'pointer', fontSize: '14px', fontWeight: 600, opacity: isDownloading ? 0.5 : 1, textAlign: 'left' as const }}>
-                                <span style={{ fontSize: '22px' }}>📊</span>
+                                style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '14px 18px', borderRadius: '12px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', cursor: isDownloading ? 'not-allowed' : 'pointer', fontSize: '14px', fontWeight: 600, opacity: isDownloading ? 0.5 : 1, textAlign: 'left' as const }}>
+                                <FileSpreadsheet size={24} color="var(--accent-primary)" />
                                 <div><div>CSV File</div><div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 400 }}>Opens in Excel, Google Sheets, Numbers</div></div>
                             </button>
                             <button onClick={() => handleDownload(downloadReport, 'xls')} disabled={isDownloading}
-                                style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 18px', borderRadius: '12px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', cursor: isDownloading ? 'not-allowed' : 'pointer', fontSize: '14px', fontWeight: 600, opacity: isDownloading ? 0.5 : 1, textAlign: 'left' as const }}>
-                                <span style={{ fontSize: '22px' }}>📗</span>
+                                style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '14px 18px', borderRadius: '12px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', cursor: isDownloading ? 'not-allowed' : 'pointer', fontSize: '14px', fontWeight: 600, opacity: isDownloading ? 0.5 : 1, textAlign: 'left' as const }}>
+                                <FileText size={24} color="#00E676" />
                                 <div><div>Excel File (XLS)</div><div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 400 }}>Styled table for Microsoft Excel</div></div>
                             </button>
                         </div>
@@ -642,7 +654,7 @@ export default function ReportsPage() {
                 <div style={MODAL} onClick={() => setShowAutoCreate(false)}>
                     <div style={PANEL} onClick={e => e.stopPropagation()}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-                            <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>⏰ New Automation</h2>
+                            <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}><Clock size={20} /> New Automation</h2>
                             <button onClick={() => setShowAutoCreate(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '18px' }}>✕</button>
                         </div>
                         <div style={{ marginBottom: '16px' }}><label style={LABEL}>Platform</label><div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>{PLATFORMS.map(p => (<button key={p.id} onClick={() => setAutoPlatform(p.id)} style={{ padding: '7px 12px', borderRadius: '10px', border: `1px solid ${autoPlatform === p.id ? p.color : 'var(--border-default)'}`, background: autoPlatform === p.id ? `${p.color}18` : 'var(--bg-elevated)', color: autoPlatform === p.id ? p.color : 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, fontSize: '12px' }}>{p.icon} {p.label}</button>))}</div></div>
@@ -658,7 +670,7 @@ export default function ReportsPage() {
             {showUpgradeModal && (
                 <div style={MODAL} onClick={() => setShowUpgradeModal(false)}>
                     <div style={{ ...PANEL, maxWidth: '440px', textAlign: 'center' as const }} onClick={e => e.stopPropagation()}>
-                        <div style={{ fontSize: '48px', marginBottom: '12px' }}>🔒</div>
+                        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}><Lock size={56} color="var(--text-muted)" /></div>
                         <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 10px 0' }}>Report Limit Reached</h2>
                         <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 24px 0' }}>
                             You reached your limit of <b style={{ color: '#FF5252' }}>{limits.maxReports}</b> downloads on the <b style={{ color: '#FFD600' }}>{limits.label}</b> plan. Review plan features to download CSVs, Excel files, and presentations.

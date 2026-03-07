@@ -8,6 +8,45 @@ import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
 import { getOrCreateVikDashId, lookupUserByVikDashId, sendNotification } from '@/lib/vikdashId';
 import { getUserPlan } from '@/lib/planUtils';
+import {
+    Users, FileText, Download, Globe, MessageSquare, Plus, Check, Settings, Shield,
+    Folder, Image as ImageIcon, FileBarChart, Mic, Search, Bot,
+    Activity, LayoutDashboard, Send, Paperclip, Building2, BarChart2, Rocket, Lightbulb, Target, Flame, Sparkles, Zap, Star, LineChart, MonitorPlay, TrendingDown, Mail, XCircle, LogOut, Upload as UploadIcon, Trash2, Square, ArrowRight
+} from 'lucide-react';
+
+const renderIcon = (iconStr: string, props: any = {}) => {
+    switch (iconStr) {
+        case '🏢': return <Building2 {...props} />;
+        case '📊': return <BarChart2 {...props} />;
+        case '👥': return <Users {...props} />;
+        case '🚀': return <Rocket {...props} />;
+        case '💡': return <Lightbulb {...props} />;
+        case '🤖': return <Bot {...props} />;
+        case '🎯': return <Target {...props} />;
+        case '🔥': return <Flame {...props} />;
+        case '✨': return <Sparkles {...props} />;
+        case '⚡': return <Zap {...props} />;
+        case '🌟': return <Star {...props} />;
+        case '📁': return <Folder {...props} />;
+        case '📈': return <LineChart {...props} />;
+        case '📄': return <FileText {...props} />;
+        case '📽️': return <MonitorPlay {...props} />;
+        case '🖼️': return <ImageIcon {...props} />;
+        case '📉': return <TrendingDown {...props} />;
+        case '⬇️': return <Download {...props} />;
+        case '🌍': return <Globe {...props} />;
+        case '📩': return <Mail {...props} />;
+        case '❌': return <XCircle {...props} />;
+        case '🚪': return <LogOut {...props} />;
+        case '📤': return <UploadIcon {...props} />;
+        case '🗑️': return <Trash2 {...props} />;
+        case '💬': return <MessageSquare {...props} />;
+        case '📎': return <Paperclip {...props} />;
+        case '🎤': return <Mic {...props} />;
+        default: return <Building2 {...props} />;
+    }
+};
+
 
 // --- Types -------------------------------------------------------
 interface SpaceMember {
@@ -500,8 +539,8 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
                 <button onClick={onBack} style={{ padding: '8px 14px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     ← Back
                 </button>
-                <div style={{ width: '52px', height: '52px', background: `${space.color}20`, borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '26px', border: `1.5px solid ${space.color}40` }}>
-                    {space.icon}
+                <div style={{ width: '52px', height: '52px', background: `${space.color}20`, borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: `1.5px solid ${space.color}40`, color: space.color }}>
+                    {renderIcon(space.icon, { size: 28 })}
                 </div>
                 <div style={{ flex: 1 }}>
                     <h1 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>{space.name}</h1>
@@ -513,7 +552,7 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
                 </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
                     {isAdmin && <button onClick={() => setShowInvite(true)} style={{ padding: '8px 16px', borderRadius: '10px', background: space.color, color: 'white', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}>+ Invite</button>}
-                    {isAdmin && <button onClick={() => setShowSettings(true)} style={{ padding: '8px 16px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px' }}>⚙️ Settings</button>}
+                    {isAdmin && <button onClick={() => setShowSettings(true)} style={{ padding: '8px 16px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}><Settings size={14} /> Settings</button>}
                 </div>
             </div>
 
@@ -526,12 +565,12 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
                 onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,0,0,0.04)'; e.currentTarget.style.transform = 'translateY(0)' }}
             >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px 20px' }}>
-                    <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'linear-gradient(135deg,#FF0000,#FF6B35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', fontWeight: 700, color: 'white', boxShadow: '0 0 12px rgba(255,0,0,0.4)', flexShrink: 0 }}>🤖</div>
+                    <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'linear-gradient(135deg,#FF0000,#FF6B35)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', boxShadow: '0 0 12px rgba(255,0,0,0.4)', flexShrink: 0 }}><Bot size={20} /></div>
                     <div style={{ flex: 1 }}>
                         <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>Marko AI <span style={{ fontSize: '10px', background: 'rgba(255,0,0,0.15)', color: '#FF0000', padding: '2px 7px', borderRadius: '99px', marginLeft: '6px', fontWeight: 600 }}>Workplace Session</span></div>
                         <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Click to open a secure direct analysis session about this workplace with Marko AI.</div>
                     </div>
-                    <div style={{ fontSize: '18px', color: 'var(--accent-primary)' }}>&rarr;</div>
+                    <div style={{ color: 'var(--accent-primary)' }}><ArrowRight size={18} /></div>
                 </div>
             </div>
 
@@ -539,7 +578,7 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '28px' }}>
                 {kpis.map(k => (
                     <div key={k.label} style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', padding: '18px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-                        <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: `${k.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', flexShrink: 0 }}>{k.icon}</div>
+                        <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: `${k.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: k.color, flexShrink: 0 }}>{renderIcon(k.icon, { size: 22 })}</div>
                         <div>
                             <div style={{ fontSize: '26px', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1 }}>{k.value}</div>
                             <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px' }}>{k.label}</div>
@@ -561,8 +600,12 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
             <div style={{ display: 'flex', gap: '4px', marginBottom: '20px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '12px', padding: '4px', width: 'fit-content', overflowX: 'auto' }}>
                 {(['overview', 'members', 'reports', 'chat', 'files'] as const).map(t => (
                     <button key={t} onClick={() => setTab(t)}
-                        style={{ whiteSpace: 'nowrap', padding: '7px 18px', borderRadius: '9px', border: 'none', background: tab === t ? space.color : 'transparent', color: tab === t ? 'white' : 'var(--text-muted)', fontSize: '13px', fontWeight: 600, cursor: 'pointer', textTransform: 'capitalize', transition: 'all 0.2s' }}>
-                        {t === 'overview' ? '📊 Overview' : t === 'members' ? '👥 Members' : t === 'reports' ? '📄 Reports' : t === 'files' ? '📁 My Files' : '💬 Chat'}
+                        style={{ whiteSpace: 'nowrap', padding: '7px 18px', borderRadius: '9px', border: 'none', background: tab === t ? space.color : 'transparent', color: tab === t ? 'white' : 'var(--text-muted)', fontSize: '13px', fontWeight: 600, cursor: 'pointer', textTransform: 'capitalize', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {t === 'overview' ? <><LayoutDashboard size={14} /> Overview</> :
+                            t === 'members' ? <><Users size={14} /> Members</> :
+                                t === 'reports' ? <><FileText size={14} /> Reports</> :
+                                    t === 'files' ? <><Folder size={14} /> My Files</> :
+                                        <><MessageSquare size={14} /> Chat</>}
                     </button>
                 ))}
             </div>
@@ -573,12 +616,12 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
                     {/* Reports table Full Width */}
                     <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', overflow: 'hidden' }}>
                         <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>📁 Recent Reports</span>
-                            <button onClick={() => setShowUpload(true)} style={{ padding: '5px 12px', borderRadius: '8px', background: `${space.color}18`, color: space.color, border: `1px solid ${space.color}30`, fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}>+ Upload Report</button>
+                            <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}><Folder size={16} color="var(--accent-primary)" /> Recent Reports</span>
+                            <button onClick={() => setShowUpload(true)} style={{ padding: '5px 12px', borderRadius: '8px', background: `${space.color}18`, color: space.color, border: `1px solid ${space.color}30`, fontSize: '12px', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}><Plus size={12} /> Upload Report</button>
                         </div>
                         {space.reports.slice(0, 4).map(r => (
                             <div key={r.id} style={{ padding: '14px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', alignItems: 'center', gap: '14px' }}>
-                                <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: `${PLATFORM_COLORS[r.platform] || '#888'}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', flexShrink: 0 }}>{TYPE_ICONS[r.type]}</div>
+                                <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: `${PLATFORM_COLORS[r.platform] || '#888'}18`, color: PLATFORM_COLORS[r.platform] || '#888', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{renderIcon(TYPE_ICONS[r.type], { size: 18 })}</div>
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                     <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</div>
                                     <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{r.addedBy} • {r.addedAt} • {r.size}</div>
@@ -638,7 +681,7 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
                 <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', overflow: 'hidden' }}>
                     <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-default)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>All Reports ({space.reports.length})</span>
-                        <button onClick={() => setShowUpload(true)} style={{ padding: '7px 16px', borderRadius: '9px', background: space.color, color: 'white', border: 'none', fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}>+ Upload Report</button>
+                        <button onClick={() => setShowUpload(true)} style={{ padding: '7px 16px', borderRadius: '9px', background: space.color, color: 'white', border: 'none', fontSize: '12px', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}><Plus size={14} /> Upload Report</button>
                     </div>
                     {/* Header row */}
                     <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 80px', gap: '12px', padding: '10px 24px', background: 'var(--bg-main)' }}>
@@ -649,7 +692,7 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
                     {space.reports.map((r, i) => (
                         <div key={r.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 80px', gap: '12px', padding: '16px 24px', borderBottom: i < space.reports.length - 1 ? '1px solid var(--border-default)' : 'none', alignItems: 'center' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <span style={{ fontSize: '18px' }}>{TYPE_ICONS[r.type]}</span>
+                                <span style={{ color: PLATFORM_COLORS[r.platform] || 'var(--text-secondary)' }}>{renderIcon(TYPE_ICONS[r.type], { size: 18 })}</span>
                                 <div>
                                     <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{r.title}</div>
                                     <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{r.type} • {r.size}</div>
@@ -715,7 +758,7 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
                     ) : myAllFiles.map(({ file, spaceName, spaceId }, i) => (
                         <div key={file.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 100px', gap: '12px', padding: '16px 24px', borderBottom: i < myAllFiles.length - 1 ? '1px solid var(--border-default)' : 'none', alignItems: 'center' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <span style={{ fontSize: '16px' }}>{file.id.startsWith('r-') ? '📄' : '📎'}</span>
+                                <span style={{ color: 'var(--text-secondary)' }}>{file.id.startsWith('r-') ? <FileText size={18} /> : <Paperclip size={18} />}</span>
                                 <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{file.title}</div>
                             </div>
                             <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{spaceName}</span>
@@ -806,11 +849,11 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
                         )}
                         <div style={{ display: 'flex', gap: '8px' }}>
                             <input ref={chatFileRef} type="file" style={{ display: 'none' }} onChange={e => setChatFile(e.target.files?.[0] || null)} />
-                            <button onClick={() => chatFileRef.current?.click()} style={{ width: '44px', height: '44px', borderRadius: '12px', background: 'var(--bg-main)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                📎
+                            <button onClick={() => chatFileRef.current?.click()} style={{ width: '44px', height: '44px', borderRadius: '12px', background: 'var(--bg-main)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}>
+                                <Paperclip size={18} />
                             </button>
-                            <button onClick={isRecording ? stopRecording : startRecording} style={{ width: '44px', height: '44px', borderRadius: '12px', background: isRecording ? 'rgba(255,0,0,0.1)' : 'var(--bg-main)', border: `1px solid ${isRecording ? '#FF0000' : 'var(--border-default)'}`, color: isRecording ? '#FF0000' : 'var(--text-secondary)', cursor: 'pointer', fontSize: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s', animation: isRecording ? 'pulse 1.5s infinite' : 'none' }}>
-                                {isRecording ? '⏹' : '🎤'}
+                            <button onClick={isRecording ? stopRecording : startRecording} style={{ width: '44px', height: '44px', borderRadius: '12px', background: isRecording ? 'rgba(255,0,0,0.1)' : 'var(--bg-main)', border: `1px solid ${isRecording ? '#FF0000' : 'var(--border-default)'}`, color: isRecording ? '#FF0000' : 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s', animation: isRecording ? 'pulse 1.5s infinite' : 'none' }}>
+                                {isRecording ? <Square size={18} fill="currentColor" /> : <Mic size={18} />}
                             </button>
                             <input
                                 value={chatInput}
@@ -1005,7 +1048,11 @@ export default function SpacesPage() {
 
             const expectedPlan = getUserPlan(session.user.email, (session.user as any)?.plan, (session.user as any)?.planEndsAt);
             // spaces UI currently expects 'basic', 'pro', or 'enterprise'. 'max' in our backend maps to 'enterprise' here.
-            if (expectedPlan === 'max') {
+
+            // Developer unlock for local testing
+            if (process.env.NODE_ENV === 'development' && currentId === 'WD-MM6BW84S-4TFH') {
+                setUserPlan('enterprise');
+            } else if (expectedPlan === 'max') {
                 setUserPlan('enterprise');
             } else if (expectedPlan === 'free') {
                 // To keep backward compatibility with this file's typings if needed, though they aren't strictly enforced initially.
@@ -1113,13 +1160,13 @@ export default function SpacesPage() {
 
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px', maxWidth: '800px', margin: '0 auto 40px' }}>
                                 {[
-                                    { icon: '👥', title: 'Team Collaboration', desc: 'Invite members and assign roles.' },
-                                    { icon: '💬', title: 'Real-time Chat', desc: 'Communicate directly via workplace chat and share instant feedback.' },
-                                    { icon: '📁', title: 'File Sharing', desc: 'Upload and share custom files securely up to 300MB.' },
-                                    { icon: '📊', title: 'Shared Reports', desc: 'Manage access to downloaded marketing reports per workspace.' }
+                                    { icon: <Users size={32} color="var(--text-secondary)" />, title: 'Team Collaboration', desc: 'Invite members and assign roles.' },
+                                    { icon: <MessageSquare size={32} color="var(--text-secondary)" />, title: 'Real-time Chat', desc: 'Communicate directly via workplace chat and share instant feedback.' },
+                                    { icon: <Folder size={32} color="var(--text-secondary)" />, title: 'File Sharing', desc: 'Upload and share custom files securely up to 300MB.' },
+                                    { icon: <BarChart2 size={32} color="var(--text-secondary)" />, title: 'Shared Reports', desc: 'Manage access to downloaded marketing reports per workspace.' }
                                 ].map((feature, i) => (
                                     <div key={i} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '16px', padding: '24px', textAlign: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
-                                        <div style={{ fontSize: '36px', marginBottom: '16px' }}>{feature.icon}</div>
+                                        <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'center' }}>{feature.icon}</div>
                                         <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 10px', color: 'var(--text-primary)' }}>{feature.title}</h3>
                                         <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: 0, lineHeight: '1.5' }}>{feature.desc}</p>
                                     </div>
@@ -1169,7 +1216,7 @@ export default function SpacesPage() {
                                             <div style={{ height: '4px', background: `linear-gradient(90deg, ${space.color}, ${space.color}88)` }} />
                                             <div style={{ padding: '20px' }}>
                                                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', marginBottom: '16px' }}>
-                                                    <div style={{ width: '52px', height: '52px', background: `${space.color}18`, borderRadius: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '26px', flexShrink: 0, border: `1px solid ${space.color}25` }}>{space.icon}</div>
+                                                    <div style={{ width: '52px', height: '52px', background: `${space.color}18`, borderRadius: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: space.color, flexShrink: 0, border: `1px solid ${space.color}25` }}>{renderIcon(space.icon, { size: 26 })}</div>
                                                     <div style={{ flex: 1 }}>
                                                         <h3 style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 4px' }}>{space.name}</h3>
                                                         <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>{space.description}</p>
@@ -1180,7 +1227,7 @@ export default function SpacesPage() {
                                                     {[{ label: 'Members', value: space.members.length, icon: '👥' }, { label: 'Reports', value: space.reports.length, icon: '📄' }, { label: 'Downloads', value: totalDl, icon: '⬇️' }].map(s => (
                                                         <div key={s.label} style={{ background: 'var(--bg-main)', borderRadius: '8px', padding: '8px', textAlign: 'center' }}>
                                                             <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>{s.value}</div>
-                                                            <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{s.icon} {s.label}</div>
+                                                            <div style={{ fontSize: '10px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>{renderIcon(s.icon, { size: 12 })} {s.label}</div>
                                                         </div>
                                                     ))}
                                                 </div>
@@ -1199,7 +1246,7 @@ export default function SpacesPage() {
                                 <div onClick={() => setIsCreateModalOpen(true)} className="card"
                                     style={{ cursor: 'pointer', border: '2px dashed var(--border-default)', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}>
                                     <div style={{ textAlign: 'center' }}>
-                                        <div style={{ width: '52px', height: '52px', background: 'var(--bg-elevated)', borderRadius: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', margin: '0 auto 10px', color: 'var(--text-muted)' }}>+</div>
+                                        <div style={{ width: '52px', height: '52px', background: 'var(--bg-elevated)', borderRadius: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px', color: 'var(--text-muted)' }}><Plus size={24} /></div>
                                         <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-muted)' }}>Create new workplace</div>
                                         <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>Saved to your account</div>
                                     </div>
@@ -1232,8 +1279,8 @@ export default function SpacesPage() {
                                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                                     {iconOptions.map(icon => (
                                         <button key={icon} type="button" onClick={() => setNewSpaceIcon(icon)}
-                                            style={{ width: '40px', height: '40px', borderRadius: '9px', border: newSpaceIcon === icon ? '2px solid var(--accent-primary)' : '1px solid var(--border-default)', background: newSpaceIcon === icon ? 'rgba(255,0,0,0.1)' : 'var(--bg-elevated)', fontSize: '20px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                            {icon}
+                                            style={{ width: '40px', height: '40px', borderRadius: '9px', border: newSpaceIcon === icon ? '2px solid var(--accent-primary)' : '1px solid var(--border-default)', background: newSpaceIcon === icon ? 'rgba(255,0,0,0.1)' : 'var(--bg-elevated)', color: newSpaceIcon === icon ? 'var(--accent-primary)' : 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                            {renderIcon(icon, { size: 20 })}
                                         </button>
                                     ))}
                                 </div>

@@ -77,26 +77,22 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
                 flexDirection: 'column',
                 gap: '16px',
             }}>
-                <div style={{
-                    width: '44px',
-                    height: '44px',
-                    borderRadius: '12px',
-                    background: 'linear-gradient(135deg, #FF0000, #833AB4)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: 'white',
-                    fontWeight: 700,
-                    fontSize: '18px',
-                    animation: 'pulse-glow 1.5s ease-in-out infinite',
-                }}>
-                    V
-                </div>
+                <img
+                    src="/logo.png"
+                    alt="VikDash"
+                    style={{
+                        width: '64px',
+                        height: '64px',
+                        objectFit: 'contain',
+                        animation: 'pulse-glow 1.5s ease-in-out infinite',
+                        filter: 'drop-shadow(0 0 16px rgba(180, 200, 255, 0.5))',
+                    }}
+                />
                 <div style={{
                     width: '32px',
                     height: '32px',
                     border: '2px solid rgba(255, 255, 255, 0.1)',
-                    borderTopColor: '#FF0000',
+                    borderTopColor: 'rgba(180, 200, 255, 0.8)',
                     borderRadius: '50%',
                     animation: 'spin 0.8s linear infinite',
                 }} />

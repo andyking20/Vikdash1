@@ -9,7 +9,7 @@ import MarkoModal from '@/components/MarkoModal';
 import { getPlatformIcon } from '@/components/PlatformIcons';
 import { useSession } from 'next-auth/react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
-import { TrendingUp, Users, Eye, BarChart2 } from 'lucide-react';
+import { TrendingUp, Users, Eye, BarChart2, PieChart, Target, Bot, Calendar, Trophy, DollarSign, Bell, Clock, Search, Unlock, Zap } from 'lucide-react';
 import { getUserPlan } from '@/lib/planUtils';
 function extractUsername(url: string, platform: string) {
     if (!url) return '';
@@ -225,7 +225,7 @@ export default function PublicAnalyzerPage() {
                         marginBottom: '28px',
                     }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                            <span style={{ fontSize: '24px' }}>🔓</span>
+                            <span style={{ display: 'flex', alignItems: 'center' }}><Unlock size={22} color="#BB86FC" /></span>
                             <div>
                                 <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '14px' }}>
                                     Unlock Full Competitor Analytics
@@ -240,7 +240,7 @@ export default function PublicAnalyzerPage() {
                             onClick={() => router.push('/pricing')}
                             style={{ padding: '10px 24px', fontSize: '13px', fontWeight: 600, whiteSpace: 'nowrap' }}
                         >
-                            ⚡ View Plans
+                            <Zap size={14} /> View Plans
                         </button>
                     </div>
 
@@ -667,7 +667,7 @@ export default function PublicAnalyzerPage() {
                                                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
                                                             {/* Demographics — dynamic */}
                                                             <div style={{ background: 'var(--bg-main)', border: '1px solid var(--border-default)', borderRadius: '12px', padding: '20px' }}>
-                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>📊 Audience Demographics</h4>
+                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}><PieChart size={18} color="#4facfe" /> Audience Demographics</h4>
                                                                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '8px' }}><span>Top Country:</span> <strong style={{ color: 'var(--text-primary)' }}>{a.demographics.topCountry} ({a.demographics.topCountryPct}%)</strong></div>
                                                                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '8px' }}><span>Top Age Group:</span> <strong style={{ color: 'var(--text-primary)' }}>{a.demographics.topAgeGroup} ({a.demographics.topAgePct}%)</strong></div>
                                                                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}><span>Gender Split:</span> <strong style={{ color: 'var(--text-primary)' }}>{a.demographics.genderMale}% M / {a.demographics.genderFemale}% F</strong></div>
@@ -679,7 +679,7 @@ export default function PublicAnalyzerPage() {
 
                                                             {/* Growth Rate — dynamic */}
                                                             <div style={{ background: 'var(--bg-main)', border: '1px solid var(--border-default)', borderRadius: '12px', padding: '20px' }}>
-                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>📈 Growth Rate & Projections</h4>
+                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}><TrendingUp size={18} color="#00E676" /> Growth Rate & Projections</h4>
                                                                 <div style={{ fontSize: '28px', fontWeight: 700, color: 'var(--chart-positive)', marginBottom: '4px' }}>+{a.growth.monthlyRate}% / mo</div>
                                                                 <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '12px' }}>Faster than {a.growth.percentile}% of similar accounts</div>
                                                                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', borderTop: '1px solid var(--border-default)', paddingTop: '12px' }}>
@@ -690,7 +690,7 @@ export default function PublicAnalyzerPage() {
 
                                                             {/* Content Performance — dynamic */}
                                                             <div style={{ background: 'var(--bg-main)', border: '1px solid var(--border-default)', borderRadius: '12px', padding: '20px' }}>
-                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>🎯 Content Performance</h4>
+                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}><Target size={18} color="#FF6B35" /> Content Performance</h4>
                                                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                                                                     <div>
                                                                         <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Best Format</div>
@@ -709,7 +709,7 @@ export default function PublicAnalyzerPage() {
 
                                                             {/* AI Recommendations — dynamic */}
                                                             <div style={{ background: 'var(--bg-main)', border: '1px solid var(--border-default)', borderRadius: '12px', padding: '20px' }}>
-                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>🤖 AI Recommendations</h4>
+                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}><Bot size={18} color="#BB86FC" /> AI Recommendations</h4>
                                                                 <ul style={{ margin: 0, paddingLeft: '16px', fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                                                                     {a.recommendations.map((rec: string, i: number) => (
                                                                         <li key={i}>{rec}</li>
@@ -719,9 +719,11 @@ export default function PublicAnalyzerPage() {
 
                                                             {/* Posting Schedule — dynamic */}
                                                             <div style={{ background: 'var(--bg-main)', border: '1px solid var(--border-default)', borderRadius: '12px', padding: '20px' }}>
-                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>📅 Posting Schedule Insights</h4>
+                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}><Calendar size={18} color="#4facfe" /> Posting Schedule Insights</h4>
                                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '16px' }}>
-                                                                    <div style={{ fontSize: '36px', lineHeight: 1 }}>⏰</div>
+                                                                    <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'linear-gradient(135deg, rgba(255,107,53,0.15), rgba(255,0,0,0.1))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                                        <Clock size={24} color="#FF6B35" />
+                                                                    </div>
                                                                     <div>
                                                                         <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Optimal Post Time</div>
                                                                         <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>{a.schedule.bestDay}, {a.schedule.bestTime}</div>
@@ -732,7 +734,7 @@ export default function PublicAnalyzerPage() {
 
                                                             {/* Competitor Benchmarking — dynamic */}
                                                             <div style={{ background: 'var(--bg-main)', border: '1px solid var(--border-default)', borderRadius: '12px', padding: '20px' }}>
-                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>🏆 Competitor Benchmarking</h4>
+                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}><Trophy size={18} color="#FFD600" /> Competitor Benchmarking</h4>
                                                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', padding: '6px 0', borderBottom: '1px solid var(--border-default)' }}>
                                                                     <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent-primary)' }}></span> {results.displayName || results.name}</span>
                                                                     <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{results.engagementRate}%</span>
@@ -749,7 +751,7 @@ export default function PublicAnalyzerPage() {
 
                                                             {/* Estimated Earnings — dynamic */}
                                                             <div style={{ background: 'var(--bg-main)', border: '1px solid var(--border-default)', borderRadius: '12px', padding: '20px' }}>
-                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>💰 Estimated Earnings</h4>
+                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}><DollarSign size={18} color="#00E676" /> Estimated Earnings</h4>
                                                                 <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Estimated Monthly Revenue</div>
                                                                 <div style={{ fontSize: '24px', fontWeight: 800, color: '#00E676', margin: '8px 0' }}>
                                                                     ${a.earnings.monthlyLow.toLocaleString()} - ${a.earnings.monthlyHigh.toLocaleString()} <span style={{ fontSize: '14px', color: 'var(--text-muted)', fontWeight: 400 }}>/ mo</span>
@@ -759,7 +761,7 @@ export default function PublicAnalyzerPage() {
 
                                                             {/* Real-time Alerts — dynamic */}
                                                             <div style={{ background: 'var(--bg-main)', border: '1px solid var(--border-default)', borderRadius: '12px', padding: '20px' }}>
-                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>🔔 Real-Time Alerts</h4>
+                                                                <h4 style={{ fontSize: '14px', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}><Bell size={18} color="#FFAA00" /> Real-Time Alerts</h4>
                                                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                                                                     {parseFloat(results.engagementRate || '0') > 2 && (
                                                                         <div style={{ fontSize: '12px', background: 'rgba(255,170,0,0.1)', color: '#FFAA00', padding: '8px 12px', borderRadius: '6px', border: '1px solid rgba(255,170,0,0.2)' }}>
@@ -797,7 +799,7 @@ export default function PublicAnalyzerPage() {
                     {/* Empty State */}
                     {!results && !isAnalyzing && (
                         <div className="analyzer-empty">
-                            <div className="analyzer-empty-icon">🔍</div>
+                            <div className="analyzer-empty-icon" style={{ display: 'flex', justifyContent: 'center' }}><Search size={48} color="var(--text-muted)" /></div>
                             <h3>Enter a profile to analyze</h3>
                             <p>Select a platform and enter a username to see public metrics, engagement rates, and growth trends.</p>
                             <div className="analyzer-examples">

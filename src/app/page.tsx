@@ -354,48 +354,50 @@ export default function Home() {
             {socialMetrics.length > 0 ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '20px' }}>
                 {socialMetrics.map((m, idx) => (
-                  <div key={idx} className="social-platform-card" style={{
+                  <div key={idx} className="social-platform-card group" style={{
                     background: 'var(--bg-card)',
                     border: '1px solid var(--border-default)',
-                    borderRadius: '20px',
-                    padding: '24px',
+                    borderRadius: '24px',
+                    padding: '28px',
                     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                     position: 'relative',
                     overflow: 'hidden'
                   }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
+                    <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', background: 'linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 100%)', pointerEvents: 'none' }} />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '28px', position: 'relative', zIndex: 1 }}>
                       <div style={{
-                        width: '40px',
-                        height: '40px',
+                        width: '56px',
+                        height: '56px',
                         background: 'var(--bg-elevated)',
-                        borderRadius: '12px',
+                        borderRadius: '16px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        border: '1px solid var(--border-default)'
+                        border: '1px solid var(--border-default)',
+                        boxShadow: '0 8px 16px rgba(0,0,0,0.2)'
                       }}>
                         {getPlatformIcon(m.platform.toLowerCase())}
                       </div>
-                      <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>{m.platform}</span>
+                      <span style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>{m.platform}</span>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                      <div style={{ background: 'var(--bg-elevated)', padding: '16px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.02)' }}>
-                        <div style={{ fontSize: '24px', fontWeight: 800, marginBottom: '2px', color: 'var(--text-primary)' }}>{m.followers}</div>
-                        <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>FOLLOWERS</div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', position: 'relative', zIndex: 1 }}>
+                      <div style={{ background: 'var(--bg-main)', padding: '20px', borderRadius: '20px', border: '1px solid var(--border-default)' }}>
+                        <div style={{ fontSize: '28px', fontWeight: 800, marginBottom: '4px', color: 'var(--text-primary)', fontFamily: "'Space Grotesk', sans-serif" }}>{m.followers}</div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>FOLLOWERS</div>
                       </div>
-                      <div style={{ background: 'var(--bg-elevated)', padding: '16px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.02)' }}>
-                        <div style={{ fontSize: '24px', fontWeight: 800, marginBottom: '2px', color: 'var(--chart-positive)' }}>{m.engagement}</div>
-                        <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>ENGAGEMENT</div>
+                      <div style={{ background: 'var(--bg-main)', padding: '20px', borderRadius: '20px', border: '1px solid var(--border-default)' }}>
+                        <div style={{ fontSize: '28px', fontWeight: 800, marginBottom: '4px', color: 'var(--chart-positive)', fontFamily: "'Space Grotesk', sans-serif" }}>{m.engagement}</div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>ENGAGEMENT</div>
                       </div>
-                      <div style={{ background: 'var(--bg-elevated)', padding: '16px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.02)' }}>
-                        <div style={{ fontSize: '24px', fontWeight: 800, marginBottom: '2px', color: 'var(--text-primary)' }}>{m.reach}</div>
-                        <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>REACH</div>
+                      <div style={{ background: 'var(--bg-main)', padding: '20px', borderRadius: '20px', border: '1px solid var(--border-default)' }}>
+                        <div style={{ fontSize: '28px', fontWeight: 800, marginBottom: '4px', color: 'var(--text-primary)', fontFamily: "'Space Grotesk', sans-serif" }}>{m.reach}</div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>REACH</div>
                       </div>
                       {m.col4Label && (
-                        <div style={{ background: 'var(--bg-elevated)', padding: '16px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.02)' }}>
-                          <div style={{ fontSize: '24px', fontWeight: 800, marginBottom: '2px', color: 'var(--text-primary)' }}>{m.col4Value}</div>
-                          <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>{m.col4Label}</div>
+                        <div style={{ background: 'var(--bg-main)', padding: '20px', borderRadius: '20px', border: '1px solid var(--border-default)' }}>
+                          <div style={{ fontSize: '28px', fontWeight: 800, marginBottom: '4px', color: 'var(--text-primary)', fontFamily: "'Space Grotesk', sans-serif" }}>{m.col4Value}</div>
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>{m.col4Label}</div>
                         </div>
                       )}
                     </div>
@@ -420,54 +422,57 @@ export default function Home() {
           </div>
 
           {/* Main Dashboard Grid */}
-          <div className="dashboard-grid" style={{ marginBottom: '24px' }}>
-            {/* AI Insights Section - Left Column */}
-            <div className="ai-insights-card animate-fade-in" style={{ animationDelay: '0.2s', height: '100%', display: 'flex', flexDirection: 'column' }}>
-              <div className="card-header">
-                <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{
-                    background: 'var(--gradient-ai)',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis'
-                  }}>
-                    🤖 Marko Super Intelligent AI Insights
-                  </span>
-                </h2>
-                <button className="btn btn-ai" onClick={() => router.push('/marko')}>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8" style={{ marginBottom: '40px' }}>
+            {/* Left: Marko AI Insights */}
+            <div style={{ background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }} className="lg:col-span-2">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ width: '14px', height: '14px', borderRadius: '50%', background: 'linear-gradient(135deg, #a855f7, #ec4899)' }} />
+                  <span style={{ fontSize: '16px', fontWeight: 600, background: 'linear-gradient(90deg, #ec4899, #f97316)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Marko Super Intelligent AI Insights</span>
+                </div>
+                <button
+                  onClick={() => router.push('/marko')}
+                  style={{ background: 'transparent', color: 'white', fontSize: '12px', fontWeight: 500, padding: '6px 16px', borderRadius: '6px', border: '1px solid transparent', backgroundImage: 'linear-gradient(var(--bg-card), var(--bg-card)), linear-gradient(90deg, #ec4899, #f97316)', backgroundOrigin: 'border-box', backgroundClip: 'padding-box, border-box', cursor: 'pointer' }}
+                >
                   Ask Marko
                 </button>
               </div>
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' }}>
+
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {aiInsights.length === 0 ? (
                   <div style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
-                    <div className="analyzer-spinner" style={{ width: '24px', height: '24px', borderTopColor: 'var(--accent-primary)', margin: '0 auto 12px' }} />
                     Analyzing your connected platforms...
                   </div>
-                ) : aiInsights.map((insight, index) => (
-                  <div key={index} className="ai-insight-item">
-                    <div className="ai-insight-icon">💡</div>
-                    <div className="ai-insight-content">
-                      <div className="ai-insight-title">{insight.title}</div>
-                      <div className="ai-insight-text">{insight.text}</div>
+                ) : aiInsights.slice(0, 3).map((insight, index) => (
+                  <div key={index}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px', padding: '20px 0' }}>
+                      <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: 'linear-gradient(135deg, #f97316, #ec4899)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px rgba(236,72,153,0.3)' }}>
+                        <span style={{ fontSize: '18px' }}>💡</span>
+                      </div>
+                      <div>
+                        <p style={{ color: 'white', fontWeight: 600, fontSize: '15px', margin: '0 0 8px 0' }}>{insight.title || "Insight"}</p>
+                        <p style={{ fontSize: '13px', color: '#9ca3af', margin: 0, lineHeight: 1.5 }}>{insight.text || "Insight text..."}</p>
+                      </div>
                     </div>
+                    {index < Math.min(aiInsights.length, 3) - 1 && <div style={{ height: '1px', background: 'rgba(255,255,255,0.05)', width: '100%' }} />}
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Account Summary Removed - Right Column */}
-            <div className="animate-fade-in" style={{ animationDelay: '0.3s', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-
-
-              {/* Referral Card */}
-              <div className="referral-card">
-                <div className="referral-title">Love VikDash?</div>
-                <div className="referral-text">Invite your network to earn $5 per referral!</div>
-                <button className="referral-btn" onClick={handleReferral}>Refer Now</button>
-              </div>
+            {/* Right: Referral */}
+            <div style={{ background: 'linear-gradient(135deg, #ef4444 0%, #d946ef 100%)', borderRadius: '12px', padding: '32px 24px', display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', border: 'none', height: '100%' }} className="animate-fade-in lg:col-span-1">
+              <div style={{ position: 'absolute', right: '-40px', bottom: '-40px', width: '180px', height: '180px', borderRadius: '50%', background: 'rgba(255,255,255,0.1)', pointerEvents: 'none' }} />
+              <h3 style={{ fontSize: '20px', fontWeight: 700, color: 'white', marginBottom: '8px', margin: '0 0 8px 0', position: 'relative', zIndex: 1 }}>Love VikDash?</h3>
+              <p style={{ color: 'rgba(255,255,255,0.9)', fontSize: '13px', lineHeight: 1.5, margin: '0 0 24px 0', position: 'relative', zIndex: 1 }}>
+                Invite your network to earn $5 per referral!
+              </p>
+              <button
+                onClick={() => setShowReferralModal(true)}
+                style={{ background: 'white', color: '#ef4444', fontSize: '13px', fontWeight: 600, padding: '10px 24px', borderRadius: '6px', border: 'none', cursor: 'pointer', width: 'fit-content', position: 'relative', zIndex: 1 }}
+              >
+                Refer Now
+              </button>
             </div>
           </div>
         </div>

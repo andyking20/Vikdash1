@@ -9,6 +9,11 @@ import MarkoModal from '@/components/MarkoModal';
 import { getPlatformIcon } from '@/components/PlatformIcons';
 import { useSession, signIn } from 'next-auth/react';
 import { getUserPlan } from '@/lib/planUtils';
+import {
+    Users, UserCheck, Image, Heart, MapPin, Share2,
+    MessageSquare, Eye, Play, LineChart, Trophy, Target,
+    FileText, Search, Unlock, Save, RefreshCw, Loader2, Rocket
+} from 'lucide-react';
 
 // ─── Plan Limits ───
 const PLAN_LIMITS: Record<string, number> = { free: 1, basic: 2, pro: 5, max: 999999, enterprise: 999999 };
@@ -454,36 +459,36 @@ export default function InsightsPage() {
                         {/* Platform-Specific KPIs */}
                         <div className="kpi-grid" style={{ marginBottom: '24px' }}>
                             {platformId === 'instagram' && (<>
-                                <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon="👥" trend="Public Data" />
-                                <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon="👤" trend="Public Data" />
-                                <StatCard label="Posts" value={formatNum(activeAccount.data?.totalPosts || activeAccount.data?.metrics?.totalPosts || 0)} icon="📷" trend="All Time" />
-                                <StatCard label="Avg Likes" value={formatNum(activeAccount.data?.avgLikes || activeAccount.data?.metrics?.avgLikes || 0)} icon="❤️" trend="Per Post" />
+                                <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={22} color="#00E676" />} trend="Public Data" />
+                                <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={22} color="#FFD600" />} trend="Public Data" />
+                                <StatCard label="Posts" value={formatNum(activeAccount.data?.totalPosts || activeAccount.data?.metrics?.totalPosts || 0)} icon={<Image size={22} color="#1E88E5" />} trend="All Time" />
+                                <StatCard label="Avg Likes" value={formatNum(activeAccount.data?.avgLikes || activeAccount.data?.metrics?.avgLikes || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Per Post" />
                             </>)}
                             {platformId === 'facebook' && (<>
-                                <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon="👥" trend="Public Data" />
-                                <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon="👤" trend="Public Data" />
-                                <StatCard label="Total Likes" value={formatNum(activeAccount.data?.totalViews || activeAccount.data?.metrics?.totalViews || 0)} icon="❤️" trend="Lifetime" />
-                                <StatCard label="Posts" value={formatNum(activeAccount.data?.totalPosts || activeAccount.data?.metrics?.totalPosts || 0)} icon="📝" trend="All Time" />
+                                <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={22} color="#00E676" />} trend="Public Data" />
+                                <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={22} color="#FFD600" />} trend="Public Data" />
+                                <StatCard label="Total Likes" value={formatNum(activeAccount.data?.totalViews || activeAccount.data?.metrics?.totalViews || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Lifetime" />
+                                <StatCard label="Posts" value={formatNum(activeAccount.data?.totalPosts || activeAccount.data?.metrics?.totalPosts || 0)} icon={<FileText size={22} color="#1E88E5" />} trend="All Time" />
                             </>)}
                             {platformId === 'twitter' && (<>
-                                <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon="👥" trend="Public Data" />
-                                <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon="👤" trend="Public Data" />
-                                <StatCard label="Tweets" value={formatNum(activeAccount.data?.totalPosts || activeAccount.data?.metrics?.totalPosts || 0)} icon="🐦" trend="All Time" />
-                                <StatCard label="Avg Likes" value={formatNum(activeAccount.data?.avgLikes || activeAccount.data?.metrics?.avgLikes || 0)} icon="❤️" trend="Per Tweet" />
+                                <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={22} color="#00E676" />} trend="Public Data" />
+                                <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={22} color="#FFD600" />} trend="Public Data" />
+                                <StatCard label="Tweets" value={formatNum(activeAccount.data?.totalPosts || activeAccount.data?.metrics?.totalPosts || 0)} icon={<MessageSquare size={22} color="#1DA1F2" />} trend="All Time" />
+                                <StatCard label="Avg Likes" value={formatNum(activeAccount.data?.avgLikes || activeAccount.data?.metrics?.avgLikes || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Per Tweet" />
                             </>)}
                             {platformId === 'tiktok' && (<>
-                                <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon="👥" trend="Public Data" />
-                                <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon="👤" trend="Public Data" />
-                                <StatCard label="Total Likes" value={formatNum(activeAccount.data?.metrics?.totalViews || activeAccount.data?.totalViews || 0)} icon="❤️" trend="Lifetime" />
-                                <StatCard label="Videos" value={formatNum(activeAccount.data?.metrics?.totalPosts || activeAccount.data?.totalPosts || 0)} icon="🎬" trend="All Time" />
+                                <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={22} color="#00E676" />} trend="Public Data" />
+                                <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={22} color="#FFD600" />} trend="Public Data" />
+                                <StatCard label="Total Likes" value={formatNum(activeAccount.data?.metrics?.totalViews || activeAccount.data?.totalViews || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Lifetime" />
+                                <StatCard label="Videos" value={formatNum(activeAccount.data?.metrics?.totalPosts || activeAccount.data?.totalPosts || 0)} icon={<Play size={22} color="#E91E63" />} trend="All Time" />
                             </>)}
                         </div>
 
                         {/* Engagement & Grade Row */}
                         <div className="kpi-grid" style={{ marginBottom: '24px' }}>
-                            <StatCard label="Engagement" value={`${activeAccount.data?.engagementRate || 0}%`} icon="📊" trend="Calculated" />
-                            <StatCard label="Grade" value={activeAccount.data?.grade || 'N/A'} icon="🏆" trend="VikDash Rating" />
-                            <StatCard label="Rank" value={`#${formatNum(activeAccount.data?.rank || 0)}`} icon="📈" trend="Global" />
+                            <StatCard label="Engagement" value={`${activeAccount.data?.engagementRate || 0}%`} icon={<LineChart size={22} color="#FF6B35" />} trend="Calculated" />
+                            <StatCard label="Grade" value={activeAccount.data?.grade || 'N/A'} icon={<Trophy size={22} color="#FFD600" />} trend="VikDash Rating" />
+                            <StatCard label="Rank" value={`#${formatNum(activeAccount.data?.rank || 0)}`} icon={<Target size={22} color="#1E88E5" />} trend="Global" />
                         </div>
                     </div>
                 ) : (
@@ -523,9 +528,9 @@ export default function InsightsPage() {
                         </div>
 
                         <div style={{ display: 'flex', gap: '20px', fontSize: '12px', color: 'var(--text-muted)' }}>
-                            <span>🔓 No login needed</span>
-                            <span>💾 Auto-saved</span>
-                            <span>🔄 Live refresh</span>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Unlock size={13} /> No login needed</span>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Save size={13} /> Auto-saved</span>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><RefreshCw size={13} /> Live refresh</span>
                         </div>
 
                         <div style={{ marginTop: '20px', padding: '12px 20px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-default)', fontSize: '12px', color: 'var(--text-muted)' }}>
@@ -616,17 +621,17 @@ export default function InsightsPage() {
                         <div style={{ position: 'absolute', top: '20px', right: '20px', width: '8px', height: '8px', borderRadius: '50%', background: '#FF0000', animation: 'pulse 2s infinite' }} />
                     </div>
 
-                    <StatCard label="Total Views" value={formatNum(totalViews)} icon="👁️" trend="Lifetime" />
-                    <StatCard label="Videos" value={formatNum(totalVideos)} icon="🎬" trend="All Time" />
-                    <StatCard label="Avg Views/Video" value={formatNum(avgViewsPerVideo)} icon="📊" trend="Calculated" />
+                    <StatCard label="Total Views" value={formatNum(totalViews)} icon={<Eye size={22} color="#FF6B35" />} trend="Lifetime" />
+                    <StatCard label="Videos" value={formatNum(totalVideos)} icon={<Play size={22} color="#1E88E5" />} trend="All Time" />
+                    <StatCard label="Avg Views/Video" value={formatNum(avgViewsPerVideo)} icon={<LineChart size={22} color="#00E676" />} trend="Calculated" />
                 </div>
 
                 {/* Secondary Metrics */}
                 <div className="kpi-grid" style={{ marginBottom: '28px' }}>
-                    <StatCard label="Engagement" value={`${engagement}%`} icon="📈" trend="Calculated" />
-                    <StatCard label="Views/Subs" value={`${viewsToSubsRatio}x`} icon="🔥" trend="Ratio" />
-                    <StatCard label="Grade" value={grade} icon="🏆" trend="VikDash Rating" />
-                    <StatCard label="Rank" value={rank ? `#${formatNum(rank)}` : 'N/A'} icon="📊" trend="Global" />
+                    <StatCard label="Engagement" value={`${engagement}%`} icon={<LineChart size={22} color="#FFD600" />} trend="Calculated" />
+                    <StatCard label="Views/Subs" value={`${viewsToSubsRatio}x`} icon={<Target size={22} color="#E91E63" />} trend="Ratio" />
+                    <StatCard label="Grade" value={grade} icon={<Trophy size={22} color="#00BCD4" />} trend="VikDash Rating" />
+                    <StatCard label="Rank" value={rank ? `#${formatNum(rank)}` : 'N/A'} icon={<div style={{ transform: 'rotate(180deg)' }}><Target size={22} color="#FF0000" /></div>} trend="Global" />
                 </div>
 
                 {/* Recent Videos Table */}
@@ -881,9 +886,9 @@ export default function InsightsPage() {
                             </button>
                         </div>
                         <div style={{ display: 'flex', gap: '20px', fontSize: '12px', color: 'var(--text-muted)' }}>
-                            <span>🔓 No login needed</span>
-                            <span>💾 Auto-saved</span>
-                            <span>🔄 Live refresh</span>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Unlock size={13} /> No login needed</span>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Save size={13} /> Auto-saved</span>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><RefreshCw size={13} /> Live refresh</span>
                         </div>
                         <div style={{ marginTop: '20px', padding: '12px 20px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-default)', fontSize: '12px', color: 'var(--text-muted)' }}>
                             Your <strong>{userPlan}</strong> plan allows up to <strong>{accountLimit}</strong> accounts per platform.
@@ -1078,11 +1083,11 @@ export default function InsightsPage() {
 }
 
 // ─── Utility Components ───
-function StatCard({ label, value, icon, trend }: { label: string; value: string; icon: string; trend: string }) {
+function StatCard({ label, value, icon, trend }: { label: string; value: string; icon: React.ReactNode | string; trend: string }) {
     return (
         <div className="kpi-card" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)' }}>
             <div className="kpi-header">
-                <span className="kpi-icon">{icon}</span>
+                <span className="kpi-icon" style={{ display: 'flex', alignItems: 'center' }}>{icon}</span>
             </div>
             <div className="kpi-value">{value}</div>
             <div className="kpi-label">{label}</div>

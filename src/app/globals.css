@@ -10,34 +10,36 @@
 }
 
 :root {
-  /* Backgrounds */
-  --bg-main: #0F0F0F;
-  --bg-card: #181818;
-  --bg-elevated: #1C1C1C;
-  --bg-hover: #222222;
-  --bg-sidebar: #0a0a0a;
+  /* Deep Space Backgrounds */
+  --bg-main: #09090B;
+  --bg-card: #18181C;
+  --bg-elevated: #222228;
+  --bg-hover: #27272A;
+  --bg-sidebar: #121215;
 
-  /* Primary Accent - YouTube Red */
+  /* Primary Brand Accent (Classic Red) */
   --accent-primary: #FF0000;
-  --accent-primary-hover: #cc0000;
+  --accent-primary-hover: #CC0000;
 
-  /* Instagram Gradient */
+  /* Marko AI Magic Gradients */
   --gradient-instagram: linear-gradient(45deg, #833AB4, #FD1D1D, #FCAF45);
   --gradient-ai: linear-gradient(135deg, #833AB4, #FD1D1D, #FCAF45);
+  --glow-ai: rgba(253, 29, 29, 0.25);
 
-  /* Text Colors */
+  /* Clean Typography */
   --text-primary: #FFFFFF;
-  --text-secondary: #B3B3B3;
-  --text-muted: #6E6E6E;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
 
-  /* Chart Colors */
+  /* Semantic Data Colors */
   --chart-positive: #00E676;
   --chart-warning: #FF5252;
   --chart-neutral: #40C4FF;
+  --chart-caution: #FBBF24;
 
   /* Border Colors */
-  --border-default: #2a2a2a;
-  --border-hover: #3a3a3a;
+  --border-default: rgba(255, 255, 255, 0.08);
+  --border-hover: rgba(255, 255, 255, 0.15);
 
   /* Sidebar Width */
   --sidebar-width: 240px;
@@ -226,17 +228,41 @@ body {
 .logo-icon {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   object-fit: contain;
+  background: transparent;
+  mix-blend-mode: lighten;
+  filter: drop-shadow(0 0 6px rgba(180, 200, 255, 0.4));
+  transition: filter 0.3s ease;
+}
+
+.sidebar-logo:hover .logo-icon {
+  filter: drop-shadow(0 0 12px rgba(180, 200, 255, 0.7));
 }
 
 .logo-text {
   font-size: 18px;
   font-weight: 700;
   color: var(--text-primary);
+  mix-blend-mode: lighten;
+}
+
+.vikdash-brand-text {
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-weight: 900;
+  font-stretch: condensed;
+  font-style: italic;
+  letter-spacing: -1px;
+  font-size: 22px;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  background-color: #000000;
+  padding: 2px 8px;
+  border-radius: 2px;
+  display: inline-block;
 }
 
 .sidebar.collapsed .logo-text {
