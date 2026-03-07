@@ -284,9 +284,6 @@ export default function SourcesPage() {
                             <h1 className="page-title">Sources</h1>
                             <p className="page-subtitle">Connect and manage your data sources. Integrate your marketing platforms to unlock powerful insights.</p>
                         </div>
-                        <button className="btn btn-primary" onClick={() => setIsConnectModalOpen(true)}>
-                            + Connect Source
-                        </button>
                     </div>
 
                     {/* Connected Sources Grid */}
@@ -336,16 +333,13 @@ export default function SourcesPage() {
                                     {category.sources.map((source) => (
                                         <div
                                             key={source.id}
-                                            onClick={() => handleOpenConnect(source)}
                                             style={{
                                                 display: 'flex', alignItems: 'center', gap: '10px',
                                                 padding: '10px 14px', background: 'var(--bg-main)', borderRadius: '8px',
                                                 border: '1px solid var(--border-default)',
-                                                cursor: source.connected ? 'default' : 'pointer',
+                                                cursor: 'default',
                                                 transition: 'all 0.15s', opacity: source.connected ? 0.65 : 1,
                                             }}
-                                            onMouseEnter={(e) => { if (!source.connected) { e.currentTarget.style.borderColor = 'var(--accent-primary)'; e.currentTarget.style.background = 'var(--bg-elevated)'; } }}
-                                            onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-default)'; e.currentTarget.style.background = 'var(--bg-main)'; }}
                                         >
                                             <div style={{ flexShrink: 0, width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{getPlatformIcon(source.name, 26)}</div>
                                             <span style={{ fontSize: '13px', color: 'var(--text-primary)', fontWeight: 500 }}>{source.name}</span>

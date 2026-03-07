@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -133,7 +133,7 @@ export default function PricingPage() {
                 }
             }
 
-            // UPI has strict limits (usually ₹1 Lakh). Disable UPI purely for massive Yearly plans to prevent declines.
+            // UPI has strict limits (usually ?1 Lakh). Disable UPI purely for massive Yearly plans to prevent declines.
             if (isAnnual) {
                 options.config = {
                     display: {
@@ -294,7 +294,7 @@ export default function PricingPage() {
 
             <div className="pricing-container">
                 <div className="pricing-header">
-                    <div className="pricing-badge-small">💎 Pricing</div>
+                    <div className="pricing-badge-small">💳 Pricing</div>
                     <h1>Choose Your <span className="gradient-text">Growth Plan</span></h1>
                     <p>Start free. Scale as you grow. No hidden fees.</p>
 
@@ -358,8 +358,8 @@ export default function PricingPage() {
 
                             <ul className="pricing-features-list" style={{ marginTop: '16px' }}>
                                 {plan.features.map((feature, idx) => {
-                                    const isLocked = feature.startsWith('❌');
-                                    const text = isLocked ? feature.replace('❌ ', '') : feature;
+                                    const isLocked = feature.startsWith('?');
+                                    const text = isLocked ? feature.replace('? ', '') : feature;
                                     return (
                                         <li key={idx} style={{
                                             color: isLocked ? 'var(--text-muted)' : 'inherit',

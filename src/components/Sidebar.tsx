@@ -30,71 +30,27 @@ const Sidebar: React.FC = () => {
     };
 
     const mainNavItems: NavItem[] = [
-        {
-            icon: <HomeIcon />,
-            label: 'Home',
-            href: '/',
-        },
-        {
-            icon: <InsightsIcon />,
-            label: 'Insights',
-            href: '/insights',
-            badge: 'New',
-        },
-        {
-            icon: <SpacesIcon />,
-            label: 'Workplaces',
-            href: '/spaces',
-            badge: 'New',
-        },
-        {
-            icon: <ReportsIcon />,
-            label: 'Reports',
-            href: '/reports',
-        },
-        {
-            icon: <AnalyzerIcon />,
-            label: 'Public Analyzer',
-            href: '/public/analyzer',
-            badge: 'Free',
-        },
-        {
-            icon: <MarkoIcon />,
-            label: 'Marko AI',
-            href: '/marko',
-            badge: 'AI',
-        },
+        { icon: <HomeIcon />, label: 'Home', href: '/' },
+        { icon: <InsightsIcon />, label: 'Insights', href: '/insights', badge: 'New' },
+        { icon: <SpacesIcon />, label: 'Workplaces', href: '/spaces', badge: 'New' },
+        { icon: <ReportsIcon />, label: 'Reports', href: '/reports' },
+        { icon: <AnalyzerIcon />, label: 'Public Analyzer', href: '/public/analyzer', badge: 'Free' },
+        { icon: <MarkoIcon />, label: 'Marko AI', href: '/marko', badge: 'AI' }
     ];
 
     const adsItems: NavItem[] = [
-        {
-            icon: <OverviewIcon />,
-            label: 'Overview',
-            href: '/overview',
-        },
-        {
-            icon: <MetricsIcon />,
-            label: 'Metrics',
-            href: '/metrics',
-        },
+        { icon: <OverviewIcon />, label: 'Overview', href: '/overview' },
+        { icon: <MetricsIcon />, label: 'Metrics', href: '/metrics' },
     ];
 
     const dataItems: NavItem[] = [
-        {
-            icon: <SourcesIcon />,
-            label: 'Sources',
-            href: '/sources',
-        },
-        {
-            icon: <DestinationsIcon />,
-            label: 'Destinations',
-            href: '/destinations',
-        },
-        {
-            icon: <GrowthPlanIcon />,
-            label: 'Growth Plan',
-            href: '/growth-plan',
-        },
+        { icon: <SourcesIcon />, label: 'Sources', href: '/sources' },
+        { icon: <DestinationsIcon />, label: 'Destinations', href: '/destinations' },
+    ];
+
+    const subItems: NavItem[] = [
+        { icon: <GrowthPlanIcon />, label: 'Subscriptions', href: '/growth-plan' },
+        { icon: <HomeIcon />, label: 'Profile', href: '/settings' }
     ];
 
     return (
@@ -120,12 +76,19 @@ const Sidebar: React.FC = () => {
                         <Link
                             key={item.href}
                             href={item.href}
-                            className={`nav-link ${pathname === item.href ? 'active' : ''}`}
+                            className={`nav-link ${pathname === item.href ? 'glass-nav-active' : ''}`}
+                            style={{
+                                display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', borderRadius: '12px', marginBottom: '4px',
+                                background: pathname === item.href ? 'inherit' : 'transparent',
+                                transition: 'all 0.2s',
+                            }}
+                            onMouseEnter={e => { if (pathname !== item.href) e.currentTarget.style.background = 'rgba(255,255,255,0.05)' }}
+                            onMouseLeave={e => { if (pathname !== item.href) e.currentTarget.style.background = 'transparent' }}
                         >
                             <span className="nav-link-icon">{item.icon}</span>
                             <span className="nav-link-text">{item.label}</span>
                             {item.badge && (
-                                <span className="nav-badge new">{item.badge}</span>
+                                <span className={`nav-badge ${item.badge === 'New' || item.badge === 'AI' ? 'new' : ''}`} style={item.badge === 'Free' ? { background: '#444', color: '#fff' } : {}}>{item.badge}</span>
                             )}
                         </Link>
                     ))}
@@ -145,7 +108,10 @@ const Sidebar: React.FC = () => {
                         <Link
                             key={item.href}
                             href={item.href}
-                            className={`nav-link ${pathname === item.href ? 'active' : ''}`}
+                            className={`nav-link ${pathname === item.href ? 'glass-nav-active' : ''}`}
+                            style={{ padding: '10px 16px', borderRadius: '12px', marginBottom: '2px', transition: 'all 0.2s' }}
+                            onMouseEnter={e => { if (pathname !== item.href) e.currentTarget.style.background = 'rgba(255,255,255,0.05)' }}
+                            onMouseLeave={e => { if (pathname !== item.href) e.currentTarget.style.background = 'transparent' }}
                         >
                             <span className="nav-link-icon">{item.icon}</span>
                             <span className="nav-link-text">{item.label}</span>
@@ -167,7 +133,10 @@ const Sidebar: React.FC = () => {
                         <Link
                             key={item.href}
                             href={item.href}
-                            className={`nav-link ${pathname === item.href ? 'active' : ''}`}
+                            className={`nav-link ${pathname === item.href ? 'glass-nav-active' : ''}`}
+                            style={{ padding: '10px 16px', borderRadius: '12px', marginBottom: '2px', transition: 'all 0.2s' }}
+                            onMouseEnter={e => { if (pathname !== item.href) e.currentTarget.style.background = 'rgba(255,255,255,0.05)' }}
+                            onMouseLeave={e => { if (pathname !== item.href) e.currentTarget.style.background = 'transparent' }}
                         >
                             <span className="nav-link-icon">{item.icon}</span>
                             <span className="nav-link-text">{item.label}</span>
@@ -175,22 +144,20 @@ const Sidebar: React.FC = () => {
                     ))}
                 </div>
 
-                {/* Pinned Section */}
-                <div className="sidebar-section">
-                    <div className="sidebar-section-header">
-                        <span className="sidebar-section-title">Pinned</span>
-                        <span className="sidebar-section-count">0</span>
-                    </div>
-                    <div className="sidebar-section-empty">No pinned items yet</div>
-                </div>
-
-                {/* Favorites Section */}
-                <div className="sidebar-section">
-                    <div className="sidebar-section-header">
-                        <span className="sidebar-section-title">Favorites</span>
-                        <span className="sidebar-section-count">0</span>
-                    </div>
-                    <div className="sidebar-section-empty">No favorites yet</div>
+                <div className="nav-section">
+                    {subItems.map((item) => (
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            className={`nav-link ${pathname === item.href ? 'glass-nav-active' : ''}`}
+                            style={{ padding: '10px 16px', borderRadius: '12px', marginBottom: '2px', transition: 'all 0.2s' }}
+                            onMouseEnter={e => { if (pathname !== item.href) e.currentTarget.style.background = 'rgba(255,255,255,0.05)' }}
+                            onMouseLeave={e => { if (pathname !== item.href) e.currentTarget.style.background = 'transparent' }}
+                        >
+                            <span className="nav-link-icon">{item.icon}</span>
+                            <span className="nav-link-text">{item.label}</span>
+                        </Link>
+                    ))}
                 </div>
             </nav>
         </aside>

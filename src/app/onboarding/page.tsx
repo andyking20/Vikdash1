@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -73,18 +73,18 @@ export default function OnboardingPage() {
     const spendRanges = ['< $1,000', '$1,000 – $5,000', '$5,000 – $25,000', '$25,000 – $100,000', '$100,000+'];
     const revenueModels = ['Direct Sales', 'Subscription', 'Marketplace', 'Advertising', 'Freemium', 'Affiliate', 'Mixed'];
     const channelOptions = [
-        { name: 'Google Ads', icon: '🔍' },
-        { name: 'Meta (Facebook/Instagram)', icon: '📘' },
-        { name: 'TikTok Ads', icon: '🎵' },
-        { name: 'YouTube Ads', icon: '▶️' },
-        { name: 'LinkedIn Ads', icon: '💼' },
-        { name: 'Twitter/X Ads', icon: '🐦' },
-        { name: 'SEO', icon: '🌐' },
-        { name: 'Email Marketing', icon: '📧' },
-        { name: 'Content Marketing', icon: '✍️' },
-        { name: 'Influencer Marketing', icon: '⭐' },
-        { name: 'Affiliate Marketing', icon: '🤝' },
-        { name: 'SMS Marketing', icon: '📱' },
+        { name: 'Google Ads', icon: '??' },
+        { name: 'Meta (Facebook/Instagram)', icon: '??' },
+        { name: 'TikTok Ads', icon: '??' },
+        { name: 'YouTube Ads', icon: '??' },
+        { name: 'LinkedIn Ads', icon: '??' },
+        { name: 'Twitter/X Ads', icon: '??' },
+        { name: 'SEO', icon: '??' },
+        { name: 'Email Marketing', icon: '??' },
+        { name: 'Content Marketing', icon: '??' },
+        { name: 'Influencer Marketing', icon: '?' },
+        { name: 'Affiliate Marketing', icon: '??' },
+        { name: 'SMS Marketing', icon: '??' },
     ];
     const frequencies = ['Real-time', 'Daily digest', 'Weekly summary', 'On-demand only'];
     const growthGoals = ['Increase Revenue', 'Reduce CAC', 'Improve ROAS', 'Grow Audience', 'Increase Engagement', 'Brand Awareness', 'Market Expansion'];
@@ -94,7 +94,7 @@ export default function OnboardingPage() {
             case 1:
                 return (
                     <div className="onboarding-step">
-                        <div className="step-icon">👤</div>
+                        <div className="step-icon">??</div>
                         <h2>Account Information</h2>
                         <p className="step-description">Let&apos;s set up your profile. This helps personalize your VikDash experience.</p>
 
@@ -132,7 +132,7 @@ export default function OnboardingPage() {
                         </div>
 
                         <button className="btn btn-secondary" style={{ marginTop: 16 }}>
-                            📥 Import Profile from eProfile
+                            ?? Import Profile from eProfile
                         </button>
                     </div>
                 );
@@ -140,7 +140,7 @@ export default function OnboardingPage() {
             case 2:
                 return (
                     <div className="onboarding-step">
-                        <div className="step-icon">🏢</div>
+                        <div className="step-icon">??</div>
                         <h2>Business Overview</h2>
                         <p className="step-description">Help us understand your business so Marko can provide better insights.</p>
 
@@ -192,7 +192,7 @@ export default function OnboardingPage() {
             case 3:
                 return (
                     <div className="onboarding-step">
-                        <div className="step-icon">📡</div>
+                        <div className="step-icon">??</div>
                         <h2>Marketing Channels</h2>
                         <p className="step-description">Select all marketing channels you currently use. We&apos;ll help you connect them later.</p>
 
@@ -206,7 +206,7 @@ export default function OnboardingPage() {
                                     <div className="channel-card-icon">{channel.icon}</div>
                                     <div className="channel-card-name">{channel.name}</div>
                                     {formData.channels.includes(channel.name) && (
-                                        <div className="channel-check">✓</div>
+                                        <div className="channel-check">?</div>
                                     )}
                                 </button>
                             ))}
@@ -221,7 +221,7 @@ export default function OnboardingPage() {
             case 4:
                 return (
                     <div className="onboarding-step">
-                        <div className="step-icon">🎯</div>
+                        <div className="step-icon">??</div>
                         <h2>Performance Intelligence</h2>
                         <p className="step-description">Tell us about your marketing challenges so Marko can help you better.</p>
 
@@ -251,7 +251,7 @@ export default function OnboardingPage() {
                         </div>
 
                         <div className="ai-privacy-notice">
-                            <div className="privacy-icon">🔒</div>
+                            <div className="privacy-icon">??</div>
                             <p>Your responses will be used to personalize Marko&apos;s recommendations. Data is encrypted and never shared with third parties.</p>
                         </div>
                     </div>
@@ -260,7 +260,7 @@ export default function OnboardingPage() {
             case 5:
                 return (
                     <div className="onboarding-step">
-                        <div className="step-icon">🤖</div>
+                        <div className="step-icon">??</div>
                         <h2>Marko AI Configuration</h2>
                         <p className="step-description">Configure your AI assistant preferences. You can change these anytime in settings.</p>
 
@@ -344,7 +344,7 @@ export default function OnboardingPage() {
                     {Array.from({ length: totalSteps }, (_, i) => (
                         <div key={i} className={`progress-step ${i + 1 <= step ? 'active' : ''} ${i + 1 < step ? 'completed' : ''}`}>
                             <div className="progress-dot">
-                                {i + 1 < step ? '✓' : i + 1}
+                                {i + 1 < step ? '?' : i + 1}
                             </div>
                             <span className="progress-label">
                                 {['Account', 'Business', 'Channels', 'Intelligence', 'AI Config'][i]}
@@ -365,19 +365,19 @@ export default function OnboardingPage() {
                 <div className="onboarding-nav">
                     {step > 1 ? (
                         <button className="btn btn-secondary" onClick={() => setStep(s => s - 1)}>
-                            ← Back
+                            ? Back
                         </button>
                     ) : (
-                        <Link href="/login" className="btn btn-secondary">← Back to Login</Link>
+                        <Link href="/login" className="btn btn-secondary">? Back to Login</Link>
                     )}
 
                     {step < totalSteps ? (
                         <button className="btn btn-primary" onClick={() => setStep(s => s + 1)}>
-                            Continue →
+                            Continue ?
                         </button>
                     ) : (
                         <Link href="/" className="btn btn-primary">
-                            🚀 Launch Dashboard
+                            ?? Launch Dashboard
                         </Link>
                     )}
                 </div>

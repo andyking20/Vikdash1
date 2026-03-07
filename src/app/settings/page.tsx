@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -235,9 +235,9 @@ export default function SettingsPage() {
 
     const tabs = [
         { id: 'profile', label: 'Profile', icon: '👤' },
-        { id: 'subscription', label: 'Subscription', icon: '💳' },
-        { id: 'platform', label: 'Platform', icon: '🔗' },
-        { id: 'notifications', label: 'Personalization', icon: '🎨' },
+        { id: 'subscription', label: 'Subscription', icon: '👤' },
+        { id: 'platform', label: 'Platform', icon: '👤' },
+        { id: 'notifications', label: 'Personalization', icon: '👤' },
     ];
 
     return (
@@ -398,9 +398,12 @@ export default function SettingsPage() {
                                         <button className="btn btn-primary" onClick={handleSave}>Save Changes</button>
                                         {saved && (
                                             <span style={{ color: 'var(--chart-positive)', fontSize: '13px', animation: 'fadeIn 0.3s' }}>
-                                                ✓ Changes saved successfully
+                                                ? Changes saved successfully
                                             </span>
                                         )}
+                                        <div style={{ marginLeft: 'auto' }}>
+                                            <button className="btn btn-secondary" style={{ color: '#FF5252', borderColor: '#FF5252' }} onClick={() => { localStorage.clear(); window.location.href = '/login'; }}>Sign Out</button>
+                                        </div>
                                     </div>
                                 </div>
                             )}
@@ -448,7 +451,7 @@ export default function SettingsPage() {
                                                     position: 'absolute', inset: 0, zIndex: 10, backdropFilter: 'blur(3px)', background: 'rgba(10, 10, 10, 0.4)',
                                                     display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', textAlign: 'center', borderRadius: '16px'
                                                 }}>
-                                                    <div style={{ fontSize: '48px', marginBottom: '16px' }}>🔒</div>
+                                                    <div style={{ fontSize: '48px', marginBottom: '16px' }}>⚙️</div>
                                                     <h3 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>Unlock Platform Integrations</h3>
                                                     <p style={{ fontSize: '14px', color: 'var(--text-muted)', maxWidth: '400px', marginBottom: '20px' }}>
                                                         Connect multiple ad networks, social accounts, and data sources. Upgrade to Basic, Pro, or Enterprise to access live platform integration.
@@ -478,7 +481,7 @@ export default function SettingsPage() {
                                                     {user?.identities?.includes('google') ? (
                                                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
                                                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(0, 230, 118, 0.15)', color: 'var(--chart-positive)', borderRadius: '20px', fontSize: '12px', fontWeight: 600 }}>
-                                                                ✓ Connected via Google
+                                                                ✅ Connected via Google
                                                             </span>
                                                             <div style={{ display: 'flex', gap: '4px' }}>
                                                                 <span style={{ fontSize: '10px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>YouTube: Active</span>
@@ -507,7 +510,7 @@ export default function SettingsPage() {
                                                     {user?.identities?.includes('meta') ? (
                                                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
                                                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(0, 230, 118, 0.15)', color: 'var(--chart-positive)', borderRadius: '20px', fontSize: '12px', fontWeight: 600 }}>
-                                                                ✓ Connected via Meta
+                                                                ✅ Connected via Meta
                                                             </span>
                                                             <div style={{ display: 'flex', gap: '4px' }}>
                                                                 <span style={{ fontSize: '10px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>Meta Ads: Active</span>
@@ -604,7 +607,7 @@ export default function SettingsPage() {
                     <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '600px' }}>
                         <div className="modal-header">
                             <div className="modal-title">Billing History</div>
-                            <button className="modal-close" onClick={() => setShowBillingHistory(false)}>✕</button>
+                            <button className="modal-close" onClick={() => setShowBillingHistory(false)}>?</button>
                         </div>
                         <div className="modal-body">
                             <table className="data-table">

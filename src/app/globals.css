@@ -4727,3 +4727,142 @@ select.form-input {
 .pulse-ai {
   animation: pulse-ai 2.5s infinite ease-in-out;
 }
+
+/* Custom 3D & UI Variables mapping to Tailwind */
+.shadow-3d-btn {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.3), inset 0 -2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.shadow-3d-icon {
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.2), inset 0 -2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.shadow-neon-glow {
+  box-shadow: 0 0 15px rgba(255, 0, 0, 0.6), 0 0 30px rgba(255, 0, 0, 0.4);
+}
+
+.shadow-glass-active {
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), 0 4px 10px rgba(255, 0, 0, 0.3);
+}
+
+.glass-effect {
+  background: rgba(24, 24, 28, 0.6);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  transition: all 0.3s ease;
+}
+
+.glass-effect:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 32px rgba(255, 255, 255, 0.05);
+}
+
+.marko-gradient {
+  background: linear-gradient(135deg, #a855f7 0%, #f97316 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 20px rgba(249, 115, 22, 0.3);
+}
+
+.text-3d {
+  text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.5), -1px -1px 0px rgba(255, 255, 255, 0.1);
+}
+
+.pulse-ring {
+  animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.8);
+    box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.7);
+  }
+
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 6px rgba(255, 0, 0, 0);
+  }
+
+  100% {
+    transform: scale(0.8);
+    box-shadow: 0 0 0 0 rgba(255, 0, 0, 0);
+  }
+}
+
+.glass-nav-active {
+  background: linear-gradient(145deg, rgba(255, 0, 0, 0.15), rgba(255, 0, 0, 0.05)) !important;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 0, 0, 0.2) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), 0 4px 10px rgba(255, 0, 0, 0.3) !important;
+  color: #ff0000 !important;
+  font-weight: bold;
+}
+
+/* Unified Custom Buttons */
+.btn-ask-marko {
+  position: relative;
+  background-color: #121215;
+  color: #FFFFFF;
+  font-weight: 700;
+  padding: 12px 32px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: none;
+  z-index: 1;
+  transition: transform 0.2s ease;
+}
+
+.btn-ask-marko::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 13.5px;
+  background: linear-gradient(to right, #E21B70, #F36523);
+  z-index: -1;
+}
+
+.btn-ask-marko:active {
+  transform: scale(0.95);
+}
+
+.btn-ask-marko-text {
+  font-size: 18px;
+  letter-spacing: 0.5px;
+  text-shadow: -1.5px 0px 0px #08F, 1.5px 0px 0px #F90;
+  position: relative;
+  z-index: 2;
+  transition: color 0.2s ease;
+}
+
+.btn-ask-marko:hover .btn-ask-marko-text {
+  color: #FCDAEC;
+}
+
+.btn-refer-now {
+  background-color: #FFFFFF;
+  color: #EF4444;
+  font-weight: 700;
+  padding: 12px 32px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  min-width: 140px;
+}
+
+.btn-refer-now:hover {
+  transform: scale(1.05);
+  background-color: #FFF0F0;
+}
+
+.btn-refer-now:active {
+  transform: scale(0.95);
+}

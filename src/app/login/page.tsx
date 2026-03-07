@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -308,7 +308,7 @@ export default function LoginPage() {
                                 </form>
                             )}
                             <button className="form-link" style={{ display: 'block', margin: '20px auto 0', textAlign: 'center' }} onClick={() => { setShowForgotPassword(false); setIsVerifyingForgot(false); setError(''); setSuccessMsg(''); }}>
-                                ← Back to Sign In
+                                ? Back to Sign In
                             </button>
                         </div>
                     </div>
@@ -339,14 +339,14 @@ export default function LoginPage() {
 
                     <div className="login-features">
                         <div className="login-feature">
-                            <div className="login-feature-icon">📊</div>
+                            <div className="login-feature-icon">??</div>
                             <div>
                                 <strong>Unified Analytics</strong>
                                 <p>Connect all your marketing channels in one dashboard</p>
                             </div>
                         </div>
                         <div className="login-feature">
-                            <div className="login-feature-icon">🤖</div>
+                            <div className="login-feature-icon">??</div>
                             <div>
                                 <strong>Marko AI Agent</strong>
                                 <p>Ask questions in plain English, get data-driven answers</p>
@@ -464,7 +464,7 @@ export default function LoginPage() {
                         </p>
                     </div>
 
-                    <Link href="/" className="login-back">← Back to VikDash</Link>
+                    <Link href="/" className="login-back">? Back to VikDash</Link>
                 </div>
             </div>
         </div>

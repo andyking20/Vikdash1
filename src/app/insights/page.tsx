@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -15,10 +15,10 @@ import {
     FileText, Search, Unlock, Save, RefreshCw, Loader2, Rocket
 } from 'lucide-react';
 
-// ─── Plan Limits ───
+// --- Plan Limits ---
 const PLAN_LIMITS: Record<string, number> = { free: 1, basic: 2, pro: 5, max: 999999, enterprise: 999999 };
 
-// ─── Multi-account storage helpers ───
+// --- Multi-account storage helpers ---
 type SavedAccount = { username: string; data: any; lastFetched: string };
 
 function loadPlatformAccounts(platform: string): SavedAccount[] {
@@ -32,7 +32,7 @@ function savePlatformAccounts(platform: string, accounts: SavedAccount[]) {
     localStorage.setItem(`vikdash_accounts_${platform}`, JSON.stringify(accounts));
 }
 
-// ─── Platform config ───
+// --- Platform config ---
 const SOCIAL_PLATFORMS = [
     { id: 'instagram', name: 'Instagram', gradient: 'linear-gradient(135deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)', placeholder: '@username', metrics: ['Followers', 'Following', 'Posts', 'Avg Likes', 'Engagement', 'Grade', 'Rank'] },
     { id: 'facebook', name: 'Facebook', gradient: 'linear-gradient(135deg, #1877F2, #0D47A1)', placeholder: '@pagename or URL', metrics: ['Followers', 'Following', 'Total Likes', 'Posts', 'Engagement', 'Grade', 'Rank'] },
@@ -62,7 +62,7 @@ export default function InsightsPage() {
     const [autoRefreshTick, setAutoRefreshTick] = useState(0); // incremented every 5 min
     const [liveRefreshing, setLiveRefreshing] = useState(false); // silent background refresh indicator
 
-    // ─── Helper: proxy external avatar URLs through our server ───
+    // --- Helper: proxy external avatar URLs through our server ---
     const proxyAvatar = (url: string | undefined): string => {
         if (!url || !url.startsWith('http')) return '';
         // Already proxied or local
@@ -70,7 +70,7 @@ export default function InsightsPage() {
         return `/api/proxy-avatar?url=${encodeURIComponent(url)}`;
     };
 
-    // ─── Build profile URL for clickable links ───
+    // --- Build profile URL for clickable links ---
     const getProfileUrl = (platformId: string, username: string, data: any): string => {
         const handle = (data?.handle || username).replace(/^@/, '');
         const rawUrl = data?.profileURL || data?.profile_url || '';
@@ -85,7 +85,7 @@ export default function InsightsPage() {
         return map[platformId] || `https://${platformId}.com/${handle}`;
     };
 
-    // ─── Fetch Google live data ───
+    // --- Fetch Google live data ---
     useEffect(() => {
         async function fetchLiveData() {
             if (!session) return;
@@ -109,7 +109,7 @@ export default function InsightsPage() {
         fetchLiveData();
     }, [session]);
 
-    // ─── Load saved accounts & auto-refresh data on mount ───
+    // --- Load saved accounts & auto-refresh data on mount ---
     useEffect(() => {
         // First: clean up any stale cached data with broken avatar URLs (HTML entities)
         const platforms = [...SOCIAL_PLATFORMS.map(p => p.id), 'youtube'];
@@ -151,7 +151,7 @@ export default function InsightsPage() {
         });
     }, []);
 
-    // ─── Live Auto-Refresh: silently refresh active account every 5 minutes ───
+    // --- Live Auto-Refresh: silently refresh active account every 5 minutes ---
     useEffect(() => {
         const interval = setInterval(() => {
             setAutoRefreshTick(t => t + 1);
@@ -176,7 +176,7 @@ export default function InsightsPage() {
         });
     }, [autoRefreshTick]);
 
-    // ─── Refresh a single account's data via public analyzer ───
+    // --- Refresh a single account's data via public analyzer ---
     const refreshAccountData = async (platform: string, username: string, idx: number, _unused?: any) => {
         const refreshKey = `${platform}-${idx}`;
         setRefreshingAccount(refreshKey);
@@ -212,7 +212,7 @@ export default function InsightsPage() {
         setRefreshingAccount(null);
     };
 
-    // ─── Add a new account ───
+    // --- Add a new account ---
     const addAccount = async (platform: string) => {
         if (!newUsername.trim()) return;
         const username = newUsername.trim().replace(/^@/, '');
@@ -258,7 +258,7 @@ export default function InsightsPage() {
         }
     };
 
-    // ─── Remove an account ───
+    // --- Remove an account ---
     const removeAccount = (platform: string, idx: number) => {
         setPlatformAccounts(prev => {
             const accs = [...(prev[platform] || [])];
@@ -277,10 +277,10 @@ export default function InsightsPage() {
         });
     };
 
-    // ─── Sources config ───
+    // --- Sources config ---
     const isGoogleConnected = !!liveData?.providers?.google;
     const googleSources = [
-        { id: 'youtube', name: 'YouTube', icon: '▶️', available: !!liveData?.google?.youtube || (platformAccounts['youtube']?.length || 0) > 0 },
+        { id: 'youtube', name: 'YouTube', icon: '??', available: !!liveData?.google?.youtube || (platformAccounts['youtube']?.length || 0) > 0 },
     ];
 
     const socialSources = SOCIAL_PLATFORMS.map(p => ({
@@ -288,9 +288,9 @@ export default function InsightsPage() {
         available: (platformAccounts[p.id]?.length || 0) > 0,
     }));
 
-    // ═══════════════════════════════════════════
-    // ─── RENDER: Social Platform (generic) ───
-    // ═══════════════════════════════════════════
+    // -------------------------------------------
+    // --- RENDER: Social Platform (generic) ---
+    // -------------------------------------------
     const renderSocialPlatform = (platformId: string) => {
         const config = SOCIAL_PLATFORMS.find(p => p.id === platformId)!;
         const accounts = platformAccounts[platformId] || [];
@@ -306,7 +306,7 @@ export default function InsightsPage() {
                     {accounts.length > 0 && <span className="nav-badge new" style={{ fontSize: '10px' }}>LIVE</span>}
                 </div>
 
-                {/* ── Account Tabs ── */}
+                {/* -- Account Tabs -- */}
                 {accounts.length > 0 && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '24px', flexWrap: 'wrap' }}>
                         {accounts.map((acc, i) => (
@@ -326,7 +326,7 @@ export default function InsightsPage() {
                                     onClick={(e) => { e.stopPropagation(); removeAccount(platformId, i); }}
                                     title="Remove account"
                                     style={{ marginLeft: '4px', fontSize: '10px', opacity: 0.6, cursor: 'pointer', lineHeight: 1 }}
-                                >✕</span>
+                                >?</span>
                             </button>
                         ))}
                         {accounts.length < accountLimit ? (
@@ -350,7 +350,7 @@ export default function InsightsPage() {
                                     boxShadow: '0 2px 8px rgba(255,107,0,0.3)',
                                 }}
                             >
-                                ⚡ Upgrade to Pro
+                                ? Upgrade to Pro
                             </button>
                         ) : null}
                         <span style={{ marginLeft: 'auto', fontSize: '11px', color: 'var(--text-muted)' }}>
@@ -359,7 +359,7 @@ export default function InsightsPage() {
                     </div>
                 )}
 
-                {/* ── Add Account Inline Form ── */}
+                {/* -- Add Account Inline Form -- */}
                 {addingAccount === platformId && (
                     <div style={{ padding: '16px 20px', borderRadius: '12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', marginBottom: '24px', display: 'flex', gap: '8px', alignItems: 'center' }}>
                         <input
@@ -376,7 +376,7 @@ export default function InsightsPage() {
                             disabled={!newUsername.trim() || fetchingPlatform === platformId}
                             style={{ padding: '10px 20px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, background: newUsername.trim() ? config.gradient : 'rgba(255,255,255,0.06)', color: 'white', border: 'none', cursor: newUsername.trim() ? 'pointer' : 'not-allowed', opacity: newUsername.trim() ? 1 : 0.5, whiteSpace: 'nowrap' }}
                         >
-                            {fetchingPlatform === platformId ? '⏳ Fetching...' : '🚀 Fetch'}
+                            {fetchingPlatform === platformId ? '? Fetching...' : '?? Fetch'}
                         </button>
                         <button
                             onClick={() => setAddingAccount(null)}
@@ -385,7 +385,7 @@ export default function InsightsPage() {
                     </div>
                 )}
 
-                {/* ── Active Account Data ── */}
+                {/* -- Active Account Data -- */}
                 {activeAccount ? (
                     <div>
                         {/* Profile Card */}
@@ -430,7 +430,7 @@ export default function InsightsPage() {
                                     onMouseEnter={(e: any) => e.currentTarget.style.textDecoration = 'underline'}
                                     onMouseLeave={(e: any) => e.currentTarget.style.textDecoration = 'none'}
                                 >
-                                    {activeAccount.data?.handle || `@${activeAccount.username}`} ↗
+                                    {activeAccount.data?.handle || `@${activeAccount.username}`} ?
                                 </a>
                                 {activeAccount.data?.bio && <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '4px', maxWidth: '500px' }}>{activeAccount.data.bio}</div>}
                             </div>
@@ -450,7 +450,7 @@ export default function InsightsPage() {
                                                 border: isRefreshing ? '1px solid rgba(255,170,0,0.3)' : '1px solid rgba(0,230,118,0.2)',
                                                 cursor: isRefreshing ? 'wait' : 'pointer',
                                             }}
-                                        >{isRefreshing ? '⏳ Refreshing...' : '🔄 Refresh'}</button>
+                                        >{isRefreshing ? '? Refreshing...' : '?? Refresh'}</button>
                                     </div>
                                 );
                             })()}
@@ -492,7 +492,7 @@ export default function InsightsPage() {
                         </div>
                     </div>
                 ) : (
-                    /* ── No Accounts Yet — Show Add Prompt ── */
+                    /* -- No Accounts Yet — Show Add Prompt -- */
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', textAlign: 'center' }}>
                         <div style={{ width: '120px', height: '120px', borderRadius: '30px', background: config.gradient, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '28px', boxShadow: '0 20px 60px rgba(0,0,0,0.3)', animation: 'float 3s ease-in-out infinite' }}>
                             {getPlatformIcon(config.name, 52)}
@@ -523,7 +523,7 @@ export default function InsightsPage() {
                                     opacity: newUsername.trim() ? 1 : 0.5, whiteSpace: 'nowrap',
                                 }}
                             >
-                                {fetchingPlatform === platformId ? '⏳ Fetching...' : '🚀 Connect'}
+                                {fetchingPlatform === platformId ? '? Fetching...' : '?? Connect'}
                             </button>
                         </div>
 
@@ -535,7 +535,7 @@ export default function InsightsPage() {
 
                         <div style={{ marginTop: '20px', padding: '12px 20px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-default)', fontSize: '12px', color: 'var(--text-muted)' }}>
                             Your <strong>{userPlan}</strong> plan allows up to <strong>{accountLimit}</strong> accounts per platform.
-                            {userPlan !== 'pro' && <span style={{ color: 'var(--accent-primary)', cursor: 'pointer' }}> Upgrade →</span>}
+                            {userPlan !== 'pro' && <span style={{ color: 'var(--accent-primary)', cursor: 'pointer' }}> Upgrade ?</span>}
                         </div>
                     </div>
                 )}
@@ -543,9 +543,9 @@ export default function InsightsPage() {
         );
     };
 
-    // ═══════════════════════════════════════════
-    // ─── RENDER: YouTube (Multi-Account + Google OAuth) ───
-    // ═══════════════════════════════════════════
+    // -------------------------------------------
+    // --- RENDER: YouTube (Multi-Account + Google OAuth) ---
+    // -------------------------------------------
     const [liveSubCount, setLiveSubCount] = useState<number | null>(null);
     const [subCountUpdating, setSubCountUpdating] = useState(false);
 
@@ -606,16 +606,16 @@ export default function InsightsPage() {
                     {/* LIVE Subscriber Counter */}
                     <div style={{ padding: '20px', borderRadius: '16px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', position: 'relative', overflow: 'hidden' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
-                            <span style={{ fontSize: '16px' }}>🔴</span>
+                            <span style={{ fontSize: '16px' }}>??</span>
                             <span style={{ fontSize: '11px', fontWeight: 600, color: '#FF0000', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Live Subscribers</span>
-                            {subCountUpdating && <span style={{ fontSize: '10px', color: '#FFAA00', marginLeft: 'auto' }}>⟳</span>}
+                            {subCountUpdating && <span style={{ fontSize: '10px', color: '#FFAA00', marginLeft: 'auto' }}>?</span>}
                         </div>
                         <div style={{ fontSize: '32px', fontWeight: 800, color: 'var(--text-primary)', fontFamily: "'Inter', monospace", letterSpacing: '-1px' }}>
                             {displaySubs > 0 ? formatNum(displaySubs) : '0'}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px' }}>
                             <span style={{ padding: '2px 8px', borderRadius: '20px', fontSize: '10px', fontWeight: 600, background: 'rgba(255,0,0,0.1)', color: '#FF4444' }}>
-                                ● Live Count
+                                ? Live Count
                             </span>
                         </div>
                         <div style={{ position: 'absolute', top: '20px', right: '20px', width: '8px', height: '8px', borderRadius: '50%', background: '#FF0000', animation: 'pulse 2s infinite' }} />
@@ -637,7 +637,7 @@ export default function InsightsPage() {
                 {/* Recent Videos Table */}
                 {recentPosts.length > 0 && (
                     <div className="card">
-                        <div className="card-header"><h2 className="card-title">🎬 Recent Videos</h2></div>
+                        <div className="card-header"><h2 className="card-title">?? Recent Videos</h2></div>
                         <table className="data-table">
                             <thead>
                                 <tr><th>Video</th><th>Views</th><th>Likes</th><th>Comments</th><th>Published</th></tr>
@@ -702,7 +702,7 @@ export default function InsightsPage() {
                                     cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '6px',
                                 }}
                             >
-                                🔗 {oauthYt.channelName || 'My Channel'}
+                                ?? {oauthYt.channelName || 'My Channel'}
                             </button>
                         )}
                         {/* Added accounts */}
@@ -723,7 +723,7 @@ export default function InsightsPage() {
                                     onClick={(e) => { e.stopPropagation(); removeAccount('youtube', i); }}
                                     title="Remove account"
                                     style={{ marginLeft: '4px', fontSize: '10px', opacity: 0.6, cursor: 'pointer', lineHeight: 1 }}
-                                >✕</span>
+                                >?</span>
                             </button>
                         ))}
                         {ytAccounts.length < accountLimit ? (
@@ -747,7 +747,7 @@ export default function InsightsPage() {
                                     boxShadow: '0 2px 8px rgba(255,107,0,0.3)',
                                 }}
                             >
-                                ⚡ Upgrade to Pro
+                                ? Upgrade to Pro
                             </button>
                         ) : null}
                         <span style={{ marginLeft: 'auto', fontSize: '11px', color: 'var(--text-muted)' }}>
@@ -773,7 +773,7 @@ export default function InsightsPage() {
                             disabled={!newUsername.trim() || fetchingPlatform === 'youtube'}
                             style={{ padding: '10px 20px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, background: newUsername.trim() ? ytConfig.gradient : 'rgba(255,255,255,0.06)', color: 'white', border: 'none', cursor: newUsername.trim() ? 'pointer' : 'not-allowed', opacity: newUsername.trim() ? 1 : 0.5, whiteSpace: 'nowrap' }}
                         >
-                            {fetchingPlatform === 'youtube' ? '⏳ Fetching...' : '🚀 Fetch'}
+                            {fetchingPlatform === 'youtube' ? '? Fetching...' : '?? Fetch'}
                         </button>
                         <button
                             onClick={() => setAddingAccount(null)}
@@ -807,7 +807,7 @@ export default function InsightsPage() {
                                         {description && <div style={{ color: 'var(--text-secondary)', fontSize: '12px', marginTop: '4px', maxWidth: '500px' }}>{description.substring(0, 150)}{description.length > 150 ? '...' : ''}</div>}
                                     </div>
                                     <div style={{ textAlign: 'right', fontSize: '11px', color: 'var(--text-muted)' }}>
-                                        {country !== 'N/A' && <div>🌍 {country}</div>}
+                                        {country !== 'N/A' && <div>?? {country}</div>}
                                         {publishedAt && <div>Since {new Date(publishedAt).getFullYear()}</div>}
                                     </div>
                                 </div>
@@ -845,7 +845,7 @@ export default function InsightsPage() {
                                     disabled={refreshingAccount === `youtube-${activeYtIdx}`}
                                     style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: 600, background: 'rgba(255,0,0,0.1)', color: '#FF4444', border: '1px solid rgba(255,0,0,0.2)', cursor: 'pointer' }}
                                 >
-                                    {refreshingAccount === `youtube-${activeYtIdx}` ? '⏳ Refreshing...' : '🔄 Refresh'}
+                                    {refreshingAccount === `youtube-${activeYtIdx}` ? '? Refreshing...' : '?? Refresh'}
                                 </button>
                             </div>
                         </div>
@@ -882,7 +882,7 @@ export default function InsightsPage() {
                                     opacity: newUsername.trim() ? 1 : 0.5, whiteSpace: 'nowrap',
                                 }}
                             >
-                                {fetchingPlatform === 'youtube' ? '⏳ Fetching...' : '🚀 Connect'}
+                                {fetchingPlatform === 'youtube' ? '? Fetching...' : '?? Connect'}
                             </button>
                         </div>
                         <div style={{ display: 'flex', gap: '20px', fontSize: '12px', color: 'var(--text-muted)' }}>
@@ -892,7 +892,7 @@ export default function InsightsPage() {
                         </div>
                         <div style={{ marginTop: '20px', padding: '12px 20px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-default)', fontSize: '12px', color: 'var(--text-muted)' }}>
                             Your <strong>{userPlan}</strong> plan allows up to <strong>{accountLimit}</strong> accounts per platform.
-                            {userPlan !== 'pro' && <span onClick={() => router.push('/pricing')} style={{ color: 'var(--accent-primary)', cursor: 'pointer' }}> Upgrade →</span>}
+                            {userPlan !== 'pro' && <span onClick={() => router.push('/pricing')} style={{ color: 'var(--accent-primary)', cursor: 'pointer' }}> Upgrade ?</span>}
                         </div>
                     </div>
                 )}
@@ -901,7 +901,7 @@ export default function InsightsPage() {
     };
 
 
-    // ─── Helper: Not Connected (Google OAuth required) ───
+    // --- Helper: Not Connected (Google OAuth required) ---
     const renderNotConnected = (name: string, provider: string) => (
         <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '55vh', textAlign: 'center' }}>
             <div style={{ width: '120px', height: '120px', borderRadius: '30px', background: provider === 'google' ? 'linear-gradient(135deg, #FF0000, #CC0000)' : 'linear-gradient(135deg, #1877F2, #0D47A1)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '28px', boxShadow: '0 20px 60px rgba(0,0,0,0.3)', animation: 'float 3s ease-in-out infinite' }}>
@@ -914,21 +914,21 @@ export default function InsightsPage() {
             <button
                 onClick={() => signIn('google', { callbackUrl: '/insights' })}
                 style={{ padding: '14px 36px', borderRadius: '12px', fontSize: '15px', fontWeight: 600, background: 'linear-gradient(135deg, #FF0000, #CC0000)', color: 'white', border: 'none', cursor: 'pointer', boxShadow: '0 8px 30px rgba(0,0,0,0.25)' }}
-            >🔗 Connect with Google</button>
+            >?? Connect with Google</button>
             <div style={{ marginTop: '24px', display: 'flex', gap: '24px', fontSize: '12px', color: 'var(--text-muted)' }}>
-                <span>🔒 Secure OAuth</span><span>⚡ Instant Setup</span><span>🔄 Real-time Data</span>
+                <span>?? Secure OAuth</span><span>? Instant Setup</span><span>?? Real-time Data</span>
             </div>
         </div>
     );
 
-    // ─── Helper: API Error ───
+    // --- Helper: API Error ---
     const renderAPIError = (name: string, errorMsg: string) => (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '40vh', textAlign: 'center' }}>
-            <div style={{ fontSize: '48px', marginBottom: '16px' }}>⚠️</div>
+            <div style={{ fontSize: '48px', marginBottom: '16px' }}>??</div>
             <h2 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '8px', color: 'var(--text-primary)' }}>{name} — API Notice</h2>
             <p style={{ color: 'var(--text-muted)', marginBottom: '16px', maxWidth: '500px' }}>{errorMsg}</p>
             <div style={{ background: 'var(--bg-elevated)', padding: '16px 20px', borderRadius: '12px', border: '1px solid rgba(255,170,0,0.3)', maxWidth: '500px', textAlign: 'left', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
-                <strong style={{ color: '#FFAA00' }}>💡 To fix this:</strong><br />
+                <strong style={{ color: '#FFAA00' }}>?? To fix this:</strong><br />
                 • Enable the API in your GCP developer console<br />
                 • Ensure the correct OAuth scopes are granted<br />
                 • Re-login to VikDash to refresh your access token
@@ -936,9 +936,9 @@ export default function InsightsPage() {
         </div>
     );
 
-    // ═══════════════════════════════════════════
-    // ─── RENDER: Content Router ───
-    // ═══════════════════════════════════════════
+    // -------------------------------------------
+    // --- RENDER: Content Router ---
+    // -------------------------------------------
     const renderContent = () => {
         if (isLoading) return (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh' }}>
@@ -956,7 +956,7 @@ export default function InsightsPage() {
             default: return (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', textAlign: 'center' }}>
                     <div style={{ width: '160px', height: '160px', background: 'linear-gradient(135deg, rgba(66, 133, 244, 0.1), rgba(131, 58, 180, 0.1))', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px' }}>
-                        <div style={{ fontSize: '50px' }}>🔍</div>
+                        <div style={{ fontSize: '50px' }}>??</div>
                     </div>
                     <h2 style={{ fontSize: '24px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>
                         Let&apos;s get your insights started
@@ -969,9 +969,9 @@ export default function InsightsPage() {
         }
     };
 
-    // ═══════════════════════════════════════════
-    // ─── MAIN LAYOUT ───
-    // ═══════════════════════════════════════════
+    // -------------------------------------------
+    // --- MAIN LAYOUT ---
+    // -------------------------------------------
     return (
         <div className="app-container">
             <Sidebar />
@@ -1014,7 +1014,7 @@ export default function InsightsPage() {
                                         className="btn btn-primary"
                                         style={{ width: '100%', fontSize: '11px', padding: '8px 12px' }}
                                         onClick={() => signIn('google', { callbackUrl: '/insights' })}
-                                    >🔗 Connect Google</button>
+                                    >?? Connect Google</button>
                                 )}
                             </div>
                         </div>
@@ -1082,7 +1082,7 @@ export default function InsightsPage() {
     );
 }
 
-// ─── Utility Components ───
+// --- Utility Components ---
 function StatCard({ label, value, icon, trend }: { label: string; value: string; icon: React.ReactNode | string; trend: string }) {
     return (
         <div className="kpi-card" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)' }}>

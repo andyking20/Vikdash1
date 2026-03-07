@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect } from 'react';
 import { useSession, signIn } from 'next-auth/react';
@@ -136,7 +136,7 @@ export default function OverviewPage() {
                             alignItems: 'center',
                             gap: '16px'
                         }}>
-                            <div style={{ fontSize: '32px' }}>📢</div>
+                            <div style={{ fontSize: '48px', marginBottom: '16px' }}>📊</div>
                             <h2 style={{ fontSize: '20px', fontWeight: 600, color: 'var(--text-primary)' }}>Connect Google Ads</h2>
                             <p style={{ color: 'var(--text-muted)', maxWidth: '480px', fontSize: '14px' }}>
                                 To see your real marketing data, please connect your Google Ads account.
@@ -171,7 +171,7 @@ export default function OverviewPage() {
                             textAlign: 'center',
                             gap: '12px'
                         }}>
-                            <div style={{ fontSize: '24px' }}>⚠️</div>
+                            <div style={{ fontSize: '24px' }}>📊</div>
                             <div style={{ fontWeight: 600, fontSize: '16px' }}>Google Ads Connection Error</div>
                             <div style={{ fontSize: '13px', color: 'var(--text-muted)', maxWidth: '400px' }}>
                                 It looks like we're having trouble accessing your Google Ads data. Your session might have expired or you may need to grant additional permissions.
@@ -226,7 +226,7 @@ export default function OverviewPage() {
                             }}>
                                 {(!isGoogleConnected || !adsData?.trendData?.length) ? (
                                     <div style={{ textAlign: 'center' }}>
-                                        <div style={{ fontSize: '48px', marginBottom: '12px' }}>📈</div>
+                                        <div style={{ fontSize: '48px', marginBottom: '16px' }}>📊</div>
                                         <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>
                                             No trend data available for this range
                                         </div>

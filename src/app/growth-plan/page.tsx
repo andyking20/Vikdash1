@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -9,9 +9,9 @@ import TopBar from '@/components/TopBar';
 import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
 
-// ═══════════════════════════════════════════════════════════════
+// ---------------------------------------------------------------
 // Growth Plan — Subscription Plans Page
-// ═══════════════════════════════════════════════════════════════
+// ---------------------------------------------------------------
 
 interface PlanTier {
     id: string;
@@ -253,7 +253,7 @@ export default function GrowthPlanPage() {
                 }
             }
 
-            // UPI has strict limits (usually ₹1 Lakh). Disable UPI purely for massive Yearly plans to prevent declines.
+            // UPI has strict limits (usually ?1 Lakh). Disable UPI purely for massive Yearly plans to prevent declines.
             if (isAnnual) {
                 options.config = {
                     display: {
@@ -426,7 +426,7 @@ export default function GrowthPlanPage() {
                                         border: `1px solid ${plan.color}25`,
                                         marginBottom: '18px',
                                     }}>
-                                        <span style={{ fontSize: '16px' }}>📊</span>
+                                        <img src={plan.id === 'free' ? '/report-icon-1.png' : plan.id === 'basic' ? '/report-icon-2.png' : plan.id === 'pro' ? '/report-icon-3.png' : '/report-icon-4.png'} width="24" height="24" style={{ display: 'inline-block' }} />
                                         <div>
                                             <div style={{ fontSize: '13px', fontWeight: 700, color: plan.color }}>
                                                 {plan.reportLimit} Reports
@@ -450,7 +450,7 @@ export default function GrowthPlanPage() {
                                                     display: 'flex', alignItems: 'flex-start', gap: '8px',
                                                     fontSize: '13px', color: isLocked ? 'var(--text-muted)' : 'var(--text-secondary)',
                                                     marginBottom: '10px', lineHeight: '1.4',
-                                                    textDecoration: isLocked ? 'line-through' : 'none',
+                                                    textDecoration: 'none',
                                                     opacity: isLocked ? 0.6 : 1,
                                                 }}>
                                                     <span style={{ color: isLocked ? '#FF5252' : '#00E676', fontSize: '14px', flexShrink: 0, marginTop: '1px' }}>

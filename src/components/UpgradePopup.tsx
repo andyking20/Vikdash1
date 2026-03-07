@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React from 'react';
 
@@ -45,7 +45,7 @@ const UpgradePopup: React.FC<UpgradePopupProps> = ({ isOpen, onClose, currentPla
                 </button>
 
                 <div className="upgrade-header">
-                    <div className="upgrade-icon">⚡</div>
+                    <div className="upgrade-icon">?</div>
                     <h2>Upgrade Your Plan</h2>
                     <p>You&apos;ve reached the limit of your <strong>{currentPlan}</strong> plan. Upgrade to unlock more features.</p>
                 </div>
