@@ -1160,13 +1160,15 @@ export default function SpacesPage() {
 
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px', maxWidth: '800px', margin: '0 auto 40px' }}>
                                 {[
-                                    { icon: <Users size={32} color="var(--text-secondary)" />, title: 'Team Collaboration', desc: 'Invite members and assign roles.' },
-                                    { icon: <MessageSquare size={32} color="var(--text-secondary)" />, title: 'Real-time Chat', desc: 'Communicate directly via workplace chat and share instant feedback.' },
-                                    { icon: <Folder size={32} color="var(--text-secondary)" />, title: 'File Sharing', desc: 'Upload and share custom files securely up to 300MB.' },
-                                    { icon: <BarChart2 size={32} color="var(--text-secondary)" />, title: 'Shared Reports', desc: 'Manage access to downloaded marketing reports per workspace.' }
+                                    { img: '/icons/team-group-3d.png', title: 'Team Collaboration', desc: 'Collaborate efficiently with your team by securely assigning custom roles and accesses.' },
+                                    { img: '/icons/chat-bubble-3d.png', title: 'Real-time Chat', desc: 'Communicate instantly through integrated workplace chat to share real-time feedback.' },
+                                    { img: '/icons/folder-upload-3d.png', title: 'File Sharing', desc: 'Upload, manage, and share custom files securely with your entire team.' },
+                                    { img: '/icons/report-analytics-3d.png', title: 'Shared Reports', desc: 'Centralize and manage access to your downloaded marketing reports directly per workspace.' }
                                 ].map((feature, i) => (
                                     <div key={i} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '16px', padding: '24px', textAlign: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
-                                        <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'center' }}>{feature.icon}</div>
+                                        <div className="icon-container" style={{ width: '80px', height: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+                                            <img src={feature.img} alt={feature.title} className="card-icon" style={{ width: '72px', height: '72px', objectFit: 'contain' }} />
+                                        </div>
                                         <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 10px', color: 'var(--text-primary)' }}>{feature.title}</h3>
                                         <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: 0, lineHeight: '1.5' }}>{feature.desc}</p>
                                     </div>

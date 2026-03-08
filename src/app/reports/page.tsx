@@ -375,13 +375,15 @@ export default function ReportsPage() {
 
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px', maxWidth: '800px', margin: '0 auto 40px' }}>
                                 {[
-                                    { icon: <DownloadIcon size={36} color="var(--text-secondary)" />, title: 'Download Offline', desc: 'Export unlimited customized reports in CSV and PPTX formats.' },
-                                    { icon: <Bot size={36} color="var(--text-secondary)" />, title: 'Automated Reports', desc: 'Schedule reports to generate daily, weekly, or monthly automagically.' },
-                                    { icon: <LineChart size={36} color="var(--text-secondary)" />, title: 'Advanced Analytics', desc: 'Access 365-day backdated history and predictive forecasting.' },
-                                    { icon: <FileText size={36} color="var(--text-secondary)" />, title: 'Team Templates', desc: 'Save custom report layouts for quick access across your workspace.' }
+                                    { img: '/icons/download-cloud-3d.png', title: 'Download Offline', desc: 'Export customized marketing reports offline securely in CSV, Excel, and presentations.' },
+                                    { img: '/icons/robot-automation-3d.png', title: 'Automated Reports', desc: 'Schedule reports to generate and deliver daily, weekly, or monthly without manual tracking.' },
+                                    { img: '/icons/analytics-dashboard-3d.png', title: 'Advanced Analytics', desc: 'Unlock deep 365-day backdated historical data and AI-powered predictive forecasting.' },
+                                    { img: '/icons/document-template-3d.png', title: 'Team Templates', desc: 'Save custom report layouts as reusable templates across your entire workspace.' }
                                 ].map((feature, i) => (
                                     <div key={i} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '16px', padding: '24px', textAlign: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
-                                        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>{feature.icon}</div>
+                                        <div className="icon-container" style={{ width: '80px', height: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+                                            <img src={feature.img} alt={feature.title} className="card-icon" style={{ width: '72px', height: '72px', objectFit: 'contain' }} />
+                                        </div>
                                         <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 10px', color: 'var(--text-primary)' }}>{feature.title}</h3>
                                         <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: 0, lineHeight: '1.5' }}>{feature.desc}</p>
                                     </div>

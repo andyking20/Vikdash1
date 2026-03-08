@@ -290,8 +290,10 @@ const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
                 {/* ── Header ── */}
                 <div className="marko-header">
                     <div className="marko-header-left">
-                        <div className="marko-logo">
-                            <div className="marko-logo-inner">M</div>
+                        <div className="marko-logo" style={{ background: 'transparent' }}>
+                            <div className="marko-logo-inner" style={{ background: 'transparent' }}>
+                                <img src="/icons/marko-logo.png" alt="Marko" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                            </div>
                             <div className="marko-logo-pulse" />
                         </div>
                         <div>
@@ -351,7 +353,9 @@ const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
                     {messages.length === 0 && (
                         <div className="marko-welcome">
                             <div className="marko-welcome-glow" />
-                            <div className="marko-welcome-icon">🧠</div>
+                            <div className="marko-welcome-icon" style={{ background: 'transparent' }}>
+                                <img src="/icons/marko-logo.png" alt="Marko" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                            </div>
                             <h3>What can I help you analyze?</h3>
                             <p>I'm your super-intelligent marketing AI. I can analyze campaigns, compare platforms, forecast trends, and provide actionable insights.</p>
 
@@ -422,8 +426,8 @@ const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
                     {messages.map((msg, idx) => (
                         <div key={idx} className={`marko-msg ${msg.role}`}>
                             {msg.role === 'assistant' && (
-                                <div className="marko-msg-avatar">
-                                    <span>M</span>
+                                <div className="marko-msg-avatar" style={{ background: 'transparent' }}>
+                                    <img src="/icons/marko-logo.png" alt="Marko" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                                 </div>
                             )}
                             <div className="marko-msg-bubble">
@@ -451,7 +455,9 @@ const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
 
                     {isTyping && (
                         <div className="marko-msg assistant">
-                            <div className="marko-msg-avatar"><span>M</span></div>
+                            <div className="marko-msg-avatar" style={{ background: 'transparent' }}>
+                                <img src="/icons/marko-logo.png" alt="Marko" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                            </div>
                             <div className="marko-msg-bubble">
                                 <div className="marko-typing">
                                     <div className="marko-typing-text">Marko is analyzing</div>

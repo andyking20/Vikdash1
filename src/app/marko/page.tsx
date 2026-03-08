@@ -648,7 +648,9 @@ export default function MarkoPage() {
                                 <button onClick={() => setShowSessions(!showSessions)} style={{ padding: '8px', borderRadius: '8px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-muted)', cursor: 'pointer' }}>
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 12h18M3 6h18M3 18h18" /></svg>
                                 </button>
-                                <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'linear-gradient(135deg, #FF0000, #FF6B35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', fontWeight: 800, color: 'white', boxShadow: '0 0 16px rgba(255,0,0,0.3)' }}>M</div>
+                                <div style={{ width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                    <img src="/icons/marko-logo.png" alt="Marko" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                                </div>
                                 <div>
                                     <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         Marko AI
@@ -668,7 +670,9 @@ export default function MarkoPage() {
                         <div style={{ flex: 1, overflowY: 'auto', padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
                             {messages.length === 0 && (
                                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '40px 20px' }}>
-                                    <div style={{ fontSize: '56px', marginBottom: '20px' }}>🧠</div>
+                                    <div style={{ marginBottom: '20px' }}>
+                                        <img src="/icons/marko-logo.png" alt="Marko AI Logo" style={{ width: '80px', height: '80px', objectFit: 'contain' }} />
+                                    </div>
                                     <h2 style={{ fontSize: '28px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '10px' }}>How can I help you today?</h2>
                                     <p style={{ fontSize: '15px', color: 'var(--text-muted)', maxWidth: '500px', lineHeight: '1.6', marginBottom: '32px' }}>
                                         I&apos;m Marko, your AI marketing analyst. Ask me anything — analyze campaigns, research trends, review files, or get actionable insights.
@@ -703,7 +707,9 @@ export default function MarkoPage() {
                             {messages.map((msg, idx) => (
                                 <div key={idx} style={{ display: 'flex', gap: '12px', maxWidth: '800px', width: '100%', margin: '0 auto', flexDirection: msg.role === 'user' ? 'row-reverse' : 'row' }}>
                                     {msg.role === 'assistant' && (
-                                        <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'linear-gradient(135deg, #FF0000, #FF6B35)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '16px', flexShrink: 0, marginTop: '2px', boxShadow: '0 0 10px rgba(255,0,0,0.2)' }}>M</div>
+                                        <div style={{ width: '34px', height: '34px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: '2px' }}>
+                                            <img src="/icons/marko-logo.png" alt="Marko" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                                        </div>
                                     )}
                                     <div style={{ maxWidth: '85%', padding: '14px 18px', background: msg.role === 'user' ? 'rgba(255,0,0,0.08)' : 'var(--bg-card)', border: `1px solid ${msg.role === 'user' ? 'rgba(255,0,0,0.15)' : 'var(--border-default)'}`, borderRadius: msg.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
@@ -801,7 +807,9 @@ export default function MarkoPage() {
 
                             {isTyping && (
                                 <div style={{ display: 'flex', gap: '12px', maxWidth: '800px', margin: '0 auto', width: '100%' }}>
-                                    <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'linear-gradient(135deg, #FF0000, #FF6B35)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '16px', flexShrink: 0, boxShadow: '0 0 10px rgba(255,0,0,0.2)' }}>M</div>
+                                    <div style={{ width: '34px', height: '34px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                        <img src="/icons/marko-logo.png" alt="Marko" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                                    </div>
                                     <div style={{ padding: '14px 18px', background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '18px 18px 18px 4px' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                             <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Marko is thinking</span>

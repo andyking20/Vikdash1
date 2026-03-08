@@ -367,14 +367,11 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                             <div style={{
                                 width: '36px',
                                 height: '36px',
-                                borderRadius: '10px',
-                                background: 'linear-gradient(135deg, #FF0000, #FF4444)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                color: 'white',
                             }}>
-                                <Bot size={20} />
+                                <img src="/icons/marko-logo.png" style={{ width: '100%', height: '100%', objectFit: 'contain' }} alt="Marko" />
                             </div>
                             <div>
                                 <div style={{ fontWeight: 600, fontSize: '14px', color: 'var(--text-primary)' }}>Marko Support</div>

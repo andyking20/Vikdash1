@@ -170,7 +170,7 @@ const InsightsIcon = () => <LayoutDashboard size={20} />;
 const SpacesIcon = () => <Building2 size={20} />;
 const ReportsIcon = () => <FileText size={20} />;
 const AnalyzerIcon = () => <Search size={20} />;
-const MarkoIcon = () => <Bot size={20} />;
+const MarkoIcon = () => <img src="/icons/marko-logo.png" alt="Marko" style={{ width: '20px', height: '20px', objectFit: 'contain' }} />;
 const OverviewIcon = () => <Activity size={20} />;
 const MetricsIcon = () => <LineChart size={20} />;
 const SourcesIcon = () => <Database size={20} />;

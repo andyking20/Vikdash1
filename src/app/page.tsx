@@ -417,26 +417,39 @@ export default function Home() {
           </div>
 
           {/* Main Dashboard Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8" style={{ marginBottom: '40px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '32px', marginBottom: '40px' }}>
             {/* Left: Marko AI Insights */}
-            <div className="lg:col-span-2 glass-effect transition-all group relative overflow-hidden" style={{ borderRadius: '24px', padding: '32px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="glass-effect transition-all group relative overflow-hidden" style={{ borderRadius: '24px', padding: '32px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-orange-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', position: 'relative', zIndex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                   <div style={{ width: '56px', height: '56px', borderRadius: '16px', background: 'linear-gradient(135deg, #a855f7, #f97316)', padding: '2px' }} className="shadow-3d-icon flex items-center justify-center animate-bounce">
-                    <img src="/marko-lion.png" alt="Marko AI" style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.4))' }} />
+                    <img src="/icons/marko-logo.png" alt="Marko AI" style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.4))' }} />
                   </div>
                   <h3 style={{ fontSize: '28px', fontWeight: 800, margin: 0 }} className="marko-gradient">Marko AI Insights</h3>
                 </div>
-                <button
+                <div
                   onClick={() => router.push('/marko')}
-                  className="relative group bg-[#121215] hover:bg-[#1a1a1f] text-white font-bold px-8 py-3 rounded-xl transition-all active:scale-95 flex items-center justify-center cursor-pointer border-[1.5px] border-pink-500/50 hover:border-orange-500/70"
+                  className="cursor-pointer transition-all active:scale-95 hover:scale-105"
                   style={{
-                    boxShadow: '0 0 15px rgba(236, 72, 153, 0.3), inset 0 0 10px rgba(236,72,153,0.1)'
+                    background: 'linear-gradient(180deg, #ff4d4d 0%, #ff8c00 15%, #ffcc00 30%, #ff6699 60%, #cc33ff 85%, #9933ff 100%)',
+                    borderRadius: '14px',
+                    padding: '2px',
+                    display: 'inline-block',
                   }}
                 >
-                  <span style={{ fontSize: '18px', textShadow: '-1.5px 0px 0px #00FFFF, 1.5px 0px 0px #FF0000', letterSpacing: '0.5px' }} className="group-hover:text-pink-100 transition-colors">Ask Marko</span>
-                </button>
+                  <div style={{
+                    background: '#0a0a0e',
+                    borderRadius: '12px',
+                    padding: '10px 28px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}>
+                    <img src="/icons/marko-logo.png" alt="Marko" style={{ width: '16px', height: '16px', objectFit: 'contain', marginRight: '8px' }} />
+                    <span style={{ fontSize: '15px', fontWeight: 600, color: '#ffffff', letterSpacing: '0.3px' }}>Ask Marko</span>
+                  </div>
+                </div>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -448,7 +461,7 @@ export default function Home() {
                   <div key={index}>
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px', padding: '20px 0' }}>
                       <div className="animate-pulse shadow-neon-glow" style={{ width: '36px', height: '36px', borderRadius: '8px', background: 'linear-gradient(135deg, #f97316, #ec4899)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px rgba(236,72,153,0.3)', padding: '2px' }}>
-                        <img src="/marko-lion.png" alt="Marko Insight" style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))' }} />
+                        <img src="/icons/marko-logo.png" alt="Marko Insight" style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))' }} />
                       </div>
                       <div>
                         <p style={{ color: 'white', fontWeight: 600, fontSize: '15px', margin: '0 0 8px 0' }}>{insight.title || "Insight"}</p>
@@ -461,24 +474,40 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Right: Referral */}
-            <div className="lg:col-span-1 flex flex-col justify-center relative overflow-hidden transition-all group" style={{ borderRadius: '24px', padding: '32px 24px', height: '100%', background: 'linear-gradient(135deg, #FF512F 0%, #DD2476 100%)', boxShadow: '0 20px 40px rgba(221, 36, 118, 0.3)' }}>
-              <div className="relative z-10 flex flex-col justify-center h-full">
-                <h3 className="font-extrabold text-white drop-shadow-md" style={{ margin: '0 0 16px 0', fontSize: '28px', letterSpacing: '-0.5px' }}>Love VikDash?</h3>
-                <p className="text-white/90 font-medium" style={{ margin: '0 0 24px 0', fontSize: '15px' }}>
-                  Invite your network to earn $5 per referral!
+            {/* Right: Referral - Compact */}
+            <div className="flex flex-col justify-center relative overflow-hidden transition-all group" style={{ borderRadius: '16px', padding: '20px 20px', background: 'linear-gradient(135deg, #FF512F 0%, #DD2476 100%)', boxShadow: '0 12px 30px rgba(221, 36, 118, 0.25)', alignSelf: 'start' }}>
+              <div className="relative z-10 flex flex-col justify-center">
+                <h3 className="font-extrabold text-white drop-shadow-md" style={{ margin: '0 0 8px 0', fontSize: '20px', letterSpacing: '-0.3px' }}>Love VikDash?</h3>
+                <p className="text-white/90 font-medium" style={{ margin: '0 0 14px 0', fontSize: '13px' }}>
+                  Invite your network to earn $5 per referral
                 </p>
-                <div style={{ marginTop: 'auto', display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
-                  <button
+                <div>
+                  <div
                     onClick={() => setShowReferralModal(true)}
-                    className="bg-white text-[#DD2476] font-bold py-3 px-8 w-fit rounded-xl transition-all hover:scale-105 hover:bg-white/90 active:scale-95 text-base border-none cursor-pointer shadow-lg"
-                    style={{ minWidth: '140px' }}
+                    className="cursor-pointer transition-all active:scale-95 hover:scale-105"
+                    style={{
+                      background: 'linear-gradient(135deg, rgba(255,255,255,0.6), rgba(255,255,255,0.3))',
+                      borderRadius: '10px',
+                      padding: '1.5px',
+                      display: 'inline-block',
+                    }}
                   >
-                    Refer Now
-                  </button>
+                    <div style={{
+                      background: '#ffffff',
+                      borderRadius: '9px',
+                      padding: '8px 20px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                      <span style={{ fontSize: '13px', fontWeight: 700, color: '#1a1a1a', letterSpacing: '0.2px' }}>Refer Now</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
+
+
           </div>
         </div>
       </main>
