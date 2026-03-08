@@ -340,8 +340,8 @@ Now present a comprehensive analysis with tables, insights, and recommendations.
                     },
                     body: JSON.stringify({
                         models: [
-                            'upstage/solar-pro-3:free',
                             'stepfun/step-3.5-flash:free',
+                            'upstage/solar-pro-3:free',
                             'google/gemma-3-27b-it:free'
                         ],
                         route: 'fallback',
