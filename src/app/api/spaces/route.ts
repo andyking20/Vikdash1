@@ -1,11 +1,21 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { getDb, saveDb } from '@/lib/serverDb';
+import { auth } from "@/app/api/auth/[...nextauth]/route";
+import { getUserPlan } from "@/lib/planUtils";
 
 export const dynamic = 'force-dynamic';
 
 // Handle Getting Spaces
 export async function GET(req: Request) {
+    const session = await auth();
+    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    const userPlan = getUserPlan(session?.user?.email, (session?.user as any)?.plan, (session?.user as any)?.planEndsAt);
+    if (userPlan === 'free') {
+        return NextResponse.json({ error: "Upgrade to Basic, Pro, or Enterprise to access Workplaces" }, { status: 403 });
+    }
+
     const { searchParams } = new URL(req.url);
     const userId = searchParams.get('userId');
 
@@ -39,6 +49,14 @@ export async function GET(req: Request) {
 
 // Handle Creating Spaces & Updating
 export async function POST(req: Request) {
+    const session = await auth();
+    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    const userPlan = getUserPlan(session?.user?.email, (session?.user as any)?.plan, (session?.user as any)?.planEndsAt);
+    if (userPlan === 'free') {
+        return NextResponse.json({ error: "Upgrade to Basic, Pro, or Enterprise to access Workplaces" }, { status: 403 });
+    }
+
     const body = await req.json();
 
     if (body.action === 'create' || body.action === 'update') {

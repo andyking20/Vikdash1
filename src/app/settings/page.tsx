@@ -256,18 +256,18 @@ export default function SettingsPage() {
                     </div>
 
                     {/* Settings Layout */}
-                    <div style={{ display: 'flex', gap: '24px' }}>
+                    <div className="settings-layout">
                         {/* Sidebar Tabs */}
-                        <div style={{ width: '220px', flexShrink: 0 }}>
+                        <div className="settings-sidebar">
                             {tabs.map((tab) => (
                                 <button
                                     key={tab.id}
+                                    className="settings-sidebar-btn"
                                     onClick={() => setActiveTab(tab.id)}
                                     style={{
                                         display: 'flex',
                                         alignItems: 'center',
                                         gap: '10px',
-                                        width: '100%',
                                         padding: '11px 14px',
                                         background: activeTab === tab.id ? 'var(--bg-elevated)' : 'transparent',
                                         border: activeTab === tab.id ? '1px solid var(--border-default)' : '1px solid transparent',
@@ -293,7 +293,7 @@ export default function SettingsPage() {
                         </div>
 
                         {/* Content Area */}
-                        <div style={{ flex: 1, minWidth: 0 }}>
+                        <div className="settings-main">
                             {/* Profile Tab */}
                             {activeTab === 'profile' && (
                                 <div className="card" style={{ animation: 'fadeIn 0.3s ease' }}>

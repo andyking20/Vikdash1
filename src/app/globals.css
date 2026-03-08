@@ -4866,3 +4866,1080 @@ select.form-input {
 .btn-refer-now:active {
   transform: scale(0.95);
 }
+
+/* ============================================================
+   COMPREHENSIVE RESPONSIVE DESIGN
+   All devices: Mobile, Tablet, iPad, iMac, MacBook, etc.
+   Breakpoints: 480px / 768px / 1024px / 1280px
+   ============================================================ */
+
+/* --- Mobile Sidebar Overlay Backdrop --- */
+.sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 199;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.sidebar-backdrop.active {
+  display: block;
+}
+
+/* --- Mobile hamburger button (visible only on mobile/tablet) --- */
+.mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ========== TABLET LANDSCAPE & SMALL DESKTOPS (≤1280px) ========== */
+@media (max-width: 1280px) {
+  :root {
+    --sidebar-width: 220px;
+  }
+
+  .page-content {
+    padding: 20px;
+  }
+
+  .top-bar {
+    padding: 10px 16px;
+  }
+}
+
+/* ========== TABLET PORTRAIT (≤1024px) ========== */
+@media (max-width: 1024px) {
+  :root {
+    --sidebar-width: 200px;
+  }
+
+  .page-content {
+    padding: 16px;
+  }
+
+  .page-title {
+    font-size: 22px;
+  }
+
+  .greeting-text {
+    font-size: 22px;
+  }
+
+  .stat-value {
+    font-size: 22px;
+  }
+
+  /* Stack dashboard 2-col grids to 1 col */
+  .dashboard-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .highlights-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ========== MOBILE & SMALL TABLET (≤768px) ========== */
+@media (max-width: 768px) {
+
+  /* Show mobile menu button */
+  .mobile-menu-btn {
+    display: flex;
+  }
+
+  /* Sidebar becomes full overlay on mobile */
+  .sidebar {
+    transform: translateX(-100%);
+    width: 280px !important;
+    box-shadow: 8px 0 32px rgba(0, 0, 0, 0.5);
+  }
+
+  .sidebar.mobile-open {
+    transform: translateX(0);
+  }
+
+  /* Main content takes full width */
+  .main-content {
+    margin-left: 0 !important;
+  }
+
+  /* TopBar simplified */
+  .top-bar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .rocky-search {
+    max-width: 100%;
+    margin: 0 8px;
+  }
+
+  .rocky-search-input {
+    padding: 10px 14px 10px 40px;
+    font-size: 13px;
+  }
+
+  .rocky-search-shortcut {
+    display: none;
+  }
+
+  .top-bar-actions {
+    gap: 8px;
+  }
+
+  .top-bar-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .top-bar-btn span:not(:first-child) {
+    display: none;
+  }
+
+  .credits-badge {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .credits-badge span {
+    display: none;
+  }
+
+  /* Page content */
+  .page-content {
+    padding: 12px;
+  }
+
+  .page-header {
+    margin-bottom: 16px;
+  }
+
+  .page-title {
+    font-size: 20px;
+  }
+
+  .page-subtitle {
+    font-size: 13px;
+  }
+
+  .greeting {
+    margin-bottom: 16px;
+  }
+
+  .greeting-text {
+    font-size: 20px;
+  }
+
+  /* Stats grid: 2 columns on tablet, stacks on phone */
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .stat-card {
+    padding: 14px;
+  }
+
+  .stat-value {
+    font-size: 20px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+  }
+
+  /* Cards */
+  .card {
+    padding: 14px;
+    border-radius: 10px;
+  }
+
+  .card-title {
+    font-size: 14px;
+  }
+
+  /* Tab bar scrollable */
+  .tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+  }
+
+  .tab {
+    white-space: nowrap;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+
+  /* Filter row scrollable */
+  .filters-row {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+  }
+
+  .filter-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Marko Full-Page Chat adjustments */
+  /* Override inline margin-left on the main element */
+}
+
+/* ========== PHONE (≤480px) ========== */
+@media (max-width: 480px) {
+
+  /* Stats grid single column */
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stat-value {
+    font-size: 18px;
+  }
+
+  /* Page */
+  .page-content {
+    padding: 10px;
+  }
+
+  .page-title {
+    font-size: 18px;
+  }
+
+  .greeting-text {
+    font-size: 18px;
+  }
+
+  /* Cards */
+  .card {
+    padding: 12px;
+    border-radius: 8px;
+  }
+
+  /* TopBar compact */
+  .top-bar {
+    padding: 8px 10px;
+  }
+
+  .top-bar-btn.primary span {
+    display: none;
+  }
+
+  /* Source options */
+  .source-options {
+    grid-template-columns: 1fr !important;
+  }
+
+  .pricing-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .channel-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ============================================================
+   RESPONSIVE OVERRIDES FOR INLINE-STYLED COMPONENTS
+   These use !important to override React inline styles at mobile
+   ============================================================ */
+
+/* -- Home dashboard grid (2fr 1fr) -> stack on mobile -- */
+@media (max-width: 768px) {
+
+  /* Main dashboard grid override - handled via className approach below */
+  .responsive-grid-stack {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* -- Responsive utility classes for inline-styled elements -- */
+.responsive-grid-stack {
+  display: grid;
+  gap: 24px;
+}
+
+@media (max-width: 768px) {
+  .responsive-grid-stack {
+    grid-template-columns: 1fr !important;
+    gap: 16px;
+  }
+}
+
+/* ============================================================
+   SIDEBAR RESPONSIVE BEHAVIOR - Touch-friendly
+   ============================================================ */
+@media (max-width: 768px) {
+  .sidebar-header {
+    padding: 12px;
+  }
+
+  .sidebar-logo .logo-text {
+    height: 20px !important;
+  }
+
+  .nav-link {
+    padding: 12px 14px;
+    min-height: 44px;
+  }
+
+  .nav-section {
+    padding: 0 8px;
+    margin-bottom: 16px;
+  }
+}
+
+/* ============================================================
+   MARKO AI CHAT PAGE - Full responsive
+   ============================================================ */
+@media (max-width: 768px) {
+
+  /* Marko page main layout => full width */
+  .marko-voice-bar {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .marko-toolbar-btn {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 480px) {
+  .marko-voice-bar {
+    flex-wrap: wrap;
+  }
+}
+
+/* ============================================================
+   MARKO MODAL - Mobile fullscreen
+   ============================================================ */
+@media (max-width: 768px) {
+  .marko-overlay {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .marko-panel {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 95vh !important;
+    border-radius: 16px 16px 0 0 !important;
+    margin: 0 !important;
+  }
+
+  .marko-prompts-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .marko-welcome h3 {
+    font-size: 18px;
+  }
+
+  .marko-welcome p {
+    font-size: 13px;
+  }
+
+  .marko-input {
+    font-size: 14px;
+  }
+
+  .marko-capabilities {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .marko-cap-item {
+    font-size: 10px;
+    padding: 4px 6px;
+  }
+}
+
+/* ============================================================
+   TOP BAR - RESPONSIVE
+   ============================================================ */
+@media (max-width: 640px) {
+  .top-bar-actions {
+    gap: 6px;
+  }
+
+  .user-avatar {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 13px;
+  }
+}
+
+/* ============================================================
+   INSIGHTS PAGE - RESPONSIVE GRIDS
+   ============================================================ */
+@media (max-width: 768px) {
+  .social-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .kpi-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ============================================================
+   REPORTS & WORKPLACES PAGES - RESPONSIVE
+   ============================================================ */
+@media (max-width: 1024px) {
+  .upgrade-plans {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .upgrade-plans {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ============================================================
+   GROWTH PLAN / PRICING - RESPONSIVE
+   ============================================================ */
+@media (max-width: 1024px) {
+  .pricing-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .pricing-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ============================================================
+   LOGIN PAGE - RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+  .login-container {
+    flex-direction: column !important;
+    padding: 16px !important;
+    gap: 24px !important;
+  }
+
+  .login-form-panel {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .login-branding {
+    display: none;
+  }
+}
+
+/* ============================================================
+   DATA TABLES - HORIZONTAL SCROLL ON MOBILE
+   ============================================================ */
+@media (max-width: 768px) {
+  .data-table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 8px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
+/* ============================================================
+   MODALS - RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+  .modal {
+    width: 95vw !important;
+    max-width: 95vw !important;
+    margin: 10px auto;
+    border-radius: 12px;
+  }
+
+  .modal-body {
+    padding: 16px;
+  }
+}
+
+/* ============================================================
+   ONBOARDING PAGE - RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+  .onboarding-form-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .full-width {
+    grid-column: span 1 !important;
+  }
+}
+
+/* ============================================================
+   SETTINGS PAGE - RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+  .settings-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .settings-sidebar {
+    display: none;
+  }
+}
+
+/* ============================================================
+   TOUCH TARGETS - WCAG 2.2 minimum 44px
+   ============================================================ */
+@media (pointer: coarse) {
+
+  .btn,
+  .filter-btn,
+  .tab,
+  .nav-link,
+  .top-bar-btn {
+    min-height: 44px;
+  }
+
+  .nav-link {
+    padding: 12px 14px;
+  }
+
+  .filter-btn {
+    padding: 10px 16px;
+  }
+
+  input,
+  textarea,
+  select {
+    min-height: 44px;
+    font-size: 16px;
+    /* Prevents iOS zoom on focus */
+  }
+}
+
+/* ============================================================
+   SAFE AREA - iPhone Notch / Dynamic Island
+   ============================================================ */
+@supports (padding: env(safe-area-inset-top)) {
+  .top-bar {
+    padding-top: max(12px, env(safe-area-inset-top));
+  }
+
+  .sidebar {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .page-content {
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+}
+
+/* ============================================================
+   PRINT STYLES
+   ============================================================ */
+@media print {
+
+  .sidebar,
+  .top-bar,
+  .mobile-menu-btn,
+  .sidebar-backdrop {
+    display: none !important;
+  }
+
+  .main-content {
+    margin-left: 0 !important;
+  }
+
+  body {
+    background: white;
+    color: black;
+  }
+}
+
+/* ============================================================
+   UNIVERSAL MOBILE GRID OVERRIDE
+   CSS !important DOES override inline styles.
+   This section forces ALL inline grids to stack on mobile.
+   ============================================================ */
+
+/* Phone: force ALL grids to single column */
+@media (max-width: 480px) {
+
+  /* Any element with inline grid-template-columns must stack */
+  .page-content [style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Fix footer grid */
+  footer[style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+    padding: 24px 16px !important;
+    gap: 24px !important;
+  }
+
+  /* Fix modal grids */
+  .modal [style*="grid-template-columns"],
+  .modal-body [style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Prevent horizontal scrolling */
+  .page-content {
+    overflow-x: hidden !important;
+  }
+
+  /* Fix page header flex on small screens */
+  .page-header {
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  /* Stat values smaller */
+  .stat-value {
+    font-size: 16px !important;
+  }
+
+  .stat-label {
+    font-size: 9px !important;
+  }
+}
+
+/* Tablet: force fixed-column grids to 2-col max */
+@media (max-width: 768px) {
+
+  /* Fixed multi-column grids → 2 col max */
+  .page-content [style*="gridTemplateColumns: 'repeat(3"],
+  .page-content [style*="gridTemplateColumns: 'repeat(4"],
+  .page-content [style*="repeat(3, 1fr)"],
+  .page-content [style*="repeat(4, 1fr)"] {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  /* 5-column data grids (Workplaces) → scroll */
+  .page-content [style*="2fr 1fr 1fr 1fr 80px"],
+  .page-content [style*="2fr 1fr 1fr 100px"] {
+    grid-template-columns: 1fr !important;
+    gap: 4px !important;
+  }
+
+  /* Fix minmax grids with too-large minimums */
+  .page-content [style*="minmax(340px"],
+  .page-content [style*="minmax(320px"],
+  .page-content [style*="minmax(400px"],
+  .page-content [style*="minmax(280px"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Footer on mobile */
+  footer[style*="gridTemplateColumns"] {
+    grid-template-columns: repeat(2, 1fr) !important;
+    padding: 28px 16px !important;
+    gap: 28px !important;
+  }
+
+  /* TopBar search - prevent overflow */
+  .rocky-search {
+    min-width: 0 !important;
+    flex: 1 1 0% !important;
+  }
+
+  .rocky-search-input {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  /* All card body text - prevent overflow */
+  .card,
+  .page-content {
+    overflow-wrap: break-word !important;
+    word-wrap: break-word !important;
+  }
+}
+
+/* ============================================================
+   SOURCES PAGE — Mobile Fix
+   ============================================================ */
+@media (max-width: 768px) {
+
+  /* Connected sources grid */
+  .page-content [style*="minmax(200px"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Browse sources grid */
+  .page-content [style*="minmax(220px"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Search input max-width */
+  .form-input[style*="maxWidth"] {
+    max-width: 100% !important;
+  }
+}
+
+/* ============================================================
+   INSIGHTS / OVERVIEW PAGE — Mobile Fix
+   ============================================================ */
+@media (max-width: 768px) {
+
+  /* KPI stat cards */
+  .page-content [style*="repeat(auto-fill, minmax(280px"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ============================================================
+   SETTINGS PAGE — Mobile Fix
+   ============================================================ */
+@media (max-width: 768px) {
+  .page-content [style*="gridTemplateColumns: '1fr 1fr'"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ============================================================
+   MARKO AI PAGE — Mobile Fix (Full Page Chat)
+   ============================================================ */
+@media (max-width: 768px) {
+
+  /* Make marko chat full width */
+  .page-content [style*="maxWidth: '560px'"],
+  .page-content [style*="max-width: 560px"] {
+    max-width: 100% !important;
+  }
+
+  /* Prompt grid */
+  .page-content [style*="gridTemplateColumns: 'repeat(2, 1fr)"],
+  .page-content [style*="repeat(2, 1fr)"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ============================================================
+   BILLING PAGE — Mobile Fix (4-col → 2-col → 1-col)
+   ============================================================ */
+@media (max-width: 1024px) {
+  .page-content [style*="repeat(4, 1fr)"] {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-content [style*="repeat(4, 1fr)"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ============================================================
+   AGGREGATIONS PAGE — Mobile Fix (3-col → 1-col)
+   ============================================================ */
+@media (max-width: 768px) {
+  .page-content [style*="repeat(3, 1fr)"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ============================================================
+   DESTINATIONS PAGE — Mobile Fix (400px minmax)
+   ============================================================ */
+@media (max-width: 768px) {
+  .page-content [style*="minmax(400px"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ============================================================
+   GLOBAL — Prevent any content overflow on mobile
+   ============================================================ */
+@media (max-width: 768px) {
+
+  html,
+  body {
+    overflow-x: hidden !important;
+  }
+
+  .main-content {
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+
+  .page-content {
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+    padding: 12px !important;
+  }
+
+  /* Fix all fixed-width elements */
+  img,
+  video,
+  iframe,
+  canvas,
+  svg {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  /* Prevent text overflow */
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  span,
+  div {
+    overflow-wrap: break-word !important;
+    word-break: break-word !important;
+  }
+
+  /* Modals should fit screen */
+  .modal-overlay .modal {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    margin: 12px !important;
+    max-height: 90vh !important;
+    overflow-y: auto !important;
+  }
+
+  /* Top bar flex wrap */
+  .top-bar {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  /* Hide keyboard shortcut badges */
+  .shortcut-key {
+    display: none !important;
+  }
+
+  /* Referral card */
+  .referral-card {
+    padding: 16px !important;
+  }
+
+  /* Growth plan pricing cards */
+  .plan-card {
+    padding: 16px !important;
+  }
+
+}
+
+/* ============================================================
+   RESPONSIVE LAYOUT CLASSES (Insights & Settings)
+   ============================================================ */
+
+.insights-layout {
+  display: flex;
+  gap: 0;
+}
+
+.insights-sidebar {
+  width: 280px;
+  border-right: 1px solid var(--border-default);
+  margin-left: -24px;
+  margin-top: -24px;
+  margin-bottom: -24px;
+  padding-top: 24px;
+  background: var(--bg-card);
+  flex-shrink: 0;
+}
+
+.insights-main {
+  flex: 1;
+  padding-left: 40px;
+  padding-top: 24px;
+  min-height: 60vh;
+}
+
+.settings-layout {
+  display: flex;
+  gap: 24px;
+}
+
+.settings-sidebar {
+  width: 220px;
+  flex-shrink: 0;
+}
+
+.settings-main {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+
+  /* Insights Mobile Layout */
+  .insights-layout {
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+
+  .insights-sidebar {
+    width: 100% !important;
+    border-right: none !important;
+    border-bottom: 1px solid var(--border-default) !important;
+    margin-left: -12px !important;
+    margin-top: -12px !important;
+    margin-bottom: 0 !important;
+    padding: 16px !important;
+    padding-bottom: 0 !important;
+    max-height: none !important;
+    overflow-y: visible !important;
+    flex-shrink: unset !important;
+  }
+
+  .insights-main {
+    padding-left: 0 !important;
+    padding-top: 16px !important;
+  }
+
+  /* Settings Mobile Layout */
+  .settings-layout {
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+
+  .settings-sidebar {
+    width: 100% !important;
+    display: flex !important;
+    overflow-x: auto !important;
+    padding-bottom: 8px !important;
+    flex-direction: row !important;
+    /* horizontal scroll */
+    gap: 8px !important;
+  }
+
+  .settings-sidebar-btn {
+    white-space: nowrap !important;
+    width: auto !important;
+  }
+
+  /* Profile card flex -> stack */
+  div[style*="gap: 20px"][style*="display: flex"][style*="align-items: center"] {
+    flex-direction: column !important;
+    text-align: center !important;
+    gap: 12px !important;
+  }
+
+  /* KPI Grid — 2 cols on mobile */
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  /* KPI card padding */
+  .kpi-card {
+    padding: 12px !important;
+  }
+
+  .kpi-value {
+    font-size: 18px !important;
+  }
+
+  /* Data tables — horizontal scroll */
+  .data-table {
+    display: block !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .data-table thead,
+  .data-table tbody,
+  .data-table tr {
+    display: table !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+  }
+
+  /* Top bar actions — compact */
+  .top-bar-actions {
+    gap: 4px !important;
+  }
+
+  .credits-badge {
+    font-size: 11px !important;
+    padding: 4px 8px !important;
+  }
+
+  .credits-badge span {
+    display: none !important;
+  }
+
+  /* Marko search bar - fit mobile */
+  .marko-search-container,
+  [class*="marko-search"],
+  [class*="rocky-search"] {
+    max-width: calc(100vw - 200px) !important;
+    min-width: 0 !important;
+  }
+
+  /* Fix inline flex containers that might overflow */
+  div[style*="display: flex"] {
+    min-width: 0 !important;
+  }
+
+  /* Account tab buttons wrap */
+  div[style*="display: flex"][style*="flex-wrap: wrap"] {
+    gap: 6px !important;
+  }
+
+  /* Bio text max-width fix */
+  div[style*="max-width: 500px"],
+  div[style*="max-width: 480px"],
+  div[style*="max-width: 440px"],
+  div[style*="max-width: 420px"] {
+    max-width: 100% !important;
+  }
+}
+
+/* ============================================================
+   SMALL PHONE BREAKPOINT — 360px and below (iPhone SE, etc.)
+   ============================================================ */
+@media (max-width: 360px) {
+  .kpi-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .top-bar {
+    padding: 8px 10px !important;
+  }
+
+  .page-content {
+    padding: 8px !important;
+  }
+
+  h1 {
+    font-size: 20px !important;
+  }
+
+  h2 {
+    font-size: 16px !important;
+  }
+
+  .mobile-menu-btn {
+    padding: 6px !important;
+  }
+}

@@ -4,13 +4,15 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { getOrCreateVikDashId, getNotifications, markNotificationsRead, acceptInvite, type VikDashNotification } from '@/lib/vikdashId';
-import { User, Settings, MessageSquare, LogOut, FileText, Home, Bot, Plus, Building2, LayoutDashboard, Database, Coins, HelpCircle, Bell } from 'lucide-react';
+import { User, Settings, MessageSquare, LogOut, FileText, Home, Bot, Plus, Building2, LayoutDashboard, Database, Coins, HelpCircle, Bell, Menu } from 'lucide-react';
+import { useMobileMenu } from '@/components/MobileMenuProvider';
 
 interface TopBarProps {
     children?: React.ReactNode;
 }
 
 const TopBar: React.FC<TopBarProps> = ({ children }) => {
+    const { toggleMobileMenu } = useMobileMenu();
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isSupportOpen, setIsSupportOpen] = useState(false);
@@ -120,6 +122,9 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
     return (
         <>
             <header className="top-bar">
+                <button className="mobile-menu-btn" onClick={toggleMobileMenu} aria-label="Open menu">
+                    <Menu size={22} />
+                </button>
                 {children}
 
                 <div className="top-bar-actions" style={{ marginLeft: 'auto' }}>

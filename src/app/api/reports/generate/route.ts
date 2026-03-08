@@ -3,6 +3,8 @@ import { getAdapter } from '@/lib/adapters';
 import { ProfileData, formatNumber, calculateGrade, estimateRank } from '@/lib/platform-adapter';
 import { computeAnalytics } from '@/lib/computed-analytics';
 import { fetchProfileSnapshot } from '@/lib/snapshot-service';
+import { auth } from "@/app/api/auth/[...nextauth]/route";
+import { getUserPlan } from "@/lib/planUtils";
 import fs from 'fs/promises';
 import path from 'path';
 
@@ -157,6 +159,14 @@ ${recentPostsHtml}
 
 export async function POST(req: NextRequest) {
     try {
+        const session = await auth();
+        if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+        const userPlan = getUserPlan(session?.user?.email, (session?.user as any)?.plan, (session?.user as any)?.planEndsAt);
+        if (userPlan === 'free') {
+            return NextResponse.json({ error: "Upgrade to Basic, Pro, or Enterprise to access Reports" }, { status: 403 });
+        }
+
         const body = await req.json();
         const { platform, handle, dateFrom, dateTo, reportTitle, format, userId } = body;
 

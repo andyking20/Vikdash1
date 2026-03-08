@@ -417,7 +417,7 @@ export default function Home() {
           </div>
 
           {/* Main Dashboard Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '32px', marginBottom: '40px' }}>
+          <div className="responsive-grid-stack" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '32px', marginBottom: '40px' }}>
             {/* Left: Marko AI Insights */}
             <div className="glass-effect transition-all group relative overflow-hidden" style={{ borderRadius: '24px', padding: '32px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-orange-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />

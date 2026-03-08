@@ -361,7 +361,7 @@ export default function InsightsPage() {
 
                 {/* -- Add Account Inline Form -- */}
                 {addingAccount === platformId && (
-                    <div style={{ padding: '16px 20px', borderRadius: '12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', marginBottom: '24px', display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <div style={{ padding: '16px 20px', borderRadius: '12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
                         <input
                             type="text"
                             placeholder={config.placeholder}
@@ -504,7 +504,7 @@ export default function InsightsPage() {
                             Enter your {config.name} username to fetch live analytics, engagement metrics, and performance insights — no login required.
                         </p>
 
-                        <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', width: '100%', maxWidth: '420px' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px', width: '100%', maxWidth: '420px', justifyContent: 'center' }}>
                             <input
                                 type="text"
                                 placeholder={config.placeholder}
@@ -758,7 +758,7 @@ export default function InsightsPage() {
 
                 {/* Add Account Inline Form */}
                 {addingAccount === 'youtube' && (
-                    <div style={{ padding: '16px 20px', borderRadius: '12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', marginBottom: '24px', display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <div style={{ padding: '16px 20px', borderRadius: '12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
                         <input
                             type="text"
                             placeholder={ytConfig.placeholder}
@@ -863,7 +863,7 @@ export default function InsightsPage() {
                         <p style={{ color: 'var(--text-muted)', marginBottom: '28px', maxWidth: '440px', lineHeight: 1.7, fontSize: '14px' }}>
                             Paste any YouTube channel URL or @handle to see real-time subscribers, views, videos, and more.
                         </p>
-                        <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', width: '100%', maxWidth: '480px' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '20px', width: '100%', maxWidth: '480px', justifyContent: 'center' }}>
                             <input
                                 type="text"
                                 placeholder={ytConfig.placeholder}
@@ -980,18 +980,9 @@ export default function InsightsPage() {
                     <MarkoSearch />
                 </TopBar>
 
-                <div className="page-content" style={{ display: 'flex', gap: '0' }}>
+                <div className="page-content insights-layout">
                     {/* Left Panel - Source Selection */}
-                    <div style={{
-                        width: '280px',
-                        borderRight: '1px solid var(--border-default)',
-                        marginLeft: '-24px',
-                        marginTop: '-24px',
-                        marginBottom: '-24px',
-                        paddingTop: '24px',
-                        background: 'var(--bg-card)',
-                        flexShrink: 0,
-                    }}>
+                    <div className="insights-sidebar">
                         {/* Google Connection */}
                         <div style={{ padding: '0 16px 16px', borderBottom: '1px solid var(--border-default)' }}>
                             <div style={{ marginBottom: '12px' }}>
@@ -1072,7 +1063,7 @@ export default function InsightsPage() {
                     </div>
 
                     {/* Right Panel */}
-                    <div style={{ flex: 1, paddingLeft: '40px', paddingTop: '24px', minHeight: '60vh' }}>
+                    <div className="insights-main">
                         {renderContent()}
                     </div>
                 </div>
