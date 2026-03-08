@@ -6,6 +6,14 @@ export function middleware(req: NextRequest) {
 
     // Public paths and API routes that DO NOT require authentication
     if (
+        pathname === '/' || // Allow the landing/hero page
+        pathname.startsWith('/pricing') ||
+        pathname.startsWith('/contact-us') ||
+        pathname.startsWith('/privacy') ||
+        pathname.startsWith('/terms') ||
+        pathname.startsWith('/cancellation-policy') ||
+        pathname.startsWith('/refund-policy') ||
+        pathname.startsWith('/data-deletion') ||
         pathname.startsWith('/_next') ||
         pathname.startsWith('/api/') || // API routes handle their own session verifications
         pathname.startsWith('/api') ||
