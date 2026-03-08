@@ -12,6 +12,7 @@ import { useSession, signIn } from 'next-auth/react';
 
 import { getOrCreateVikDashId } from '@/lib/vikdashId';
 import { getUserPlan } from '@/lib/planUtils';
+import { User, CreditCard, Settings, Sliders } from 'lucide-react';
 
 export default function SettingsPage() {
     const router = useRouter();
@@ -234,10 +235,10 @@ export default function SettingsPage() {
     };
 
     const tabs = [
-        { id: 'profile', label: 'Profile', icon: '👤' },
-        { id: 'subscription', label: 'Subscription', icon: '👤' },
-        { id: 'platform', label: 'Platform', icon: '👤' },
-        { id: 'notifications', label: 'Personalization', icon: '👤' },
+        { id: 'profile', label: 'Profile', icon: <User size={18} /> },
+        { id: 'subscription', label: 'Subscription', icon: <CreditCard size={18} /> },
+        { id: 'platform', label: 'Platform', icon: <Settings size={18} /> },
+        { id: 'notifications', label: 'Personalization', icon: <Sliders size={18} /> },
     ];
 
     return (
