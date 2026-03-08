@@ -30,8 +30,8 @@ export function middleware(req: NextRequest) {
 
     // If the user has NO session (not logged in at all via Google or Manually)
     if (!hasSession) {
-        // Redirect them completely outside the web application to the main landing page
-        return NextResponse.redirect('https://vikdash.com/');
+        // Redirect them to the login page
+        return NextResponse.redirect(new URL('/login', req.url));
     }
 
     // If session exists, let them proceed strictly to internal dashboard pages
