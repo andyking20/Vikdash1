@@ -7,30 +7,39 @@ const files = fs.readdirSync(kingDir).filter(f => f.endsWith('.html'));
 const internalFiles = new Set(files);
 
 function fixLinks(content) {
-    // 1. Fix relative links to .html files (including those with fragments like features.html#section)
-    content = content.replace(/href="([^"]+\.html)(#[^"]*)?"/g, (match, href, hash) => {
+    // 1. Fix both absolute-ish (/king/...) and relative links to .html files, stripping the extension
+    content = content.replace(/href="(\/king\/|)([^"]+\.html)(#[^"]*)?"/g, (match, prefix, href, hash) => {
         const fragment = hash || '';
-        if (!href.startsWith('http') && !href.startsWith('/') && internalFiles.has(href)) {
-            return `href="/king/${href}${fragment}"`;
+        const filename = href.split('/').pop();
+
+        if (internalFiles.has(filename)) {
+            if (filename === 'index.html') {
+                return `href="/king${fragment}"`;
+            }
+            const cleanName = filename.replace(/\.html$/, '');
+            return `href="/king/${cleanName}${fragment}"`;
         }
         return match;
     });
 
-    // 2. Also handle cases where index.html was omitted or just #fragment was used
-    // If it's features.html without href prefix
-    // (The previous regex should catch most, but let's be thorough)
+    // 2. Fix style.css and script.js (ensure absolute path)
+    content = content.replace(/href="(\/king\/|)style\.css"/g, 'href="/king/style.css"');
+    content = content.replace(/src="(\/king\/|)script\.js"/g, 'src="/king/script.js"');
 
-    // 3. Fix style.css and script.js if relative
-    content = content.replace(/href="style\.css"/g, 'href="/king/style.css"');
-    content = content.replace(/src="script\.js"/g, 'src="/king/script.js"');
+    // 3. Main site redirects
+    const redirects = {
+        'privacy-policy': '/privacy-policy',
+        'terms-of-service': '/terms-of-service',
+        'refund-policy': '/refund-policy',
+        'cancellation-policy': '/cancellation-policy',
+        'contact-us': '/contact-us',
+        'login': '/login'
+    };
 
-    // 4. Fix absolute links to main site routes
-    content = content.replace(/href="https:\/\/www\.vikdash\.com\/privacy-policy"/g, 'href="/privacy-policy"');
-    content = content.replace(/href="https:\/\/www\.vikdash\.com\/terms-of-service"/g, 'href="/terms-of-service"');
-    content = content.replace(/href="https:\/\/www\.vikdash\.com\/refund-policy"/g, 'href="/refund-policy"');
-    content = content.replace(/href="https:\/\/www\.vikdash\.com\/cancellation-policy"/g, 'href="/cancellation-policy"');
-    content = content.replace(/href="https:\/\/www\.vikdash\.com\/contact-us"/g, 'href="/contact-us"');
-    content = content.replace(/href="https:\/\/www\.vikdash\.com\/login"/g, 'href="/login"');
+    Object.keys(redirects).forEach(key => {
+        const regex = new RegExp(`href="https://www\\.vikdash\\.com/${key}"`, 'g');
+        content = content.replace(regex, `href="${redirects[key]}"`);
+    });
 
     return content;
 }
