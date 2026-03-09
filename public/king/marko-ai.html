@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marko AI — VikDash</title>
+
+    <!-- Dependencies -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="style.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        vik: {
+                            bg: '#050505',
+                            card: '#111111',
+                            red: '#FF2A2A',
+                            purple: '#7B61FF',
+                            orange: '#FF6B35',
+                            cyan: '#00D9FF',
+                            text: '#FFFFFF',
+                            sub: '#9CA3AF',
+                            border: 'rgba(255,255,255,0.08)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-vik-bg text-white font-sans selection:bg-vik-purple/30 overflow-x-hidden">
+
+    <!-- HEADER -->
+    <header class="fixed top-0 left-0 w-full z-50 bg-[#050505]/80 backdrop-blur-md border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <a href="index.html" class="flex items-center gap-3 group">
+                <div class="relative w-10 h-10">
+                    <div
+                        class="absolute inset-0 rounded-xl bg-gradient-to-br from-[#00D9FF]/35 via-white/10 to-[#FF2A2A]/20 blur-md opacity-80 group-hover:opacity-100 transition-opacity">
+                    </div>
+                    <div class="absolute inset-0 rounded-xl border border-white/10 bg-white/5"></div>
+                    <div class="absolute inset-0 rounded-xl flex items-center justify-center">
+                        <img src="https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/uploads/78204236-24c1-4c2b-81d2-ac1746985942/1772977076675-21644f18/vikdash_logo_black_bg_1772888763415.png"
+                            alt="VikDash" class="w-7 h-7 object-contain">
+                    </div>
+                </div>
+                <div class="leading-tight text-left">
+                    <div class="text-xl font-semibold tracking-tight">VikDash</div>
+                    <div class="text-[11px] text-[#9CA3AF]">Marketing intelligence</div>
+                </div>
+            </a>
+            <nav class="hidden lg:flex items-center gap-8">
+                <a href="features.html"
+                    class="text-sm font-medium text-vik-sub hover:text-white transition-colors">Features</a>
+                <a href="marko-ai.html"
+                    class="text-sm font-medium text-white hover:text-white transition-colors inline-flex items-center gap-1">
+                    Marko AI <iconify-icon icon="lucide:sparkles" class="text-vik-purple text-xs"></iconify-icon>
+                </a>
+                <a href="index.html#experience"
+                    class="text-sm font-medium text-vik-sub hover:text-white transition-colors">Experience</a>
+                <a href="pricing.html"
+                    class="text-sm font-medium text-vik-sub hover:text-white transition-colors">Pricing</a>
+            </nav>
+            <div class="flex items-center gap-3">
+                <a href="index.html"
+                    class="inline-flex h-10 px-5 rounded-lg bg-vik-red hover:bg-[#ff4444] text-white text-sm font-semibold items-center justify-center shadow-[0_0_18px_rgba(255,42,42,0.30)] transition-all">Get
+                    Started</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-32 pb-20 relative px-6 md:px-0">
+        <div class="max-w-7xl mx-auto px-4 lg:px-6">
+            <div class="mb-12">
+                <div
+                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-vik-purple/30 bg-vik-purple/10 mb-6">
+                    <iconify-icon icon="lucide:sparkles" class="text-vik-purple text-sm"></iconify-icon>
+                    <span class="text-xs font-semibold text-vik-purple tracking-wide uppercase">AI Engine</span>
+                </div>
+                <h1 class="text-4xl md:text-5xl lg:text-7xl font-bold leading-[1.1] tracking-tight mb-6">Meet Marko AI
+                </h1>
+                <p class="text-lg md:text-xl text-vik-sub leading-relaxed max-w-3xl">Your autonomous marketing
+                    strategist. Marko AI doesn't just show you data—it understands your business and delivers actionable
+                    intelligence in real-time.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+                <!-- Guide -->
+                <div class="lg:col-span-7 space-y-12">
+                    <section class="max-w-none">
+                        <h2 class="text-2xl font-bold mb-4">What is Marko AI?</h2>
+                        <p class="text-vik-sub leading-relaxed mb-6">
+                            Marko AI is a context-aware marketing intelligence engine built specifically for modern
+                            growth teams. By integrating directly with your social, ad, and analytics platforms, Marko
+                            identifies patterns that human analysts miss and suggests high-impact optimizations.
+                        </p>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+                            <div class="p-6 rounded-2xl bg-white/5 border border-white/5">
+                                <iconify-icon icon="lucide:brain" class="text-vik-purple text-2xl mb-4"></iconify-icon>
+                                <h3 class="font-bold mb-2">Trend Synthesis</h3>
+                                <p class="text-sm text-vik-sub">Marko scans millions of cross-platform data points to
+                                    identify emerging trends before they saturate your niche.</p>
+                            </div>
+                            <div class="p-6 rounded-2xl bg-white/5 border border-white/5">
+                                <iconify-icon icon="lucide:message-square"
+                                    class="text-vik-red text-2xl mb-4"></iconify-icon>
+                                <h3 class="font-bold mb-2">Natural Conversations</h3>
+                                <p class="text-sm text-vik-sub">Ask Marko anything in plain English. No complex SQL or
+                                    spreadsheet filtering required.</p>
+                            </div>
+                        </div>
+
+                        <h2 class="text-2xl font-bold mt-12 mb-4">Primary Use Cases</h2>
+                        <ul class="space-y-6">
+                            <li class="flex gap-4">
+                                <div
+                                    class="w-8 h-8 rounded-full bg-vik-purple/20 flex items-center justify-center shrink-0">
+                                    <span class="text-xs font-bold text-vik-purple">01</span>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold">Creative Optimization</h4>
+                                    <p class="text-sm text-vik-sub">Marko analyzes your best-performing visual elements
+                                        and suggests specific creative angles for your next campaign.</p>
+                                </div>
+                            </li>
+                            <li class="flex gap-4">
+                                <div
+                                    class="w-8 h-8 rounded-full bg-vik-red/20 flex items-center justify-center shrink-0">
+                                    <span class="text-xs font-bold text-vik-red">02</span>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold">Budget Reallocation</h4>
+                                    <p class="text-sm text-vik-sub">Detect low-performing ad sets automatically and get
+                                        suggestions on where to rebalance your spend for maximum ROAS.</p>
+                                </div>
+                            </li>
+                            <li class="flex gap-4">
+                                <div
+                                    class="w-8 h-8 rounded-full bg-[#00D9FF]/20 flex items-center justify-center shrink-0">
+                                    <span class="text-xs font-bold text-[#00D9FF]">03</span>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold">Competitor Benchmarking</h4>
+                                    <p class="text-sm text-vik-sub">Ask Marko how your engagement rate compares to
+                                        industry leaders and receive a gap analysis instantly.</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                </div>
+
+                <!-- Example Panel -->
+                <div class="lg:col-span-5">
+                    <div class="sticky top-32">
+                        <div
+                            class="glass-panel rounded-3xl p-6 border border-white/10 bg-[#111111]/40 backdrop-blur-xl shadow-2xl overflow-hidden relative">
+                            <div
+                                class="absolute inset-0 bg-gradient-to-br from-vik-purple/5 to-transparent pointer-events-none">
+                            </div>
+                            <div class="relative">
+                                <div class="flex items-center justify-between mb-6">
+                                    <div class="text-xs font-semibold text-vik-sub uppercase tracking-wider">Marko AI
+                                        Interaction</div>
+                                    <div class="flex gap-1.5">
+                                        <div class="w-2.5 h-2.5 rounded-full bg-white/10"></div>
+                                        <div class="w-2.5 h-2.5 rounded-full bg-white/10"></div>
+                                        <div class="w-2.5 h-2.5 rounded-full bg-white/10"></div>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-4">
+                                    <!-- User prompt -->
+                                    <div class="bg-white/5 border border-white/5 rounded-2xl p-4 ml-8">
+                                        <p class="text-sm italic">"Marko, why did my Instagram reach drop by 12%
+                                            yesterday?"</p>
+                                    </div>
+
+                                    <!-- Marko response -->
+                                    <div class="flex gap-3">
+                                        <div
+                                            class="w-8 h-8 rounded-full bg-vik-purple flex items-center justify-center shrink-0">
+                                            <iconify-icon icon="lucide:sparkles"
+                                                class="text-white text-xs"></iconify-icon>
+                                        </div>
+                                        <div
+                                            class="bg-vik-purple/10 border border-vik-purple/20 rounded-2xl rounded-tl-none p-4">
+                                            <p class="text-sm leading-relaxed mb-3">Hi! Based on your data, your reach
+                                                dropped primarily due to a lower <strong>first-hour engagement
+                                                    velocity</strong> on your latest post.</p>
+                                            <div class="space-y-2">
+                                                <div class="flex items-center gap-2 text-[11px] text-[#34D399]">
+                                                    <iconify-icon icon="lucide:check-circle"></iconify-icon>
+                                                    <span>Action: Repurpose that creative as a Reel with "Trending Audio
+                                                        X".</span>
+                                                </div>
+                                                <div class="flex items-center gap-2 text-[11px] text-vik-sub">
+                                                    <iconify-icon icon="lucide:lightbulb"></iconify-icon>
+                                                    <span>Insight: 8pm EST is performing 22% better than your current
+                                                        6pm post time.</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mt-8 pt-6 border-t border-white/5">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-xs text-vik-sub">Contextual Confidence</span>
+                                        <span class="text-xs text-vik-purple">98%</span>
+                                    </div>
+                                    <div class="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                                        <div class="h-full bg-vik-purple rounded-full" style="width: 98%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="pt-20 pb-10 border-t border-white/5 bg-[#050505]">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-12 mb-16">
+                <!-- Product -->
+                <div>
+                    <h4 class="text-white font-semibold mb-6">Product</h4>
+                    <ul class="space-y-4 text-sm text-vik-sub">
+                        <li><a href="features.html" class="hover:text-white transition-colors">Features</a></li>
+                        <li><a href="marko-ai.html" class="hover:text-white transition-colors">Marko AI</a></li>
+                        <li><a href="reports.html" class="hover:text-white transition-colors">Reports</a></li>
+                        <li><a href="public-analyzer.html" class="hover:text-white transition-colors">Public
+                                Analyzer</a></li>
+                        <li><a href="workspaces.html" class="hover:text-white transition-colors">Workspaces</a></li>
+                    </ul>
+                </div>
+                <!-- Company -->
+                <div>
+                    <h4 class="text-white font-semibold mb-6">Company</h4>
+                    <ul class="space-y-4 text-sm text-vik-sub">
+                        <li><a href="about.html" class="hover:text-white transition-colors">About</a></li>
+                        <li><a href="blog.html" class="hover:text-white transition-colors">Blog</a></li>
+                        <li><a href="https://www.vikdash.com/contact-us"
+                                class="hover:text-white transition-colors">Contact Us</a></li>
+                    </ul>
+                </div>
+                <!-- Resources -->
+                <div>
+                    <h4 class="text-white font-semibold mb-6">Resources</h4>
+                    <ul class="space-y-4 text-sm text-vik-sub">
+                        <li><a href="documentation.html" class="hover:text-white transition-colors">Documentation</a>
+                        </li>
+                        <li><a href="api-docs.html" class="hover:text-white transition-colors">API Docs</a></li>
+                        <li><a href="help-center.html" class="hover:text-white transition-colors">Help Center</a></li>
+                    </ul>
+                </div>
+                <!-- Legal -->
+                <div>
+                    <h4 class="text-white font-semibold mb-6">Legal</h4>
+                    <ul class="space-y-4 text-sm text-vik-sub">
+                        <li><a href="https://www.vikdash.com/privacy-policy"
+                                class="hover:text-white transition-colors">Privacy Policy</a>
+                        </li>
+                        <li><a href="https://www.vikdash.com/terms-of-service"
+                                class="hover:text-white transition-colors">Terms of Service</a></li>
+                        <li><a href="https://www.vikdash.com/refund-policy"
+                                class="hover:text-white transition-colors">Refund Policy</a></li>
+                        <li><a href="https://www.vikdash.com/cancellation-policy"
+                                class="hover:text-white transition-colors">Cancellation Policy</a></li>
+                        <li><a href="compliance.html" class="hover:text-white transition-colors">Compliance</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="pt-12 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-8">
+                <div class="flex items-center gap-3">
+                    <img src="https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/uploads/78204236-24c1-4c2b-81d2-ac1746985942/1772977076675-21644f18/vikdash_logo_black_bg_1772888763415.png"
+                        alt="VikDash" class="w-8 h-8">
+                    <div>
+                        <div class="font-semibold text-white">VikDash</div>
+                        <div class="text-xs text-vik-sub">© 2026 VikDash. All rights reserved.</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <a href="#"
+                        class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all group">
+                        <iconify-icon icon="simple-icons:x"
+                            class="text-[#9CA3AF] group-hover:text-white transition-colors"></iconify-icon>
+                    </a>
+                    <a href="#"
+                        class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-[#0A66C2]/20 hover:border-[#0A66C2]/40 transition-all group">
+                        <iconify-icon icon="lucide:linkedin"
+                            class="text-[#9CA3AF] group-hover:text-[#0A66C2] transition-colors"></iconify-icon>
+                    </a>
+                    <a href="#"
+                        class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-pink-500/10 hover:border-pink-500/20 transition-all group">
+                        <iconify-icon icon="lucide:instagram"
+                            class="text-[#9CA3AF] group-hover:text-pink-500 transition-colors"></iconify-icon>
+                    </a>
+                    <a href="#"
+                        class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-red-500/10 hover:border-red-500/20 transition-all group">
+                        <iconify-icon icon="lucide:youtube"
+                            class="text-[#9CA3AF] group-hover:text-red-500 transition-colors"></iconify-icon>
+                    </a>
+                    <a href="#"
+                        class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-[#1877F2]/10 hover:border-[#1877F2]/20 transition-all group">
+                        <iconify-icon icon="lucide:facebook"
+                            class="text-[#9CA3AF] group-hover:text-[#1877F2] transition-colors"></iconify-icon>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>
