@@ -8,7 +8,7 @@ export function middleware(req: NextRequest) {
     if (
         pathname === '/' || // Allow the landing/hero page
         pathname === '/hero' ||
-        pathname === '/king' ||
+        pathname.startsWith('/king') ||
         pathname.startsWith('/pricing') ||
         pathname.startsWith('/contact-us') ||
         pathname.startsWith('/privacy') ||
@@ -25,7 +25,8 @@ export function middleware(req: NextRequest) {
         pathname.endsWith('.jpg') ||
         pathname.endsWith('.svg') ||
         pathname.endsWith('.html') ||
-        pathname.endsWith('.js')
+        pathname.endsWith('.js') ||
+        pathname.endsWith('.css')
     ) {
         return NextResponse.next();
     }

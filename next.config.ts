@@ -1,15 +1,20 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   typescript: {
-    // We ignore errors during the CI/CD build to ensure deployment proceeds
     ignoreBuildErrors: true,
   },
   eslint: {
-    // Similarly, we ignore lint errors while pushing for immediate deployment
     ignoreDuringBuilds: true,
   },
   async rewrites() {
-    return [
+    const kingPages = [
+      'about', 'api-docs', 'blog', 'compliance', 'cookie-policy',
+      'documentation', 'features', 'help-center', 'marko-ai',
+      'pricing', 'privacy-policy', 'public-analyzer', 'reports',
+      'workspaces'
+    ];
+
+    const rewrites = [
       {
         source: '/king',
         destination: '/king/index.html',
@@ -19,6 +24,15 @@ const nextConfig = {
         destination: '/landing.html',
       }
     ];
+
+    kingPages.forEach(page => {
+      rewrites.push({
+        source: `/king/${page}`,
+        destination: `/king/${page}.html`,
+      });
+    });
+
+    return rewrites;
   },
 };
 
