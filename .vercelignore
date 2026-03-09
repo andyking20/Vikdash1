@@ -1,0 +1,5 @@
+# Ignore everything outside the project
+../*
+node_modules/
+.next/
+.git/
