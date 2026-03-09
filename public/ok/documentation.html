@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentation — VikDash</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="bg-[#050505] text-white font-sans overflow-x-hidden">
+    <header class="fixed top-0 left-0 w-full z-50 bg-[#050505]/80 backdrop-blur-md border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <a href="index.html" class="flex items-center gap-3 group">
+                <div class="relative w-10 h-10">
+                    <div
+                        class="absolute inset-0 rounded-xl bg-gradient-to-br from-[#00D9FF]/35 via-white/10 to-[#FF2A2A]/20 blur-md opacity-80 group-hover:opacity-100 transition-opacity">
+                    </div>
+                    <div class="absolute inset-0 rounded-xl border border-white/10 bg-white/5"></div>
+                    <div class="absolute inset-0 rounded-xl flex items-center justify-center">
+                        <img src="https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/uploads/78204236-24c1-4c2b-81d2-ac1746985942/1772977076675-21644f18/vikdash_logo_black_bg_1772888763415.png"
+                            alt="VikDash" class="w-7 h-7 object-contain">
+                    </div>
+                </div>
+                <div class="leading-tight text-left">
+                    <div class="text-xl font-semibold tracking-tight">VikDash</div>
+                    <div class="text-[11px] text-[#9CA3AF]">Marketing intelligence</div>
+                </div>
+            </a>
+            <nav class="hidden lg:flex items-center gap-8">
+                <a href="features.html"
+                    class="text-sm font-medium text-vik-sub hover:text-white transition-colors">Features</a>
+                <a href="marko-ai.html"
+                    class="text-sm font-medium text-vik-sub hover:text-white transition-colors inline-flex items-center gap-1">
+                    Marko AI <iconify-icon icon="lucide:sparkles" class="text-vik-purple text-xs"></iconify-icon>
+                </a>
+                <a href="index.html#experience"
+                    class="text-sm font-medium text-vik-sub hover:text-white transition-colors">Experience</a>
+                <a href="pricing.html"
+                    class="text-sm font-medium text-vik-sub hover:text-white transition-colors">Pricing</a>
+            </nav>
+            <div class="flex items-center gap-3">
+                <a href="https://www.vikdash.com/login"
+                    class="hidden md:inline-flex h-10 px-4 rounded-lg text-sm font-medium text-white hover:text-vik-sub transition-colors items-center">Login</a>
+                <a href="https://www.vikdash.com/login"
+                    class="inline-flex h-10 px-5 rounded-lg bg-vik-red hover:bg-[#ff4444] text-white text-sm font-semibold items-center justify-center shadow-[0_0_18px_rgba(255,42,42,0.30)] transition-all">Start
+                    Free</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-32 pb-20 px-6">
+        <div class="max-w-4xl mx-auto">
+            <div class="mb-12">
+                <div
+                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#00D9FF]/30 bg-[#00D9FF]/10 mb-6">
+                    <iconify-icon icon="lucide:book-open" class="text-[#00D9FF] text-sm"></iconify-icon>
+                    <span class="text-xs font-semibold text-[#00D9FF] tracking-wide uppercase">RESOURCES</span>
+                </div>
+                <h1 class="text-4xl md:text-5xl lg:text-7xl font-bold tracking-tight mb-6">Documentation</h1>
+                <p class="text-lg md:text-xl text-[#9CA3AF] leading-relaxed max-w-3xl">Comprehensive guides, legal
+                    frameworks, and technical documentation for the VikDash ecosystem.</p>
+            </div>
+
+            <div class="space-y-12">
+                <section class="p-8 rounded-3xl bg-white/5 border border-white/10">
+                    <h2 class="text-2xl font-bold mb-4">Getting Started</h2>
+                    <p class="text-[#9CA3AF] mb-6">Learn how to connect your first data source and configure Marko AI
+                        for your specific business goals.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <a href="#"
+                            class="p-4 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors flex items-center gap-3">
+                            <iconify-icon icon="lucide:arrow-right-circle" class="text-[#00D9FF]"></iconify-icon>
+                            <span class="text-sm">Platform Connection Guide</span>
+                        </a>
+                        <a href="#"
+                            class="p-4 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors flex items-center gap-3">
+                            <iconify-icon icon="lucide:arrow-right-circle" class="text-[#00D9FF]"></iconify-icon>
+                            <span class="text-sm">Workspace Setup & Roles</span>
+                        </a>
+                    </div>
+                </section>
+
+                <section class="p-8 rounded-3xl bg-white/5 border border-white/10">
+                    <h2 class="text-2xl font-bold mb-4">Legal & Compliance</h2>
+                    <p class="text-[#9CA3AF] mb-6">VikDash is registered and operates as a professional intelligence
+                        company. We adhere to all international data protection and copyright laws.</p>
+                    <ul class="space-y-3">
+                        <li class="flex items-start gap-3">
+                            <iconify-icon icon="lucide:check-shield" class="text-[#34D399] mt-1"></iconify-icon>
+                            <span class="text-sm text-[#9CA3AF]">Registered for global operations under VikDash
+                                Intelligence.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <iconify-icon icon="lucide:check-shield" class="text-[#34D399] mt-1"></iconify-icon>
+                            <span class="text-sm text-[#9CA3AF]">Full copyright protection on all generated reports and
+                                AI insights.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <iconify-icon icon="lucide:check-shield" class="text-[#34D399] mt-1"></iconify-icon>
+                            <span class="text-sm text-[#9CA3AF]">SOC 2 Type II compliant data handling.</span>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="pt-20 pb-10 border-t border-white/5 bg-[#050505]">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-12 mb-16 px-4 md:px-0">
+                <div>
+                    <h4 class="text-white font-semibold mb-6">Product</h4>
+                    <ul class="space-y-4 text-sm text-[#9CA3AF]">
+                        <li><a href="features.html" class="hover:text-white transition-colors">Features</a></li>
+                        <li><a href="marko-ai.html" class="hover:text-white transition-colors">Marko AI</a></li>
+                        <li><a href="reports.html" class="hover:text-white transition-colors">Reports</a></li>
+                        <li><a href="public-analyzer.html" class="hover:text-white transition-colors">Public
+                                Analyzer</a></li>
+                        <li><a href="workspaces.html" class="hover:text-white transition-colors">Workspaces</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white font-semibold mb-6">Company</h4>
+                    <ul class="space-y-4 text-sm text-[#9CA3AF]">
+                        <li><a href="about.html" class="hover:text-white transition-colors">About</a></li>
+                        <li><a href="blog.html" class="hover:text-white transition-colors">Blog</a></li>
+                        <li><a href="https://www.vikdash.com/contact-us"
+                                class="hover:text-white transition-colors">Contact Us</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white font-semibold mb-6">Resources</h4>
+                    <ul class="space-y-4 text-sm text-[#9CA3AF]">
+                        <li><a href="documentation.html" class="hover:text-white transition-colors">Documentation</a>
+                        </li>
+                        <li><a href="api-docs.html" class="hover:text-white transition-colors">API Docs</a></li>
+                        <li><a href="help-center.html" class="hover:text-white transition-colors">Help Center</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white font-semibold mb-6">Legal</h4>
+                    <ul class="space-y-4 text-sm text-[#9CA3AF]">
+                        <li><a href="https://www.vikdash.com/privacy-policy"
+                                class="hover:text-white transition-colors">Privacy Policy</a>
+                        </li>
+                        <li><a href="https://www.vikdash.com/terms-of-service"
+                                class="hover:text-white transition-colors">Terms of Service</a></li>
+                        <li><a href="https://www.vikdash.com/refund-policy"
+                                class="hover:text-white transition-colors">Refund Policy</a></li>
+                        <li><a href="https://www.vikdash.com/cancellation-policy"
+                                class="hover:text-white transition-colors">Cancellation Policy</a></li>
+                        <li><a href="compliance.html" class="hover:text-white transition-colors">Compliance</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="pt-12 border-t border-white/10 text-xs text-[#9CA3AF] text-center">© 2026 VikDash. All rights
+                reserved.</div>
+        </div>
+    </footer>
+</body>
+
+</html>

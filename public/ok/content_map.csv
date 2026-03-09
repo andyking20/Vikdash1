@@ -1,0 +1,33 @@
+data-gs-id,Content,Description
+page_title,VikDash — AI Marketing Intelligence Platform,The browser tab title
+brand_name,VikDash,The application name in the header
+brand_tagline,Marketing intelligence,Subtext below the logo
+nav_features,Features,Navigation link text
+nav_marco,Marko AI,Navigation link text with sparkles icon
+nav_experience,Experience,Navigation link text
+nav_pricing,Pricing,Navigation link text
+btn_login,Login,Login button text
+btn_start_free,Start Free,Primary CTA in header
+hero_badge,Powered by Marko AI,Floating badge above hero title
+hero_title,"The Ultimate AI Marketing Intelligence Platform for the AI Era",Main headline
+hero_desc,"Analyze marketing campaigns, track real-time social performance, and generate automated intelligence reports. Unify your entire digital footprint into one powerful, interactive dashboard.",Hero subheadline
+hero_cta_primary,Start Free Analysis,Main button text
+hero_cta_secondary,Ask Marko AI,Secondary button text
+dashboard_title,Unified Marketing Dashboard,Title inside the dashboard card
+dashboard_subtitle,All platforms • One view,Subtitle inside the dashboard card
+insights_card_title,Marko AI Insights,Title for the AI section
+insights_card_subtitle,Auto-generated recommendations,Subtitle for the AI section
+insights_card_btn,Ask Marko,Button inside AI section
+apps_card_title,Connected Apps,Title for apps section
+apps_card_subtitle,Data streams active,Subtitle for apps section
+apps_card_footer,Encrypted data processing,Shield text at bottom of apps card
+marco_ai_title,Unlock Insights with Marko AI,Section header for Chat
+marco_ai_desc,Supercharge your strategy with on-demand marketing insights. Start exploring instantly.,Section subheader for Chat
+chat_welcome_msg,"Hi — I’m Marko. Ask anything about growth, competitors, or reports. Try:",In-chat welcome text
+chat_prompt_1,“What should I post next week?”,First interactive prompt bubble
+chat_prompt_2,“Summarize my top-performing ads.”,Second interactive prompt bubble
+experience_title,Experience Next-Generation Marketing Analytics,Feature section title
+experience_desc,Discover the power of our interactive platform. No static mockups—experience real-time insights instantly.,Feature section description
+pricing_title,Transparent Pricing for Every Team,Pricing section title
+pricing_desc,"Start free, upgrade when you're ready.",Pricing section description
+footer_copyright,© 2025 VikDash. All rights reserved.,Bottom copyright text

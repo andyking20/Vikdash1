@@ -1,0 +1,3 @@
+@echo off
+echo Starting VikDash Landing Page on http://localhost:1000...
+npm run landing

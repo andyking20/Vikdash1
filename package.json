@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "landing": "npx http-server ./export_landing -p 1000"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
