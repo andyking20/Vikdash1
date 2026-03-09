@@ -1,11 +1,11 @@
-import type { NextConfig } from "next";
-
-const nextConfig: NextConfig = {
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   typescript: {
+    // We ignore errors during the CI/CD build to ensure deployment proceeds
     ignoreBuildErrors: true,
   },
-  // @ts-ignore
   eslint: {
+    // Similarly, we ignore lint errors while pushing for immediate deployment
     ignoreDuringBuilds: true,
   },
   async rewrites() {
