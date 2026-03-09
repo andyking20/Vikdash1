@@ -1,0 +1,1024 @@
+<!-- MARKO AI CHAT (kept, lighter) -->
+      <section id="marco-ai" class="py-20 relative">
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[700px] bg-vik-purple/5 blur-[130px]"></div>
+        <div class="max-w-4xl mx-auto px-6">
+          <div class="text-center mb-12 reveal">
+            <h2 class="text-3xl md:text-5xl font-semibold tracking-tight">Unlock Insights with Marko AI</h2>
+            <p class="mt-4 text-vik-sub text-lg">Supercharge your strategy with on-demand marketing insights. Start exploring instantly.</p>
+          </div>
+
+          <div class="glow-window" data-glow="">
+            <div class="glow-inner glass-panel rounded-3xl border border-white/10 overflow-hidden flex flex-col h-[560px] shadow-2xl relative reveal">
+              <div class="h-16 border-b border-white/10 flex items-center px-6 justify-between bg-[#0b0b0b]">
+                <div class="flex items-center gap-3">
+                  <span class="relative flex h-3 w-3">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                  </span>
+                  <span class="font-semibold">Marko AI</span>
+                </div>
+                <div class="text-xs text-vik-sub inline-flex items-center gap-1">
+                  <iconify-icon icon="lucide:lock"></iconify-icon>
+                  Encrypted &amp; private
+                </div>
+              </div>
+
+              <div id="chat-history" class="flex-1 p-6 overflow-y-auto flex flex-col gap-6">
+                <div class="flex gap-4 max-w-[88%]">
+                  <div class="w-10 h-10 rounded-full bg-gradient-to-br from-vik-red to-vik-purple flex items-center justify-center shrink-0 shadow-lg">
+                    <iconify-icon icon="lucide:sparkles" class="text-white"></iconify-icon>
+                  </div>
+                  <div class="bg-white/5 border border-white/10 rounded-2xl rounded-tl-none p-4">
+                    <p class="text-sm leading-relaxed">Hi — I’m Marko. Ask anything about growth, competitors, or reports. Try:</p>
+                    <div class="flex flex-wrap gap-2 mt-3">
+                      <button type="button" class="demo-prompt text-xs px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-left">“What should I post next week?”</button>
+                      <button type="button" class="demo-prompt text-xs px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-left">“Summarize my top-performing ads.”</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="typing-indicator" class="hidden px-6 pb-4">
+                <div class="flex gap-4 max-w-[88%]">
+                  <div class="w-10 h-10 rounded-full bg-gradient-to-br from-vik-red to-vik-purple flex items-center justify-center shrink-0">
+                    <iconify-icon icon="lucide:sparkles" class="text-white"></iconify-icon>
+                  </div>
+                  <div class="bg-white/5 border border-white/10 rounded-2xl rounded-tl-none p-4 flex items-center gap-1">
+                    <div class="w-2 h-2 rounded-full bg-vik-sub animate-bounce"></div>
+                    <div class="w-2 h-2 rounded-full bg-vik-sub animate-bounce" style="animation-delay:.18s"></div>
+                    <div class="w-2 h-2 rounded-full bg-vik-sub animate-bounce" style="animation-delay:.36s"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-4 bg-[#0b0b0b] border-t border-white/10">
+                <form id="chat-form" class="relative flex items-center">
+                  <input id="chat-input" type="text" placeholder="Type your marketing question…" autocomplete="off" class="focus-ring w-full bg-white/5 border border-white/10 rounded-xl h-14 pl-4 pr-14 text-sm transition-all placeholder:text-vik-sub/50">
+                  <button type="submit" class="absolute right-2 top-2 bottom-2 w-10 bg-vik-purple hover:bg-[#8a74ff] rounded-lg flex items-center justify-center transition-colors" aria-label="Send">
+                    <iconify-icon icon="lucide:send" class="text-white"></iconify-icon>
+                  </button>
+                </form>
+                <div class="text-center mt-3">
+                  <span id="query-counter" class="text-xs text-vik-sub">5 free queries remaining</span>
+                </div>
+              </div>
+
+              <div id="chat-modal" class="hidden absolute inset-0 bg-black/85 z-20 flex items-center justify-center p-6">
+                <div class="glass-panel p-8 rounded-2xl max-w-sm w-full text-center border border-vik-purple/30 shadow-[0_0_40px_rgba(123,97,255,0.25)]">
+                  <div class="w-16 h-16 rounded-full bg-vik-purple/20 flex items-center justify-center mx-auto mb-4">
+                    <iconify-icon icon="lucide:lock" class="text-2xl text-vik-purple"></iconify-icon>
+                  </div>
+                  <h3 class="text-xl font-semibold">Limit Reached</h3>
+                  <p class="mt-2 text-vik-sub text-sm">Create an account to continue using Marko AI and save your insights.</p>
+                  <a href="#signup" id="marcoai-createaccount-link" class="mt-6 inline-flex w-full h-12 bg-vik-purple hover:bg-[#8a74ff] rounded-lg text-white font-semibold items-center justify-center transition-colors">Create Free Account</a>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- EXPERIENCE: Feature showcase windows (NO screenshots) -->
+      <section id="experience" class="py-24 relative">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[980px] h-[640px] bg-vik-red/5 blur-[150px]"></div>
+        <div class="absolute -top-10 right-0 w-[520px] h-[520px] bg-vik-cyan/5 rounded-full blur-[150px]"></div>
+
+        <div class="max-w-7xl mx-auto px-6">
+          <div class="text-center mb-14 reveal">
+            <h2 class="text-3xl md:text-5xl font-semibold tracking-tight">Experience Next-Generation Marketing Analytics</h2>
+            <p class="mt-4 text-vik-sub text-lg">Discover the power of our interactive platform. No static mockups—experience real-time insights instantly.</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-8">
+
+            <!-- WINDOW 1: Public Analyzer -->
+            <article class="glow-window reveal" data-glow="">
+              <div class="glow-inner glass-panel rounded-3xl p-6">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-vik-red/15 border border-vik-red/25 flex items-center justify-center shadow-[0_0_18px_rgba(255,42,42,0.22)]">
+                      <iconify-icon icon="lucide:radar" class="text-vik-red text-xl"></iconify-icon>
+                    </div>
+                    <div>
+                      <div class="text-sm font-semibold">Public Analyzer</div>
+                      <div class="text-xs text-vik-sub">Instant profile intelligence</div>
+                    </div>
+                  </div>
+                  <span class="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-vik-sub">A+</span>
+                </div>
+
+                <div class="mt-5 rounded-2xl bg-[#0b0b0b] border border-white/10 p-4">
+                  <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-vik-orange/25 via-vik-red/10 to-vik-purple/15 border border-white/10 flex items-center justify-center">
+                      <iconify-icon icon="lucide:user" class="text-white text-2xl"></iconify-icon>
+                    </div>
+                    <div class="flex-1">
+                      <div class="flex items-center justify-between">
+                        <div>
+                          <div class="text-sm font-semibold">@nike</div>
+                          <div class="text-xs text-vik-sub">Public profile • Auto-fetched</div>
+                        </div>
+                        <div class="text-right">
+                          <div class="text-xs text-vik-sub">Rank</div>
+                          <div class="text-sm font-semibold">#502</div>
+                        </div>
+                      </div>
+                      <div class="mt-3 grid grid-cols-4 gap-2">
+                        <div class="rounded-xl bg-white/5 border border-white/10 p-2">
+                          <div class="text-[10px] text-vik-sub">Followers</div>
+                          <div class="text-sm font-semibold tabular-nums">85.0M</div>
+                        </div>
+                        <div class="rounded-xl bg-white/5 border border-white/10 p-2">
+                          <div class="text-[10px] text-vik-sub">Engagement</div>
+                          <div class="text-sm font-semibold text-green-400 tabular-nums">1.16%</div>
+                        </div>
+                        <div class="rounded-xl bg-white/5 border border-white/10 p-2">
+                          <div class="text-[10px] text-vik-sub">Reach</div>
+                          <div class="text-sm font-semibold tabular-nums">247K</div>
+                        </div>
+                        <div class="rounded-xl bg-white/5 border border-white/10 p-2">
+                          <div class="text-[10px] text-vik-sub">Posts</div>
+                          <div class="text-sm font-semibold tabular-nums">462</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="mt-4 grid grid-cols-5 gap-2 items-end h-16">
+                    <div class="h-[28%] bg-white/10 rounded-t"></div>
+                    <div class="h-[40%] bg-white/10 rounded-t"></div>
+                    <div class="h-[55%] bg-vik-red/40 rounded-t"></div>
+                    <div class="h-[72%] bg-vik-red/70 rounded-t"></div>
+                    <div class="h-[92%] bg-vik-red rounded-t shadow-[0_0_16px_rgba(255,42,42,0.45)]"></div>
+                  </div>
+
+                  <div class="mt-4 rounded-xl bg-white/5 border border-white/10 p-3">
+                    <div class="text-xs font-semibold">AI Notes</div>
+                    <div class="mt-1 text-xs text-vik-sub">Post every <span class="text-white font-semibold">1.0 days</span>. High-performing content clusters around product drops + athlete highlights.</div>
+                  </div>
+                </div>
+
+                <h3 class="mt-6 text-2xl font-semibold tracking-tight">Deep-Dive Social Analytics</h3>
+                <p class="mt-2 text-vik-sub">Instantly analyze public metrics, uncover audience engagement trends, and track competitor growth with precision.</p>
+              </div>
+            </article>
+
+            <!-- WINDOW 2: Social Insights -->
+            <article class="glow-window reveal" data-glow="">
+              <div class="glow-inner glass-panel rounded-3xl p-6">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-vik-purple/15 border border-vik-purple/25 flex items-center justify-center shadow-[0_0_18px_rgba(123,97,255,0.22)]">
+                      <iconify-icon icon="lucide:line-chart" class="text-vik-purple text-xl"></iconify-icon>
+                    </div>
+                    <div>
+                      <div class="text-sm font-semibold">Social Insights</div>
+                      <div class="text-xs text-vik-sub">Connected analytics</div>
+                    </div>
+                  </div>
+                  <span class="text-xs px-2.5 py-1 rounded-full bg-vik-red/15 border border-vik-red/25 text-vik-red inline-flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-vik-red"></span> LIVE
+                  </span>
+                </div>
+
+                <div class="mt-5 rounded-2xl bg-[#0b0b0b] border border-white/10 p-4">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <div class="text-sm font-semibold">Nike • @nike</div>
+                      <div class="text-xs text-vik-sub">Cross-platform overview</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <button type="button" class="tab-btn px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-vik-sub" data-tab="ig">Instagram</button>
+                      <button type="button" class="tab-btn px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-vik-sub" data-tab="yt">YouTube</button>
+                      <button type="button" class="tab-btn px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-vik-sub" data-tab="tt">TikTok</button>
+                    </div>
+                  </div>
+
+                  <div class="mt-4 grid grid-cols-2 gap-3">
+                    <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+                      <div class="text-[11px] text-vik-sub">Followers</div>
+                      <div class="mt-1 text-xl font-semibold tabular-nums" data-swap="followers">2.2M</div>
+                      <div class="mt-2 text-[11px] text-green-400">+0.39%</div>
+                    </div>
+                    <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+                      <div class="text-[11px] text-vik-sub">Views / Reach</div>
+                      <div class="mt-1 text-xl font-semibold tabular-nums" data-swap="views">394.9M</div>
+                      <div class="mt-2 text-[11px] text-vik-sub">7 days</div>
+                    </div>
+                    <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+                      <div class="text-[11px] text-vik-sub">Engagement</div>
+                      <div class="mt-1 text-xl font-semibold tabular-nums" data-swap="eng">0.48%</div>
+                      <div class="mt-2 text-[11px] text-vik-sub">Grade <span class="text-white font-semibold">A-</span></div>
+                    </div>
+                    <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+                      <div class="text-[11px] text-vik-sub">Growth</div>
+                      <div class="mt-1 text-xl font-semibold tabular-nums" data-swap="growth">+18.2%</div>
+                      <div class="mt-2 text-[11px] text-vik-sub">Rank <span class="text-white font-semibold">#1.3K</span></div>
+                    </div>
+                  </div>
+
+                  <!-- Minimal animated line chart (SVG) -->
+                  <div class="mt-4 rounded-2xl bg-white/5 border border-white/10 p-4">
+                    <div class="flex items-center justify-between">
+                      <div class="text-xs font-semibold">Engagement trend</div>
+                      <div class="text-[11px] text-vik-sub">last 14 days</div>
+                    </div>
+                    <div class="mt-3 h-20 relative">
+                      <svg viewBox="0 0 120 60" class="absolute inset-0 w-full h-full">
+                        <defs>
+                          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#FF6B35" stop-opacity="0.9"></stop>
+                            <stop offset="55%" stop-color="#FF2A2A" stop-opacity="0.75"></stop>
+                            <stop offset="100%" stop-color="#00D9FF" stop-opacity="0.55"></stop>
+                          </linearGradient>
+                        </defs>
+                        <path d="M0,44 C16,36 24,46 36,40 C48,34 58,38 72,26 C88,12 98,24 120,10" fill="none" stroke="url(#g1)" stroke-width="3" stroke-linecap="round" stroke-dasharray="240" stroke-dashoffset="240">
+                          <animate attributeName="stroke-dashoffset" from="240" to="0" dur="1.2s" fill="freeze"></animate>
+                        </path>
+                        <path d="M0,58 L0,44 C16,36 24,46 36,40 C48,34 58,38 72,26 C88,12 98,24 120,10 L120,58 Z" fill="url(#g1)" opacity="0.12"></path>
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                <h3 class="mt-6 text-2xl font-semibold tracking-tight">Track Your Social Performance</h3>
+                <p class="mt-2 text-vik-sub">Connect your accounts and monitor real-time analytics across all platforms.</p>
+              </div>
+            </article>
+
+            <!-- WINDOW 3: Reports -->
+            <article class="glow-window reveal" data-glow="">
+              <div class="glow-inner glass-panel rounded-3xl p-6">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shadow-[0_0_16px_rgba(255,255,255,0.08)]">
+                      <iconify-icon icon="lucide:file-text" class="text-white text-xl"></iconify-icon>
+                    </div>
+                    <div>
+                      <div class="text-sm font-semibold">Reports</div>
+                      <div class="text-xs text-vik-sub">Templates ΓåÆ exports</div>
+                    </div>
+                  </div>
+                  <span class="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-vik-sub">Enterprise</span>
+                </div>
+
+                <div class="mt-5 rounded-2xl bg-[#0b0b0b] border border-white/10 p-4">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <div class="text-sm font-semibold">Report Builder</div>
+                      <div class="text-xs text-vik-sub">User ID: WD-MM6BW84S-4TFH</div>
+                    </div>
+                    <div class="inline-flex items-center gap-2">
+                      <button type="button" class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-vik-sub hover:text-white transition-colors">PDF</button>
+                      <button type="button" class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-vik-sub hover:text-white transition-colors">CSV</button>
+                      <button type="button" class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-vik-sub hover:text-white transition-colors">PNG</button>
+                    </div>
+                  </div>
+
+                  <div class="mt-4 flex items-center gap-2">
+                    <span class="px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-xs font-semibold">My Reports</span>
+                    <span class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-vik-sub">Automated</span>
+                    <span class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-vik-sub">Templates</span>
+                    <span class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-vik-sub">Archived</span>
+                  </div>
+
+                  <div class="mt-4 grid grid-cols-2 gap-3">
+                    <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+                      <div class="flex items-center justify-between">
+                        <div>
+                          <div class="text-sm font-semibold">Instagram — Weekly</div>
+                          <div class="text-xs text-vik-sub">Performance + growth</div>
+                        </div>
+                        <button type="button" class="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors" aria-label="Download">
+                          <iconify-icon icon="lucide:download" class="text-white"></iconify-icon>
+                        </button>
+                      </div>
+                      <div class="mt-3">
+                        <div class="text-[11px] text-vik-sub">Generating…</div>
+                        <div class="mt-2 h-2 rounded-full bg-white/10 overflow-hidden">
+                          <div class="h-full w-[68%] bg-gradient-to-r from-vik-orange to-vik-red shadow-[0_0_16px_rgba(255,42,42,0.35)]"></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+                      <div class="flex items-center justify-between">
+                        <div>
+                          <div class="text-sm font-semibold">Google Ads — ROAS</div>
+                          <div class="text-xs text-vik-sub">Attribution summary</div>
+                        </div>
+                        <span class="text-[11px] px-2 py-1 rounded-full bg-vik-purple/15 text-vik-purple border border-vik-purple/20">Auto</span>
+                      </div>
+                      <div class="mt-3 grid grid-cols-2 gap-2">
+                        <div class="rounded-xl bg-white/5 border border-white/10 p-2">
+                          <div class="text-[10px] text-vik-sub">Spend</div>
+                          <div class="text-sm font-semibold">$12.4k</div>
+                        </div>
+                        <div class="rounded-xl bg-white/5 border border-white/10 p-2">
+                          <div class="text-[10px] text-vik-sub">ROAS</div>
+                          <div class="text-sm font-semibold text-green-400">3.2x</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="mt-4 rounded-2xl bg-gradient-to-br from-vik-red/15 to-vik-purple/10 border border-white/10 p-4">
+                    <div class="text-xs font-semibold">AI Summary</div>
+                    <div class="mt-2 text-xs text-vik-sub">Video creatives drove <span class="text-white font-semibold">80%</span> of conversions. Reallocate budget toward high-retention variants to protect ROAS.</div>
+                  </div>
+
+                  <div class="mt-4">
+                    <button type="button" class="w-full h-11 rounded-xl bg-white text-black font-semibold hover:bg-gray-200 transition-colors">Create Another Report</button>
+                  </div>
+                </div>
+
+                <h3 class="mt-6 text-2xl font-semibold tracking-tight">Automated Executive Reports</h3>
+                <p class="mt-2 text-vik-sub">Instantly generate beautiful, investor-ready analytics and campaign performance reports.</p>
+              </div>
+            </article>
+
+            <!-- WINDOW 4: Workspaces -->
+            <article class="glow-window reveal" data-glow="">
+              <div class="glow-inner glass-panel rounded-3xl p-6">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shadow-[0_0_18px_rgba(255,42,42,0.14)]">
+                      <iconify-icon icon="lucide:layout-dashboard" class="text-white text-xl"></iconify-icon>
+                    </div>
+                    <div>
+                      <div class="text-sm font-semibold">Workspaces</div>
+                      <div class="text-xs text-vik-sub">Live collaboration</div>
+                    </div>
+                  </div>
+                  <span class="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-vik-sub inline-flex items-center gap-1">
+                    <iconify-icon icon="lucide:github" class="text-sm"></iconify-icon>
+                    Synced
+                  </span>
+                </div>
+
+                <div class="mt-5 rounded-2xl bg-[#0b0b0b] border border-white/10 p-4">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <div class="text-sm font-semibold">Workspace: Launch Ops</div>
+                      <div class="text-xs text-vik-sub">Unified analytics • AI threads</div>
+                    </div>
+                    <span class="text-[11px] px-2 py-1 rounded-full bg-vik-red/15 text-vik-red border border-vik-red/20">Marko AI</span>
+                  </div>
+
+                  <div class="mt-4 grid grid-cols-4 gap-2">
+                    <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+                      <div class="text-[10px] text-vik-sub">Members</div>
+                      <div class="text-lg font-semibold">8</div>
+                    </div>
+                    <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+                      <div class="text-[10px] text-vik-sub">Reports</div>
+                      <div class="text-lg font-semibold">42</div>
+                    </div>
+                    <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+                      <div class="text-[10px] text-vik-sub">Platforms</div>
+                      <div class="text-lg font-semibold">6</div>
+                    </div>
+                    <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+                      <div class="text-[10px] text-vik-sub">AI Threads</div>
+                      <div class="text-lg font-semibold">19</div>
+                    </div>
+                  </div>
+
+                  <div class="mt-4 grid grid-cols-2 gap-3">
+                    <div class="rounded-2xl bg-[#090909] border border-white/10 p-4">
+                      <div class="flex items-center justify-between">
+                        <div class="text-sm font-semibold">Team Members</div>
+                        <div class="text-xs text-vik-sub">Role-based</div>
+                      </div>
+                      <div class="mt-3 space-y-3">
+                        <div class="flex items-center gap-3">
+                          <div class="w-9 h-9 rounded-full bg-white/10 border border-white/10 flex items-center justify-center">
+                            <iconify-icon icon="lucide:user" class="text-white"></iconify-icon>
+                          </div>
+                          <div class="flex-1">
+                            <div class="text-sm font-semibold">Aisha</div>
+                            <div class="text-xs text-vik-sub">Growth lead</div>
+                          </div>
+                          <span class="text-[11px] px-2 py-1 rounded-full bg-vik-red/15 text-vik-red border border-vik-red/20">Admin</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                          <div class="w-9 h-9 rounded-full bg-white/10 border border-white/10 flex items-center justify-center">
+                            <iconify-icon icon="lucide:user" class="text-white"></iconify-icon>
+                          </div>
+                          <div class="flex-1">
+                            <div class="text-sm font-semibold">Noah</div>
+                            <div class="text-xs text-vik-sub">Performance</div>
+                          </div>
+                          <span class="text-[11px] px-2 py-1 rounded-full bg-white/5 text-white border border-white/10">Editor</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                          <div class="w-9 h-9 rounded-full bg-white/10 border border-white/10 flex items-center justify-center">
+                            <iconify-icon icon="lucide:user" class="text-white"></iconify-icon>
+                          </div>
+                          <div class="flex-1">
+                            <div class="text-sm font-semibold">Mina</div>
+                            <div class="text-xs text-vik-sub">Agency partner</div>
+                          </div>
+                          <span class="text-[11px] px-2 py-1 rounded-full bg-vik-purple/15 text-vik-purple border border-vik-purple/20">Viewer</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="rounded-2xl bg-[#090909] border border-white/10 p-4">
+                      <div class="flex items-center justify-between">
+                        <div class="text-sm font-semibold">Latest Activity</div>
+                        <div class="text-xs text-vik-sub">Live updates</div>
+                      </div>
+                      <div class="mt-3 space-y-3 text-sm">
+                        <div class="flex items-start gap-3">
+                          <span class="mt-1 w-2 h-2 rounded-full bg-vik-red"></span>
+                          <div>
+                            <div class="font-semibold">Competitor spike detected</div>
+                            <div class="text-xs text-vik-sub">@adidas engagement +18% over 48h</div>
+                          </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                          <span class="mt-1 w-2 h-2 rounded-full bg-vik-purple"></span>
+                          <div>
+                            <div class="font-semibold">Marko AI report generated</div>
+                            <div class="text-xs text-vik-sub">Q3 Campaign ROI exported to PDF</div>
+                          </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                          <span class="mt-1 w-2 h-2 rounded-full bg-green-400"></span>
+                          <div>
+                            <div class="font-semibold">UTM conventions synced</div>
+                            <div class="text-xs text-vik-sub">Pulled from GitHub: vikdash/ops</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="mt-4 text-xs text-vik-sub inline-flex items-center gap-2">
+                    <iconify-icon icon="lucide:shield" class="text-vik-sub"></iconify-icon>
+                    Intelligent AI Agent • Context-Aware Insights • Secure & Private
+                  </div>
+                </div>
+
+                <h3 class="mt-6 text-2xl font-semibold tracking-tight">Seamless Team Collaboration</h3>
+                <p class="mt-2 text-vik-sub">Empower your marketing team with secure, real-time shared workspaces and continuous AI-driven insights.</p>
+              </div>
+            </article>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- PRICING -->
+      <section id="pricing" class="py-24 relative">
+        <div class="absolute -top-24 left-12 w-[560px] h-[560px] bg-vik-red/7 rounded-full blur-[160px]"></div>
+        <div class="max-w-7xl mx-auto px-6">
+          <div class="text-center mb-14 reveal">
+            <h2 class="text-3xl md:text-5xl font-semibold tracking-tight">Transparent Pricing for Every Team</h2>
+            <p class="mt-4 text-vik-sub text-lg">Start free, upgrade when you're ready.</p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-8 max-w-6xl mx-auto">
+
+            <div class="glass-panel rounded-3xl p-8 border border-white/10 reveal">
+              <div class="flex items-start justify-between">
+                <div>
+                  <h3 class="text-xl font-semibold">Starter</h3>
+                  <p class="mt-1 text-sm text-vik-sub">Perfect for individuals</p>
+                </div>
+                <span class="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-vik-sub">Free</span>
+              </div>
+
+              <div class="mt-6">
+                <div class="text-4xl font-semibold">$0</div>
+                <div class="text-sm text-vik-sub mt-1">No credit card required</div>
+              </div>
+
+              <ul class="mt-8 space-y-3 text-sm">
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon> Basic analytics</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon> 5 Marko AI queries/month</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon> Public Analyzer access</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon> Community support</li>
+              </ul>
+
+              <a href="#signup" id="pricing-starter-cta-link" class="mt-8 inline-flex w-full h-12 rounded-xl bg-white text-black font-semibold items-center justify-center hover:bg-gray-200 transition-colors">Get Started</a>
+            </div>
+
+            <div class="glow-window reveal" data-glow="">
+              <div class="glow-inner glass-panel rounded-3xl p-8 border border-vik-red/35 shadow-[0_0_50px_rgba(255,42,42,0.18)] relative overflow-hidden hover:-translate-y-2 transition-transform">
+                <div class="absolute inset-0 bg-gradient-to-b from-vik-red/10 via-transparent to-transparent"></div>
+
+                <div class="flex items-start justify-between relative">
+                  <div>
+                    <h3 class="text-xl font-semibold">Pro</h3>
+                    <p class="mt-1 text-sm text-vik-sub">For growing teams</p>
+                  </div>
+                  <span class="text-xs px-3 py-1.5 rounded-full bg-vik-red text-white font-semibold shadow-[0_0_18px_rgba(255,42,42,0.35)]">Most Popular</span>
+                </div>
+
+                <div class="mt-6 relative">
+                  <div class="text-4xl font-semibold">$29<span class="text-base text-vik-sub">/month</span></div>
+                  <div class="text-sm text-vik-sub mt-1">Upgrade anytime</div>
+                </div>
+
+                <ul class="mt-8 space-y-3 text-sm relative">
+                  <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-vik-red"></iconify-icon> Unlimited analytics</li>
+                  <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-vik-red"></iconify-icon> 100 Marko AI queries</li>
+                  <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-vik-red"></iconify-icon> Automated reports</li>
+                  <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-vik-red"></iconify-icon> Workspace collaboration</li>
+                  <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-vik-red"></iconify-icon> Priority support</li>
+                  <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-vik-red"></iconify-icon> Custom integrations</li>
+                </ul>
+
+                <a href="#signup" id="pricing-pro-cta-link" class="mt-8 inline-flex w-full h-12 rounded-xl bg-vik-red hover:bg-[#ff4444] text-white font-semibold items-center justify-center shadow-[0_0_22px_rgba(255,42,42,0.32)] transition-all">Start Pro</a>
+
+                <div class="mt-4 text-xs text-vik-sub relative inline-flex items-center gap-2">
+                  <iconify-icon icon="lucide:shield-check" class="text-vik-sub"></iconify-icon>
+                  Marko AI does not train on your data
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-3xl p-8 border border-white/10 reveal">
+              <div class="flex items-start justify-between">
+                <div>
+                  <h3 class="text-xl font-semibold">Enterprise</h3>
+                  <p class="mt-1 text-sm text-vik-sub">For enterprises</p>
+                </div>
+                <span class="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-vik-sub">Custom</span>
+              </div>
+
+              <div class="mt-6">
+                <div class="text-4xl font-semibold">Custom</div>
+                <div class="text-sm text-vik-sub mt-1">Security, scale, compliance</div>
+              </div>
+
+              <ul class="mt-8 space-y-3 text-sm">
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon> Everything in Pro</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon> Unlimited workspaces</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon> Advanced security</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon> Dedicated support</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon> SLA guarantee</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon> API access</li>
+              </ul>
+
+              <a href="#" id="pricing-enterprise-cta-link" class="mt-8 inline-flex w-full h-12 rounded-xl glass-panel hover:bg-white/5 text-white font-semibold items-center justify-center transition-all">Contact Sales</a>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- FOOTER -->
+      <footer class="pt-16 pb-10 bg-gradient-to-b from-[#070707] to-[#0a0a0a] border-t border-vik-red/20" style="view-transition-name: site-footer;">
+        <div class="max-w-7xl mx-auto px-6">
+          <div class="grid grid-cols-4 gap-10">
+            <div>
+              <div class="text-sm font-semibold mb-4">Product</div>
+              <ul class="space-y-3 text-sm text-vik-sub">
+                <li><a href="#experience" id="footer-product-features-link" class="hover:text-white transition-colors">Features</a></li>
+                <li><a href="#marco-ai" id="footer-product-marcoai-link" class="hover:text-white transition-colors">Marko AI</a></li>
+                <li><a href="#experience" id="footer-product-analytics-link" class="hover:text-white transition-colors">Analytics</a></li>
+                <li><a href="#experience" id="footer-product-reports-link" class="hover:text-white transition-colors">Reports</a></li>
+                <li><a href="#experience" id="footer-product-publicanalyzer-link" class="hover:text-white transition-colors">Public Analyzer</a></li>
+              </ul>
+            </div>
+
+            <div>
+              <div class="text-sm font-semibold mb-4">Company</div>
+              <ul class="space-y-3 text-sm text-vik-sub">
+                <li><a href="#" id="footer-company-about-link" class="hover:text-white transition-colors">About</a></li>
+                <li><a href="#" id="footer-company-blog-link" class="hover:text-white transition-colors">Blog</a></li>
+                <li><a href="#" id="footer-company-careers-link" class="hover:text-white transition-colors">Careers</a></li>
+                <li><a href="#" id="footer-company-status-link" class="hover:text-white transition-colors">Status</a></li>
+              </ul>
+            </div>
+
+            <div>
+              <div class="text-sm font-semibold mb-4">Resources</div>
+              <ul class="space-y-3 text-sm text-vik-sub">
+                <li><a href="#docs" id="footer-resources-docs-link" class="hover:text-white transition-colors">Documentation</a></li>
+                <li><a href="#" id="footer-resources-api-link" class="hover:text-white transition-colors">API Docs</a></li>
+                <li><a href="#" id="footer-resources-help-link" class="hover:text-white transition-colors">Help Center</a></li>
+                <li><a href="#" id="footer-resources-community-link" class="hover:text-white transition-colors">Community</a></li>
+              </ul>
+            </div>
+
+            <div>
+              <div class="text-sm font-semibold mb-4">Legal</div>
+              <ul class="space-y-3 text-sm text-vik-sub">
+                <li><a href="#" id="footer-legal-privacy-link" class="hover:text-white transition-colors">Privacy Policy</a></li>
+                <li><a href="#" id="footer-legal-terms-link" class="hover:text-white transition-colors">Terms of Service</a></li>
+                <li><a href="#" id="footer-legal-cookies-link" class="hover:text-white transition-colors">Cookie Policy</a></li>
+                <li><a href="#" id="footer-legal-compliance-link" class="hover:text-white transition-colors">Compliance</a></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="mt-12 pt-8 border-t border-white/10 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center shadow-[0_0_18px_rgba(0,217,255,0.18)]">
+                <img src="https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/uploads/78204236-24c1-4c2b-81d2-ac1746985942/1772977076675-21644f18/vikdash_logo_black_bg_1772888763415.png" alt="VikDash" class="w-6 h-6 object-contain">
+              </div>
+              <div>
+                <div class="font-semibold">VikDash</div>
+                <div class="text-xs text-vik-sub">┬⌐ 2025 VikDash. All rights reserved.</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <a href="#" id="footer-social-twitter-link" class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:border-vik-red/40 hover:shadow-[0_0_18px_rgba(255,42,42,0.25)] transition-all" aria-label="Twitter">
+                <iconify-icon icon="lucide:twitter" class="text-vik-sub"></iconify-icon>
+              </a>
+              <a href="#" id="footer-social-linkedin-link" class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:border-vik-red/40 hover:shadow-[0_0_18px_rgba(255,42,42,0.25)] transition-all" aria-label="LinkedIn">
+                <iconify-icon icon="lucide:linkedin" class="text-vik-sub"></iconify-icon>
+              </a>
+              <a href="#" id="footer-social-github-link" class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:border-vik-red/40 hover:shadow-[0_0_18px_rgba(255,42,42,0.25)] transition-all" aria-label="GitHub">
+                <iconify-icon icon="lucide:github" class="text-vik-sub"></iconify-icon>
+              </a>
+              <a href="#" id="footer-social-instagram-link" class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:border-vik-red/40 hover:shadow-[0_0_18px_rgba(255,42,42,0.25)] transition-all" aria-label="Instagram">
+                <iconify-icon icon="lucide:instagram" class="text-vik-sub"></iconify-icon>
+              </a>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      <section id="docs" class="sr-only" aria-hidden="true"></section>
+
+    </main>
+
+    <script>
+      // -------------------------
+      // Scroll reveal
+      // -------------------------
+      (function () {
+        const els = Array.from(document.querySelectorAll('.reveal'));
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (e.isIntersecting) e.target.classList.add('is-visible');
+            }
+          },
+          { threshold: 0.14 }
+        );
+        els.forEach((el) => io.observe(el));
+      })();
+
+      // -------------------------
+      // Cursor-follow glow for windows
+      // -------------------------
+      (function () {
+        const nodes = Array.from(document.querySelectorAll('[data-glow]'));
+        const coarse = matchMedia('(pointer: coarse)').matches;
+
+        function setCenter(el) {
+          el.style.setProperty('--mx', '50%');
+          el.style.setProperty('--my', '18%');
+          el.style.setProperty('--g', '0.65');
+        }
+
+        nodes.forEach((el) => {
+          setCenter(el);
+
+          if (coarse) return;
+
+          el.addEventListener('mousemove', (ev) => {
+            const r = el.getBoundingClientRect();
+            const x = ((ev.clientX - r.left) / r.width) * 100;
+            const y = ((ev.clientY - r.top) / r.height) * 100;
+            el.style.setProperty('--mx', x.toFixed(2) + '%');
+            el.style.setProperty('--my', Math.max(8, Math.min(70, y)).toFixed(2) + '%');
+            el.style.setProperty('--g', '1');
+          });
+
+          el.addEventListener('mouseleave', () => {
+            setCenter(el);
+          });
+        });
+      })();
+
+      // -------------------------
+      // Hero metrics: platform rotation + count-up
+      // -------------------------
+      (function () {
+        const platforms = [
+          {
+            key: 'instagram',
+            label: 'Instagram',
+            followers: 306000000,
+            engagement: 42,
+            views: 1200000000,
+            insights: [
+              { c: 'vik-red', t: 'Engagement surges on short-form', d: 'Reels-style posts outperform baseline by 18% — prioritize 3x/week cadence.' },
+              { c: 'vik-cyan', t: 'Cross-platform synergy detected', d: 'YouTube viewers exposed to Ads convert 20% higher. Sync campaign messaging.' },
+              { c: 'vik-purple', t: 'CPC trends rising', d: 'Shift spend toward high-retention creatives to protect ROAS this week.' }
+            ]
+          },
+          {
+            key: 'youtube',
+            label: 'YouTube',
+            followers: 2200000,
+            engagement: 39,
+            views: 394900000,
+            insights: [
+              { c: 'vik-red', t: 'Watch-time is the lever', d: 'Optimize first 3 seconds; retention improvements correlate with higher reach.' },
+              { c: 'vik-cyan', t: 'Catalog compounding', d: 'Top evergreen videos drive 46% of new subscriber growth over 30 days.' },
+              { c: 'vik-purple', t: 'Title + thumbnail pairing', d: 'Variant B has a 68% higher probability of beating baseline CTR.' }
+            ]
+          },
+          {
+            key: 'tiktok',
+            label: 'TikTok',
+            followers: 2300000,
+            engagement: 116,
+            views: 479200000,
+            insights: [
+              { c: 'vik-red', t: 'Trend windows are short', d: 'Ship trend-aligned creative within 24 hours to maximize distribution.' },
+              { c: 'vik-cyan', t: 'Hook density matters', d: 'Add 2–3 pattern breaks per video to keep average watch time high.' },
+              { c: 'vik-purple', t: 'Repurpose winners', d: 'Port top performers into Reels/Shorts with platform-native pacing.' }
+            ]
+          },
+          {
+            key: 'facebook',
+            label: 'Facebook',
+            followers: 26600000,
+            engagement: 6,
+            views: 247000000,
+            insights: [
+              { c: 'vik-red', t: 'Audience overlap detected', d: 'Strong overlap with Instagram audiences — unify targeting and creative.' },
+              { c: 'vik-cyan', t: 'Comments drive distribution', d: 'Ask a question in the caption to lift early interaction velocity.' },
+              { c: 'vik-purple', t: 'Creative fatigue', d: 'Rotate primary visuals every 5–7 days to maintain CTR stability.' }
+            ]
+          },
+          {
+            key: 'x',
+            label: 'X',
+            followers: 236200000,
+            engagement: 12,
+            views: 763600000,
+            insights: [
+              { c: 'vik-red', t: 'Timing clusters', d: 'Your best engagement lands around 2 windows: 10–11am and 6–8pm.' },
+              { c: 'vik-cyan', t: 'Thread performance', d: 'Threads with a strong first tweet yield 2.1├ù more profile clicks.' },
+              { c: 'vik-purple', t: 'Link strategy', d: 'Use fewer outbound links early; increase after conversation velocity builds.' }
+            ]
+          }
+        ];
+
+        const pillButtons = Array.from(document.querySelectorAll('.platform-pill'));
+        const metricEls = Array.from(document.querySelectorAll('#hero-metrics [data-count="true"]'));
+        const insightsWrap = document.getElementById('hero-insights');
+
+        function formatCompact(n) {
+          if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
+          if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+          if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+          return String(Math.round(n));
+        }
+
+        function animateCount(el, to, duration = 750) {
+          const suffix = el.getAttribute('data-suffix') || '';
+          const from = 0;
+          const t0 = performance.now();
+
+          function step(t) {
+            const p = Math.min(1, (t - t0) / duration);
+            const eased = 1 - Math.pow(1 - p, 3);
+            const val = from + (to - from) * eased;
+            el.textContent = formatCompact(val) + suffix;
+            if (p < 1) requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
+        }
+
+        function setActivePlatform(key) {
+          const p = platforms.find((x) => x.key === key) || platforms[0];
+
+          pillButtons.forEach((b) => {
+            const is = b.getAttribute('data-platform') === key;
+            b.classList.toggle('text-white', is);
+            b.classList.toggle('text-vik-sub', !is);
+            b.classList.toggle('border-vik-red/35', is);
+            b.classList.toggle('bg-vik-red/10', is);
+            b.classList.toggle('shadow-[0_0_18px_rgba(255,42,42,0.22)]', is);
+          });
+
+          // Map: followers, engagement, views
+          const values = [p.followers, p.engagement, p.views];
+          metricEls.forEach((el, i) => {
+            el.textContent = '0' + (el.getAttribute('data-suffix') || '');
+            animateCount(el, values[i], 900);
+          });
+
+          // Update insights
+          if (insightsWrap) {
+            insightsWrap.classList.add('opacity-60');
+            setTimeout(() => {
+              insightsWrap.innerHTML = p.insights.map((it) => {
+                const color = it.c === 'vik-red' ? 'bg-vik-red shadow-[0_0_14px_rgba(255,42,42,0.35)]'
+                  : it.c === 'vik-cyan' ? 'bg-vik-cyan shadow-[0_0_14px_rgba(0,217,255,0.25)]'
+                  : 'bg-vik-purple shadow-[0_0_14px_rgba(123,97,255,0.25)]';
+                return `
+                  <div class="insight-row flex gap-3 items-start" style="animation: fadeUp 520ms cubic-bezier(.2,.8,.2,1) both;">
+                    <div class="mt-1 w-2.5 h-2.5 rounded-full ${color}"></div>
+                    <div>
+                      <div class="text-sm font-semibold">${it.t}</div>
+                      <div class="text-xs text-vik-sub">${it.d}</div>
+                    </div>
+                  </div>
+                `;
+              }).join('');
+              insightsWrap.classList.remove('opacity-60');
+            }, 140);
+          }
+        }
+
+        // Click pills
+        pillButtons.forEach((b) => {
+          b.addEventListener('click', () => {
+            setActivePlatform(b.getAttribute('data-platform'));
+            idx = platforms.findIndex((x) => x.key === b.getAttribute('data-platform'));
+          });
+        });
+
+        // Auto rotate
+        let idx = 0;
+        setActivePlatform(platforms[idx].key);
+        setInterval(() => {
+          idx = (idx + 1) % platforms.length;
+          setActivePlatform(platforms[idx].key);
+        }, 5200);
+      })();
+
+      // -------------------------
+      // Social Insights tab swap (local, lightweight)
+      // -------------------------
+      (function () {
+        const tabs = Array.from(document.querySelectorAll('[data-tab]'));
+        const followers = document.querySelector('[data-swap="followers"]');
+        const views = document.querySelector('[data-swap="views"]');
+        const eng = document.querySelector('[data-swap="eng"]');
+        const growth = document.querySelector('[data-swap="growth"]');
+
+        if (!tabs.length || !followers || !views || !eng || !growth) return;
+
+        const data = {
+          ig: { f: '306M', v: '1.2B', e: '4.2%', g: '+24.8%' },
+          yt: { f: '2.2M', v: '394.9M', e: '0.48%', g: '+18.2%' },
+          tt: { f: '2.3M', v: '479.2M', e: '1.16%', g: '+31.4%' }
+        };
+
+        function setTab(key) {
+          tabs.forEach((t) => {
+            const is = t.getAttribute('data-tab') === key;
+            t.classList.toggle('bg-white/10', is);
+            t.classList.toggle('text-white', is);
+            t.classList.toggle('text-vik-sub', !is);
+            t.classList.toggle('border-vik-red/25', is);
+          });
+
+          const d = data[key];
+          if (!d) return;
+          [followers, views, eng, growth].forEach((el) => {
+            el.style.opacity = '0.6';
+          });
+
+          setTimeout(() => {
+            followers.textContent = d.f;
+            views.textContent = d.v;
+            eng.textContent = d.e;
+            growth.textContent = d.g;
+            [followers, views, eng, growth].forEach((el) => {
+              el.style.opacity = '1';
+            });
+          }, 140);
+        }
+
+        tabs.forEach((t) => t.addEventListener('click', () => setTab(t.getAttribute('data-tab'))));
+        setTab('yt');
+      })();
+
+      // -------------------------
+      // Marko AI chat demo (5 free queries)
+      // -------------------------
+      (function () {
+        const form = document.getElementById('chat-form');
+        const input = document.getElementById('chat-input');
+        const history = document.getElementById('chat-history');
+        const typing = document.getElementById('typing-indicator');
+        const counter = document.getElementById('query-counter');
+        const modal = document.getElementById('chat-modal');
+        const prompts = Array.from(document.querySelectorAll('.demo-prompt'));
+
+        if (!form || !input || !history || !typing || !counter || !modal) return;
+
+        let remaining = 5;
+
+        const responses = [
+          {
+            match: /engagement|instagram|reels|grow/i,
+            text:
+              "Boost engagement by (1) shipping 3 short-form posts/week, (2) testing two hook variants per video, and (3) replying to comments within 30 minutes to increase distribution velocity."
+          },
+          {
+            match: /competitor|analyze|nike|adidas/i,
+            text:
+              "Top competitors are winning with consistent series formats and high-contrast creative. Try a weekly series + a pinned hero post to stabilize profile conversion."
+          },
+          {
+            match: /report|roas|pdf|csv/i,
+            text:
+              "I can generate a report with spend, ROAS, top creatives, and next-step recommendations. Want a weekly summary or a campaign deep-dive?"
+          }
+        ];
+
+        function addMessage(role, text) {
+          const wrap = document.createElement('div');
+          wrap.className = 'flex gap-4 ' + (role === 'user' ? 'justify-end' : '') + ' animate-[fadeUp_520ms_cubic-bezier(.2,.8,.2,1)_both]';
+
+          if (role === 'user') {
+            wrap.innerHTML = `
+              <div class="max-w-[78%] bg-vik-red text-white rounded-2xl rounded-tr-none px-4 py-3 text-sm shadow-[0_0_18px_rgba(255,42,42,0.25)]">${escapeHtml(text)}</div>
+              <div class="w-10 h-10 rounded-full bg-white/10 border border-white/10 flex items-center justify-center shrink-0">
+                <iconify-icon icon="lucide:user" class="text-white"></iconify-icon>
+              </div>
+            `;
+          } else {
+            wrap.innerHTML = `
+              <div class="w-10 h-10 rounded-full bg-gradient-to-br from-vik-red to-vik-purple flex items-center justify-center shrink-0 shadow-lg">
+                <iconify-icon icon="lucide:sparkles" class="text-white"></iconify-icon>
+              </div>
+              <div class="max-w-[78%] bg-vik-purple/10 border border-vik-purple/25 rounded-2xl rounded-tl-none px-4 py-3 text-sm text-vik-sub">
+                <div class="text-white font-semibold mb-1">Marko AI</div>
+                ${escapeHtml(text)}
+              </div>
+            `;
+          }
+
+          history.appendChild(wrap);
+          history.scrollTop = history.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+          return String(str)
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#039;');
+        }
+
+        function respondTo(text) {
+          const found = responses.find((r) => r.match.test(text));
+          return found ? found.text : "I can help with growth strategy, competitor analysis, and report generation. Tell me your goal and the platform.";
+        }
+
+        function updateCounter() {
+          counter.textContent = `${remaining} free queries remaining`;
+        }
+
+        prompts.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            input.value = btn.textContent.replaceAll('“', '').replaceAll('”', '').trim();
+            input.focus();
+          });
+        });
+
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const text = input.value.trim();
+          if (!text) return;
+
+          if (remaining <= 0) {
+            modal.classList.remove('hidden');
+            return;
+          }
+
+          addMessage('user', text);
+          input.value = '';
+          remaining -= 1;
+          updateCounter();
+
+          typing.classList.remove('hidden');
+          history.scrollTop = history.scrollHeight;
+
+          setTimeout(() => {
+            typing.classList.add('hidden');
+            addMessage('ai', respondTo(text));
+            if (remaining <= 0) {
+              setTimeout(() => modal.classList.remove('hidden'), 600);
+            }
+          }, 850);
+        });
+
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) modal.classList.add('hidden');
+        });
+
+        updateCounter();
+      })();
+    </script>
+  </div>
+

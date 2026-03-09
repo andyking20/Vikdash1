@@ -17,6 +17,7 @@
     "cheerio": "^1.2.0",
     "exceljs": "^4.4.0",
     "fflate": "^0.8.2",
+    "framer-motion": "^12.35.1",
     "googleapis": "^171.4.0",
     "instagram-public-api": "^2.0.6",
     "jimp": "^1.6.0",
