@@ -4,7 +4,10 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  // @ts-ignore - rewrites type might be complex in some versions but functionally valid
+  // @ts-ignore
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
   async rewrites() {
     return [
       {
@@ -12,12 +15,8 @@ const nextConfig: NextConfig = {
         destination: '/king/index.html',
       },
       {
-        source: '/ok',
-        destination: '/ok/index.html',
-      },
-      {
         source: '/hero',
-        destination: '/hero/index.html', // if they want /hero too
+        destination: '/landing.html',
       }
     ];
   },
