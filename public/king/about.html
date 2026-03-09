@@ -16,13 +16,10 @@
 <body class="bg-[#050505] text-white font-sans overflow-x-hidden">
     <header class="fixed top-0 left-0 w-full z-50 bg-[#050505]/80 backdrop-blur-md border-b border-white/5">
         <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-            <a href="/king" class="flex items-center gap-3">
-                <div class="relative w-10 h-10">
-                    <div class="absolute inset-0 rounded-xl bg-white/5 border border-white/10"></div>
-                    <div class="absolute inset-0 rounded-xl flex items-center justify-center"><img
-                            src="https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/uploads/78204236-24c1-4c2b-81d2-ac1746985942/1772977076675-21644f18/vikdash_logo_black_bg_1772888763415.png"
-                            alt="VikDash" class="w-7 h-7"></div>
-                </div>
+            <a href="/king" class="flex items-center gap-2 group">
+                <video src="/vikdash-animated-logo.mp4" autoplay loop muted playsinline
+                    class="w-18 h-18 object-contain mix-blend-screen -ml-3"
+                    style="filter: brightness(1.2); pointer-events: none; border-radius: 0;"></video>
                 <div class="font-semibold text-xl">VikDash</div>
             </a>
             <nav class="hidden lg:flex items-center gap-8">
@@ -119,8 +116,7 @@
                     <ul class="space-y-4 text-sm text-[#9CA3AF]">
                         <li><a href="/king/about" class="hover:text-white transition-colors">About</a></li>
                         <li><a href="/king/blog" class="hover:text-white transition-colors">Blog</a></li>
-                        <li><a href="/contact-us"
-                                class="hover:text-white transition-colors">Contact Us</a></li>
+                        <li><a href="/contact-us" class="hover:text-white transition-colors">Contact Us</a></li>
                     </ul>
                 </div>
                 <div>
@@ -135,21 +131,28 @@
                 <div>
                     <h4 class="text-white font-semibold mb-6">Legal</h4>
                     <ul class="space-y-4 text-sm text-[#9CA3AF]">
-                        <li><a href="/privacy-policy"
-                                class="hover:text-white transition-colors">Privacy Policy</a>
+                        <li><a href="/privacy-policy" class="hover:text-white transition-colors">Privacy Policy</a>
                         </li>
-                        <li><a href="/terms-of-service"
-                                class="hover:text-white transition-colors">Terms of Service</a></li>
-                        <li><a href="/refund-policy"
-                                class="hover:text-white transition-colors">Refund Policy</a></li>
-                        <li><a href="/cancellation-policy"
-                                class="hover:text-white transition-colors">Cancellation Policy</a></li>
+                        <li><a href="/terms-of-service" class="hover:text-white transition-colors">Terms of Service</a>
+                        </li>
+                        <li><a href="/refund-policy" class="hover:text-white transition-colors">Refund Policy</a></li>
+                        <li><a href="/cancellation-policy" class="hover:text-white transition-colors">Cancellation
+                                Policy</a></li>
                         <li><a href="/king/compliance" class="hover:text-white transition-colors">Compliance</a></li>
                     </ul>
                 </div>
             </div>
-            <div class="pt-12 border-t border-white/10 text-xs text-[#9CA3AF] text-center">© 2026 VikDash. All rights
-                reserved.</div>
+            <div class="pt-12 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-8">
+                <div class="flex items-center gap-3">
+                    <video src="/vikdash-animated-logo.mp4" autoplay loop muted playsinline
+                        class="w-12 h-12 object-contain mix-blend-screen"
+                        style="filter: brightness(1.2); pointer-events: none; border-radius: 0;"></video>
+                    <div>
+                        <div class="font-semibold text-white">VikDash</div>
+                        <div class="text-xs text-vik-sub">© 2026 VikDash. All rights reserved.</div>
+                    </div>
+                </div>
+            </div>
         </div>
     </footer>
 </body>
