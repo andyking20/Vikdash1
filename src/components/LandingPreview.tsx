@@ -4,15 +4,7 @@ import Link from "next/link";
 import Script from "next/script";
 // ContainerScroll removed — using CSS perspective instead
 
-// --- Type declarations for iconify-icon web component ---
-declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
-  namespace JSX {
-    interface IntrinsicElements {
-      "iconify-icon": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement> & { icon: string }, HTMLElement>;
-    }
-  }
-}
+
 
 // --- DATA STRUCTURES (Exact from old JS) ---
 const PLATFORMS: Record<string, {

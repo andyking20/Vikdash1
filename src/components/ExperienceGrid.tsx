@@ -2,15 +2,7 @@
 import React from "react";
 import Script from "next/script";
 
-// Type declaration for iconify-icon
-declare global {
-    // eslint-disable-next-line @typescript-eslint/no-namespace
-    namespace JSX {
-        interface IntrinsicElements {
-            "iconify-icon": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement> & { icon: string }, HTMLElement>;
-        }
-    }
-}
+
 
 export default function ExperienceGrid() {
     return (
