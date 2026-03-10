@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
+import { Brain, LayoutDashboard, ArrowLeft, ChevronLeft } from 'lucide-react';
 
 // Blocked disposable/temporary email domains
 const BLOCKED_EMAIL_DOMAINS = [
@@ -269,6 +270,7 @@ export default function LoginPage() {
                     <div className="login-orb login-orb-2"></div>
                     <div className="login-orb login-orb-3"></div>
                     <div className="login-grid-overlay"></div>
+                    <div className="login-noise"></div>
                 </div>
 
                 <div className="login-container" style={{ justifyContent: 'center' }}>
@@ -307,8 +309,8 @@ export default function LoginPage() {
                                     </button>
                                 </form>
                             )}
-                            <button className="form-link" style={{ display: 'block', margin: '20px auto 0', textAlign: 'center' }} onClick={() => { setShowForgotPassword(false); setIsVerifyingForgot(false); setError(''); setSuccessMsg(''); }}>
-                                ? Back to Sign In
+                            <button className="form-link" style={{ display: 'flex', alignItems: 'center', gap: '6px', margin: '20px auto 0', textAlign: 'center' }} onClick={() => { setShowForgotPassword(false); setIsVerifyingForgot(false); setError(''); setSuccessMsg(''); }}>
+                                <ArrowLeft size={16} /> Back to Sign In
                             </button>
                         </div>
                     </div>
@@ -325,6 +327,7 @@ export default function LoginPage() {
                 <div className="login-orb login-orb-2"></div>
                 <div className="login-orb login-orb-3"></div>
                 <div className="login-grid-overlay"></div>
+                <div className="login-noise"></div>
             </div>
 
             <div className="login-container">
@@ -334,31 +337,33 @@ export default function LoginPage() {
                         <img src="/logo.png" alt="VikDash" className="logo-icon" style={{ width: 48, height: 48 }} />
                         <span className="logo-text" style={{ fontSize: 28 }}>VikDash</span>
                     </div>
-                    <h1 className="login-headline">The Future of<br /><span className="gradient-text">Marketing Intelligence</span></h1>
-                    <p className="login-subheadline">AI-native analytics platform powered by Marko — your super-intelligent marketing data agent.</p>
+                    <h1 className="login-headline">
+                        The Future of<br />
+                        <span className="gradient-text" style={{ textShadow: '0 0 20px rgba(255,0,0,0.3)' }}>Marketing Intelligence</span>
+                    </h1>
+                    <p className="login-subheadline" style={{ color: 'rgba(255,255,255,0.7)' }}>
+                        Next-generation analytics infused with <strong className="text-white">Marko</strong> — your super-intelligent marketing data agent.
+                    </p>
 
                     <div className="login-features">
                         <div className="login-feature">
-                            <div className="login-feature-icon">??</div>
+                            <div className="login-feature-icon" style={{ background: 'rgba(255,0,0,0.1)', borderColor: 'rgba(255,0,0,0.2)' }}>
+                                <LayoutDashboard size={22} className="text-vik-red" />
+                            </div>
                             <div>
-                                <strong>Unified Analytics</strong>
-                                <p>Connect all your marketing channels in one dashboard</p>
+                                <strong style={{ letterSpacing: '0.5px' }}>Omnichannel Intelligence</strong>
+                                <p style={{ color: 'rgba(255,255,255,0.5)' }}>Unify every marketing stream into a single, cohesive source of truth.</p>
                             </div>
                         </div>
                         <div className="login-feature">
-                            <div className="login-feature-icon">??</div>
+                            <div className="login-feature-icon" style={{ background: 'rgba(123,97,255,0.1)', borderColor: 'rgba(123,97,255,0.2)' }}>
+                                <Brain size={22} className="text-vik-purple" />
+                            </div>
                             <div>
-                                <strong>Marko AI Agent</strong>
-                                <p>Ask questions in plain English, get data-driven answers</p>
+                                <strong style={{ letterSpacing: '0.5px' }}>Marko AI Marketing Agent</strong>
+                                <p style={{ color: 'rgba(255,255,255,0.5)' }}>Converse with your data through Marko and extract brilliant insights instantly.</p>
                             </div>
                         </div>
-                    </div>
-
-                    <div style={{ marginTop: '40px', padding: '16px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', fontSize: '12px', color: 'var(--text-muted)' }}>
-                        <h4 style={{ color: 'var(--text-secondary)', marginBottom: '8px', fontSize: '13px' }}>Highest Data Privacy Standard</h4>
-                        <p style={{ marginBottom: '8px', lineHeight: 1.5 }}>
-                            We follow the highest privacy standard. Unlike other open AI platforms that use your data to train their models, VikDash exclusively powers its own localized models which <strong>strictly secures your data</strong>.
-                        </p>
                     </div>
                 </div>
 
@@ -464,7 +469,9 @@ export default function LoginPage() {
                         </p>
                     </div>
 
-                    <Link href="/" className="login-back">? Back to VikDash</Link>
+                    <Link href="/" className="login-back" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', justifyContent: 'center', width: '100%' }}>
+                        <ChevronLeft size={16} /> Back to VikDash
+                    </Link>
                 </div>
             </div>
         </div>
