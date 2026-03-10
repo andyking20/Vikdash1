@@ -30,6 +30,11 @@ const nextConfig = {
         source: `/king/${page}`,
         destination: `/king/${page}.html`,
       });
+      // Add root-level rewrites so vikdash.com/features goes to features.html
+      rewrites.push({
+        source: `/${page}`,
+        destination: `/${page}.html`,
+      });
     });
 
     return rewrites;

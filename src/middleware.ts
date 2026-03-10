@@ -4,6 +4,19 @@ import type { NextRequest } from 'next/server';
 export function middleware(req: NextRequest) {
     const { pathname } = req.nextUrl;
 
+    // Check for authentic NextAuth/Auth.js session cookies
+    // This catches users regardless of local/production and HTTP/HTTPS cookie prefixes
+    const hasSession =
+        req.cookies.has('next-auth.session-token') ||
+        req.cookies.has('__Secure-next-auth.session-token') ||
+        req.cookies.has('authjs.session-token') ||
+        req.cookies.has('__Secure-authjs.session-token');
+
+    // Serve new landing page on the root URL for unauthenticated users
+    if (pathname === '/' && !hasSession) {
+        return NextResponse.rewrite(new URL('/landing.html', req.url));
+    }
+
     // Public paths and API routes that DO NOT require authentication
     if (
         pathname === '/' || // Allow the landing/hero page
@@ -30,14 +43,6 @@ export function middleware(req: NextRequest) {
     ) {
         return NextResponse.next();
     }
-
-    // Check for authentic NextAuth/Auth.js session cookies
-    // This catches users regardless of local/production and HTTP/HTTPS cookie prefixes
-    const hasSession =
-        req.cookies.has('next-auth.session-token') ||
-        req.cookies.has('__Secure-next-auth.session-token') ||
-        req.cookies.has('authjs.session-token') ||
-        req.cookies.has('__Secure-authjs.session-token');
 
     // If the user has NO session (not logged in at all via Google or Manually)
     if (!hasSession) {

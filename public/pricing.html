@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pricing — VikDash</title>
+    <!-- Dependencies -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        vik: {
+                            bg: '#050505',
+                            card: '#111111',
+                            red: '#FF2A2A',
+                            purple: '#7B61FF',
+                            orange: '#FF6B35',
+                            cyan: '#00D9FF',
+                            text: '#FFFFFF',
+                            sub: '#9CA3AF',
+                            border: 'rgba(255,255,255,0.08)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .pricing-card {
+            transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .pricing-card:hover {
+            transform: translateY(-8px);
+        }
+
+        .toggle-active {
+            box-shadow: 0 4px 12px rgba(255, 42, 42, 0.4);
+        }
+    </style>
+</head>
+
+<body class="bg-[#050505] text-white font-sans overflow-x-hidden pt-20">
+
+    <!-- HEADER -->
+    <header class="fixed top-0 left-0 w-full z-50 bg-[#050505]/80 backdrop-blur-md border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <a href="index.html" class="flex items-center gap-2 group">
+                
+                <img src="logo.png" alt="VikDash" class="w-10 h-10 object-contain">
+                <div class="leading-tight text-left">
+                    <div class="text-xl font-semibold tracking-tight">VikDash</div>
+                    <div class="text-[11px] text-[#9CA3AF]">Marketing intelligence</div>
+                </div>
+            </a>
+            <nav class="hidden lg:flex items-center gap-8">
+                <a href="https://vikdash.com/features"
+                    class="text-sm font-medium text-vik-sub hover:text-white transition-colors">Features</a>
+                <a href="https://vikdash.com/marko-ai"
+                    class="text-sm font-medium text-vik-sub hover:text-white transition-colors inline-flex items-center gap-1">
+                    Marko AI <iconify-icon icon="lucide:sparkles" class="text-vik-purple text-xs"></iconify-icon>
+                </a>
+                <a href="index.html#experience"
+                    class="text-sm font-medium text-vik-sub hover:text-white transition-colors">Experience</a>
+                <a href="https://vikdash.com/pricing" class="text-sm font-medium text-white transition-colors">Pricing</a>
+            </nav>
+            <div class="flex items-center gap-3">
+                <a href="https://www.vikdash.com/login"
+                    class="hidden md:inline-flex h-10 px-4 rounded-lg text-sm font-medium text-white hover:text-vik-sub transition-colors items-center">Login</a>
+                <a href="https://www.vikdash.com/login"
+                    class="inline-flex h-10 px-5 rounded-lg bg-vik-red hover:bg-[#ff4444] text-white text-sm font-semibold items-center justify-center shadow-[0_0_18px_rgba(255,42,42,0.30)] transition-all">Start
+                    Free</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="py-24 relative px-6">
+        <div class="max-w-7xl mx-auto text-center">
+            <h1 class="text-4xl md:text-6xl font-bold tracking-tight mb-6">Choose the perfect plan for your marketing
+                needs.</h1>
+            <p class="text-vik-sub text-lg mb-12">Scale your analytics as you grow.</p>
+
+            <!-- TOGGLE -->
+            <div class="flex items-center justify-center gap-4 mb-16">
+                <span class="text-sm font-medium text-vik-sub">Monthly</span>
+                <button id="billing-toggle"
+                    class="relative w-14 h-8 rounded-full bg-white/5 border border-white/10 transition-all flex items-center px-1">
+                    <div id="toggle-circle"
+                        class="w-6 h-6 rounded-full bg-vik-red transition-all translate-x-0 shadow-[0_0_10px_rgba(255,42,42,0.5)]">
+                    </div>
+                </button>
+                <div class="flex items-center gap-2">
+                    <span class="text-sm font-medium text-vik-sub">Yearly</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 font-bold">Save
+                        5%</span>
+                </div>
+            </div>
+
+            <!-- PRICING GRID -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+                <!-- FREE -->
+                <div
+                    class="pricing-card rounded-[32px] bg-[#111111]/60 border border-white/10 p-8 flex flex-col items-start text-left relative overflow-hidden group">
+                    <h3 class="text-xl font-bold mb-4 text-[#9CA3AF]">Free</h3>
+                    <div class="mb-1">
+                        <span class="text-5xl font-bold tracking-tight">$0</span>
+                        <span class="text-vik-sub ml-1">forever</span>
+                    </div>
+                    <p class="text-sm text-vik-sub mb-8 leading-relaxed">Get started with basic analytics and limited
+                        reports.</p>
+
+                    <div class="w-full bg-white/5 rounded-xl p-4 mb-8">
+                        <div class="flex items-center gap-2 mb-1">
+                            <iconify-icon icon="lucide:file-text" class="text-vik-red"></iconify-icon>
+                            <span class="text-xs font-bold text-vik-sub">0/month Reports</span>
+                        </div>
+                        <div class="text-[10px] text-vik-sub/60">per billing month</div>
+                    </div>
+
+                    <ul class="space-y-4 mb-12 flex-1">
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Public Analyzer access (20/mo)</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm text-vik-sub">
+                            <iconify-icon icon="lucide:x" class="text-vik-red mt-1"></iconify-icon>
+                            <span>Report Downloads</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm text-vik-sub">
+                            <iconify-icon icon="lucide:x" class="text-vik-red mt-1"></iconify-icon>
+                            <span>Marko File Upload</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm text-vik-sub">
+                            <iconify-icon icon="lucide:x" class="text-vik-red mt-1"></iconify-icon>
+                            <span>Marko Extracts</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm text-vik-sub">
+                            <iconify-icon icon="lucide:x" class="text-vik-red mt-1"></iconify-icon>
+                            <span>Team Templates</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm text-vik-sub">
+                            <iconify-icon icon="lucide:x" class="text-vik-red mt-1"></iconify-icon>
+                            <span>Workspaces</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>0 connected platforms</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>30-day data range</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Standard data fetching</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Basic metrics</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Standard branding</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Personalized Marko AI</span>
+                        </li>
+                    </ul>
+
+                    <button
+                        class="w-full h-12 rounded-xl bg-white/5 text-vik-sub font-semibold border border-white/10 cursor-default opacity-50">Current
+                        Plan</button>
+                </div>
+
+                <!-- BASIC -->
+                <div
+                    class="pricing-card rounded-[32px] bg-[#111111]/60 border border-white/10 p-8 flex flex-col items-start text-left relative overflow-hidden group">
+                    <h3 class="text-xl font-bold mb-4 text-[#FFB800]">Basic</h3>
+                    <div class="mb-1">
+                        <span class="text-5xl font-bold tracking-tight billing-price" data-monthly="49"
+                            data-yearly="46">$49</span>
+                        <span class="text-vik-sub ml-1 billing-period">/month</span>
+                    </div>
+                    <p class="text-sm text-vik-sub mb-8 leading-relaxed">For growing creators and small marketing teams.
+                    </p>
+
+                    <div class="w-full bg-[#FFB800]/5 rounded-xl p-4 mb-8 border border-[#FFB800]/10">
+                        <div class="flex items-center gap-2 mb-1">
+                            <iconify-icon icon="lucide:file-text" class="text-[#FFB800]"></iconify-icon>
+                            <span class="text-xs font-bold text-[#FFB800]">30/month Reports</span>
+                        </div>
+                        <div class="text-[10px] text-vik-sub/60">per billing month</div>
+                    </div>
+
+                    <ul class="space-y-4 mb-12 flex-1">
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Public Analyzer (Unlimited)</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Report Downloads (CSV, Excel)</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Marko File Upload & Extracts</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Team Workspace (up to 3 members)</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>3 connected platforms</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>30-day data range</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Standard data fetching</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Engagement analytics</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Standard branding</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Personalized Marko AI</span>
+                        </li>
+                    </ul>
+
+                    <a href="https://www.vikdash.com/login"
+                        class="pricing-btn w-full h-12 rounded-xl bg-transparent text-[#FFB800] border border-[#FFB800] hover:bg-[#FFB800]/10 flex items-center justify-center font-bold transition-all">Upgrade
+                        to Basic</a>
+                </div>
+
+                <!-- PRO -->
+                <div
+                    class="pricing-card rounded-[32px] bg-[#111111]/60 border border-vik-red/30 p-8 flex flex-col items-start text-left relative overflow-hidden group shadow-[0_0_40px_rgba(255,42,42,0.1)]">
+                    <div
+                        class="absolute top-4 right-4 bg-vik-red px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest flex items-center gap-1">
+                        <iconify-icon icon="lucide:star" class="text-xs"></iconify-icon> Most Popular
+                    </div>
+
+                    <h3 class="text-xl font-bold mb-4 text-vik-red">Pro</h3>
+                    <div class="mb-1">
+                        <span class="text-5xl font-bold tracking-tight billing-price" data-monthly="199"
+                            data-yearly="189">$199</span>
+                        <span class="text-vik-sub ml-1 billing-period">/month</span>
+                    </div>
+                    <p class="text-sm text-vik-sub mb-8 leading-relaxed">For agencies and professional marketing teams.
+                    </p>
+
+                    <div class="w-full bg-vik-red/5 rounded-xl p-4 mb-8 border border-vik-red/10">
+                        <div class="flex items-center gap-2 mb-1">
+                            <iconify-icon icon="lucide:file-text" class="text-vik-red"></iconify-icon>
+                            <span class="text-xs font-bold text-vik-red">100/month Reports</span>
+                        </div>
+                        <div class="text-[10px] text-vik-sub/60">per billing month</div>
+                    </div>
+
+                    <ul class="space-y-4 mb-12 flex-1">
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Public Analyzer (Unlimited)</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Report Downloads (CSV, Excel, PPT)</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Marko File Upload & Extracts</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Team Templates (Unlimited)</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Team Workspace (up to 10 members)</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Unlimited connected platforms</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>2-year data range</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Priority data fetching</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Advanced segment metrics</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Custom branding</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Personalized Marko AI</span>
+                        </li>
+                    </ul>
+
+                    <a href="https://www.vikdash.com/login"
+                        class="pricing-btn w-full h-12 rounded-xl bg-vik-red text-white flex items-center justify-center font-bold hover:bg-[#ff4444] shadow-[0_0_20px_rgba(255,42,42,0.3)] transition-all">Upgrade
+                        to Pro</a>
+                </div>
+
+                <!-- ENTERPRISE -->
+                <div
+                    class="pricing-card rounded-[32px] bg-[#111111]/60 border border-white/10 p-8 flex flex-col items-start text-left relative overflow-hidden group">
+                    <h3 class="text-xl font-bold mb-4 text-[#34D399]">Enterprise</h3>
+                    <div class="mb-1">
+                        <span class="text-5xl font-bold tracking-tight">Custom</span>
+                    </div>
+                    <p class="text-sm text-vik-sub mb-8 leading-relaxed">For large organizations with custom needs.</p>
+
+                    <div class="w-full bg-[#34D399]/5 rounded-xl p-4 mb-8 border border-[#34D399]/10">
+                        <div class="flex items-center gap-2 mb-1">
+                            <iconify-icon icon="lucide:file-text" class="text-[#34D399]"></iconify-icon>
+                            <span class="text-xs font-bold text-[#34D399]">Unlimited Reports</span>
+                        </div>
+                        <div class="text-[10px] text-vik-sub/60">per billing month</div>
+                    </div>
+
+                    <ul class="space-y-4 mb-12 flex-1">
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Public Analyzer (Unlimited)</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Report Downloads (All formats)</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Marko File Upload & Extracts</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Team Templates (Unlimited)</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Team Workspace (Unlimited)</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Unlimited connected platforms</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>3-year+ data retention</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Priority data fetching</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Custom metrics</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Custom branding</span>
+                        </li>
+                        <li class="flex items-start gap-3 text-sm">
+                            <iconify-icon icon="lucide:check" class="text-green-500 mt-1"></iconify-icon>
+                            <span>Personalized Marko AI</span>
+                        </li>
+                    </ul>
+
+                    <a href="mailto:support@vikdash.com"
+                        class="pricing-btn w-full h-12 rounded-xl bg-transparent text-[#34D399] border border-[#34D399] hover:bg-[#34D399]/10 flex items-center justify-center font-bold transition-all">Contact
+                        Sales</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-[#050505] border-t border-white/5 pt-20 pb-10">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-12 mb-16">
+                <div class="col-span-2 md:col-span-1">
+                    <a href="index.html" class="flex items-center gap-3 mb-6">
+                        <img src="https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/uploads/78204236-24c1-4c2b-81d2-ac1746985942/1772977076675-21644f18/vikdash_logo_black_bg_1772888763415.png"
+                            alt="VikDash" class="w-8 h-8">
+                        <span class="text-xl font-bold tracking-tight">VikDash</span>
+                    </a>
+                    <p class="text-vik-sub text-sm leading-relaxed mb-6">
+                        The ultimate AI marketing intelligence platform for teams that demand data-driven clarity.
+                    </p>
+                    <div class="flex gap-4">
+                        <a href="https://x.com/AndycryptoCEO" target="_blank" rel="noopener noreferrer" class="text-vik-sub hover:text-white transition-colors"><iconify-icon
+                                icon="simple-icons:x"></iconify-icon></a>
+                        <a href="#" class="text-vik-sub hover:text-white transition-colors"><iconify-icon
+                                icon="simple-icons:linkedin"></iconify-icon></a>
+                        <a href="#" class="text-vik-sub hover:text-white transition-colors"><iconify-icon
+                                icon="simple-icons:instagram"></iconify-icon></a>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-white font-bold mb-6">Product</h4>
+                    <ul class="space-y-4 text-sm text-vik-sub">
+                        <li><a href="https://vikdash.com/features" class="hover:text-white transition-colors">Features</a></li>
+                        <li><a href="https://vikdash.com/marko-ai" class="hover:text-white transition-colors">Marko AI</a></li>
+                        <li><a href="https://vikdash.com/reports" class="hover:text-white transition-colors">Reports</a></li>
+                        <li><a href="https://vikdash.com/workspaces" class="hover:text-white transition-colors">Workspaces</a></li>
+                        <li><a href="https://vikdash.com/pricing" class="hover:text-white transition-colors">Pricing</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white font-bold mb-6">Resources</h4>
+                    <ul class="space-y-4 text-sm text-vik-sub">
+                        <li><a href="https://vikdash.com/documentation" class="hover:text-white transition-colors">Documentation</a>
+                        </li>
+                        <li><a href="https://vikdash.com/api-docs" class="hover:text-white transition-colors">API Reference</a></li>
+                        <li><a href="https://vikdash.com/blog" class="hover:text-white transition-colors">Blog</a></li>
+                        <li><a href="https://vikdash.com/help-center" class="hover:text-white transition-colors">Help Center</a></li>
+                        <li><a href="https://www.vikdash.com/contact-us"
+                                class="hover:text-white transition-colors">Contact Us</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white font-bold mb-6">Legal</h4>
+                    <ul class="space-y-4 text-sm text-vik-sub">
+                        <li><a href="https://www.vikdash.com/privacy-policy"
+                                class="hover:text-white transition-colors">Privacy Policy</a></li>
+                        <li><a href="https://www.vikdash.com/terms-of-service"
+                                class="hover:text-white transition-colors">Terms of Service</a></li>
+                        <li><a href="https://www.vikdash.com/refund-policy"
+                                class="hover:text-white transition-colors">Refund Policy</a></li>
+                        <li><a href="https://www.vikdash.com/cancellation-policy"
+                                class="hover:text-white transition-colors">Cancellation Policy</a></li>
+                        <li><a href="https://vikdash.com/compliance" class="hover:text-white transition-colors">Compliance</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div
+                class="pt-8 border-t border-white/5 text-center md:text-left flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="text-xs text-vik-sub">© 2026 VikDash. All rights reserved.</div>
+                <div class="flex gap-6 text-xs text-vik-sub">
+                    <a href="index.html" class="hover:text-white transition-colors">Main Landing</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // TOGGLE LOGIC
+        const toggleBtn = document.getElementById('billing-toggle');
+        const toggleCircle = document.getElementById('toggle-circle');
+        const prices = document.querySelectorAll('.billing-price');
+        const periods = document.querySelectorAll('.billing-period');
+        let isYearly = false;
+
+        toggleBtn.addEventListener('click', () => {
+            isYearly = !isYearly;
+
+            // UI Toggle
+            toggleCircle.classList.toggle('translate-x-0');
+            toggleCircle.classList.toggle('translate-x-6');
+            toggleBtn.classList.toggle('bg-white/10');
+            toggleBtn.classList.toggle('bg-vik-red/20');
+
+            // Update Prices
+            prices.forEach(p => {
+                const amount = isYearly ? p.getAttribute('data-yearly') : p.getAttribute('data-monthly');
+                p.textContent = '$' + amount;
+
+                // Animate change
+                p.classList.add('scale-110', 'text-vik-red');
+                setTimeout(() => p.classList.remove('scale-110', 'text-vik-red'), 200);
+            });
+
+            periods.forEach(per => {
+                per.textContent = isYearly ? '/year' : '/month';
+            });
+        });
+
+        // REDIRECT LOGIC
+        document.querySelectorAll('.pricing-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const href = btn.getAttribute('href');
+                if (!href || href === 'mailto:support@vikdash.com') return;
+
+                e.preventDefault();
+
+                // Simulated check for logged-in status
+                // In a real app, this would check a cookie or localStorage session
+                const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+
+                if (isLoggedIn) {
+                    // Redirect to internal subscription dashboard
+                    window.location.href = 'https://app.vikdash.com/subscription';
+                } else {
+                    // Redirect to the live login/signup page
+                    window.location.href = 'https://app.vikdash.com/login';
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
