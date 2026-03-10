@@ -22,12 +22,26 @@ export function middleware(req: NextRequest) {
         pathname === '/' || // Allow the landing/hero page
         pathname === '/hero' ||
         pathname.startsWith('/king') ||
+        pathname.startsWith('/features') ||
+        pathname.startsWith('/marko-ai') ||
         pathname.startsWith('/pricing') ||
+        pathname.startsWith('/about') ||
+        pathname.startsWith('/blog') ||
         pathname.startsWith('/contact-us') ||
         pathname.startsWith('/privacy') ||
+        pathname.startsWith('/privacy-policy') ||
         pathname.startsWith('/terms') ||
-        pathname.startsWith('/cancellation-policy') ||
+        pathname.startsWith('/terms-of-service') ||
+        pathname.startsWith('/reports') ||
+        pathname.startsWith('/public-analyzer') ||
+        pathname.startsWith('/workspaces') ||
+        pathname.startsWith('/documentation') ||
+        pathname.startsWith('/api-docs') ||
+        pathname.startsWith('/help-center') ||
+        pathname.startsWith('/compliance') ||
+        pathname.startsWith('/cookie-policy') ||
         pathname.startsWith('/refund-policy') ||
+        pathname.startsWith('/cancellation-policy') ||
         pathname.startsWith('/data-deletion') ||
         pathname.startsWith('/_next') ||
         pathname.startsWith('/api/') || // API routes handle their own session verifications
