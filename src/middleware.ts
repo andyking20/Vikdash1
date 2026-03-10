@@ -44,6 +44,7 @@ export function middleware(req: NextRequest) {
         pathname.startsWith('/refund-policy') ||
         pathname.startsWith('/cancellation-policy') ||
         pathname.startsWith('/data-deletion') ||
+        pathname.endsWith('.mp4') ||
         pathname.startsWith('/_next') ||
         pathname.startsWith('/api/') || // API routes handle their own session verifications
         pathname.startsWith('/api') ||
