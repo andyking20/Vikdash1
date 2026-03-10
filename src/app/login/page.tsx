@@ -342,7 +342,7 @@ export default function LoginPage() {
                         <span className="gradient-text" style={{ textShadow: '0 0 20px rgba(255,0,0,0.3)' }}>Marketing Intelligence</span>
                     </h1>
                     <p className="login-subheadline" style={{ color: 'rgba(255,255,255,0.7)' }}>
-                        Next-generation analytics infused with <strong className="text-white">Marko</strong> — your super-intelligent marketing data agent.
+                        Next-generation analytics infused with <strong className="text-white">Marko</strong> your super-intelligent marketing agent.
                     </p>
 
                     <div className="login-features">
