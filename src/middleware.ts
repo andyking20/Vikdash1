@@ -33,6 +33,7 @@ export function middleware(req: NextRequest) {
         pathname.startsWith('/terms') ||
         pathname.startsWith('/terms-of-service') ||
         pathname.startsWith('/reports') ||
+        pathname.startsWith('/automated-reports') ||
         pathname.startsWith('/public-analyzer') ||
         pathname.startsWith('/workspaces') ||
         pathname.startsWith('/documentation') ||

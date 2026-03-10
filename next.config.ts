@@ -11,7 +11,7 @@ const nextConfig = {
       'about', 'api-docs', 'blog', 'compliance', 'cookie-policy',
       'documentation', 'features', 'help-center', 'marko-ai',
       'pricing', 'privacy-policy', 'public-analyzer', 'reports',
-      'workspaces'
+      'workspaces', 'automated-reports'
     ];
 
     const rewrites = [
