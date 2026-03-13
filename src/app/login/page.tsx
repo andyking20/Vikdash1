@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import { Brain, LayoutDashboard, ArrowLeft, ChevronLeft } from 'lucide-react';
+import { trackLogin, trackSignup } from '@/lib/gtm';
 
 // Blocked disposable/temporary email domains
 const BLOCKED_EMAIL_DOMAINS = [
@@ -86,6 +87,7 @@ export default function LoginPage() {
                 throw new Error('Login failed. Please verify your credentials and try again.');
             } else {
                 setSuccessMsg('Login successful! Redirecting...');
+                trackLogin(email.trim().toLowerCase());
                 window.location.href = '/';
             }
         } catch (err: any) {
@@ -176,6 +178,7 @@ export default function LoginPage() {
                 setIsSubmitting(false);
             } else {
                 setSuccessMsg('Account verified! Redirecting to dashboard...');
+                trackSignup(email.trim().toLowerCase());
                 window.location.href = '/';
             }
         } catch (err: any) {
@@ -252,6 +255,7 @@ export default function LoginPage() {
         setError('');
         setIsSubmitting(true);
         try {
+            trackLogin('google_auth'); // We don't have the user object yet, but we track the attempt
             await signIn('google', { callbackUrl: '/' });
         } catch {
             setError('Google authentication failed. Please try again.');

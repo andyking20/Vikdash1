@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect } from 'react';
 import Sidebar from '@/components/Sidebar';
@@ -11,10 +11,17 @@ import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getOrCreateVikDashId } from '@/lib/vikdashId';
+import { trackDashboardVisit, trackButtonClick } from '@/lib/gtm';
 
 export default function Home() {
   const router = useRouter();
   const { data: session, status } = useSession();
+
+  useEffect(() => {
+    if (session?.user?.email) {
+      trackDashboardVisit(session.user.email);
+    }
+  }, [session]);
   const [isMarkoModalOpen, setIsMarkoModalOpen] = useState(false);
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
   const [referralLink, setReferralLink] = useState('');
@@ -242,7 +249,7 @@ export default function Home() {
             <span style={{ fontSize: '20px', fontWeight: 'bold' }}>VikDash</span>
           </div>
           <div>
-            <Link href="/login" className="btn btn-primary" style={{ textDecoration: 'none' }}>Log In &rarr;</Link>
+            <Link href="/login" className="btn btn-primary" style={{ textDecoration: 'none' }} onClick={() => trackButtonClick('header_login')}>Log In &rarr;</Link>
           </div>
         </header>
 
@@ -256,7 +263,7 @@ export default function Home() {
             Connect Google Ads, Analytics, YouTube, and Meta to instantly visualize performance, backed by a powerful AI agent that answers your data questions in plain English.
           </p>
           <div style={{ display: 'flex', gap: '16px' }}>
-            <Link href="/login" className="btn btn-primary" style={{ padding: '16px 32px', fontSize: '16px', textDecoration: 'none' }}>Get Started Free</Link>
+            <Link href="/login" className="btn btn-primary" style={{ padding: '16px 32px', fontSize: '16px', textDecoration: 'none' }} onClick={() => trackButtonClick('hero_get_started')}>Get Started Free</Link>
           </div>
 
           {/* Integrations Banner */}
@@ -429,7 +436,10 @@ export default function Home() {
                   <h3 style={{ fontSize: '28px', fontWeight: 800, margin: 0 }} className="marko-gradient">Marko AI Insights</h3>
                 </div>
                 <div
-                  onClick={() => router.push('/marko')}
+                  onClick={() => {
+                    trackButtonClick('dashboard_ask_marko');
+                    router.push('/marko');
+                  }}
                   className="cursor-pointer transition-all active:scale-95 hover:scale-105"
                   style={{
                     background: 'linear-gradient(180deg, #ff4d4d 0%, #ff8c00 15%, #ffcc00 30%, #ff6699 60%, #cc33ff 85%, #9933ff 100%)',
