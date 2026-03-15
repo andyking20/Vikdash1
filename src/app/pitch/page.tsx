@@ -21,34 +21,113 @@ const slideLabels = [
   'The Ask',
 ];
 
-// SlideFrame: renders the slide image full-bleed, filling the screen
-function SlideFrame({ slideNum, isAnimating, direction }: { slideNum: number; isAnimating: boolean; direction: 'next' | 'prev' }) {
+// CSS for slide entrance animation — injected once
+const SLIDE_ANIMATION_STYLE = `
+@keyframes slideEnter {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes logoSpin {
+  from { transform: scale(0.7) rotate(-8deg); opacity: 0; }
+  to   { transform: scale(1)   rotate(0deg);  opacity: 1; }
+}
+`;
+
+// Slides that should NOT be cropped (contain mode to show full image)
+const CONTAIN_SLIDES = new Set([10]);
+
+// SlideFrame: renders the slide image with PPT-style entrance animation
+function SlideFrame({ slideNum, isAnimating, direction, animKey }: {
+  slideNum: number;
+  isAnimating: boolean;
+  direction: 'next' | 'prev';
+  animKey: number;
+}) {
+  const objectFit = CONTAIN_SLIDES.has(slideNum) ? 'contain' : 'cover';
+
   return (
-    <div
-      style={{
-        width: '100%',
-        height: '100%',
-        position: 'relative',
-        opacity: isAnimating ? 0 : 1,
-        transform: isAnimating ? `translateX(${direction === 'next' ? '-30px' : '30px'})` : 'translateX(0)',
-        transition: 'opacity 0.25s ease, transform 0.25s ease',
-      }}
-    >
-      <img
-        src={`/pitch-images/image${slideNum}.png`}
-        alt={`Slide ${slideNum}`}
+    <>
+      {/* Inject animation style once */}
+      <style dangerouslySetInnerHTML={{ __html: SLIDE_ANIMATION_STYLE }} />
+      <div
         style={{
           width: '100%',
           height: '100%',
-          objectFit: 'cover',
-          objectPosition: 'center',
-          display: 'block',
+          position: 'relative',
+          background: CONTAIN_SLIDES.has(slideNum) ? '#f5f0e6' : 'transparent',
+          opacity: isAnimating ? 0 : 1,
+          transform: isAnimating
+            ? `translateX(${direction === 'next' ? '-40px' : '40px'})`
+            : 'translateX(0)',
+          transition: 'opacity 0.28s ease, transform 0.28s ease',
         }}
-      />
-    </div>
+      >
+        <img
+          key={animKey}
+          src={`/pitch-images/image${slideNum}.png`}
+          alt={`Slide ${slideNum}`}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit,
+            objectPosition: 'center',
+            display: 'block',
+            // PPT-style entrance animation per slide
+            animation: 'slideEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both',
+          }}
+        />
+
+        {/* VikDash animated logo — slide 1 only, top-left corner */}
+        {slideNum === 1 && (
+          <div
+            style={{
+              position: 'absolute',
+              top: '16px',
+              left: '18px',
+              zIndex: 20,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              pointerEvents: 'none',
+              animation: 'logoSpin 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both',
+            }}
+          >
+            {/* Animated video logo — mix-blend-mode:screen removes black background */}
+            <video
+              src="/logo-anim.mp4"
+              autoPlay
+              loop
+              muted
+              playsInline
+              style={{
+                width: '80px',
+                height: '80px',
+                objectFit: 'contain',
+                filter: 'invert(1)',
+                mixBlendMode: 'multiply',
+              }}
+            />
+            <span style={{
+              fontFamily: 'Georgia, "Times New Roman", serif',
+              fontSize: '21px',
+              fontWeight: 800,
+              color: '#1a0a3a',
+              letterSpacing: '0.3px',
+            }}>
+              VikDash
+            </span>
+          </div>
+        )}
+      </div>
+    </>
   );
 }
-
 
 export default function PitchDeckViewer() {
 
@@ -132,6 +211,7 @@ export default function PitchDeckViewer() {
           slideNum={currentSlide}
           isAnimating={isAnimating}
           direction={direction}
+          animKey={currentSlide}
         />
 
         {/* Left click area */}
