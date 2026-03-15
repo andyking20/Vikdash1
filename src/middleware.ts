@@ -21,6 +21,7 @@ export function middleware(req: NextRequest) {
     if (
         pathname === '/' || // Allow the landing/hero page
         pathname === '/hero' ||
+        pathname.startsWith('/pitch') ||
         pathname.startsWith('/king') ||
         pathname.startsWith('/features') ||
         pathname.startsWith('/marko-ai') ||
