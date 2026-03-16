@@ -181,7 +181,17 @@
       mix-blend-mode: normal;
     }
   </style>
-</head>
+
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function trackButtonClick(buttonName) {
+    window.dataLayer.push({
+      event: "button_click",
+      button_name: buttonName
+    });
+    console.log("GTM Track:", buttonName);
+  }
+</script></head>
 
 <body style="background:#050505;margin:0">
   <div class="min-h-screen bg-vik-bg text-white font-sans relative overflow-x-hidden">

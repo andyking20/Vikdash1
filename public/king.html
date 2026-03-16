@@ -55,7 +55,17 @@
             }
         }
     </script>
-</head>
+
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function trackButtonClick(buttonName) {
+    window.dataLayer.push({
+      event: "button_click",
+      button_name: buttonName
+    });
+    console.log("GTM Track:", buttonName);
+  }
+</script></head>
 
 <body class="bg-vik-bg text-white font-sans selection:bg-vik-purple/30 overflow-x-hidden">
 
@@ -94,10 +104,10 @@
             <div class="flex items-center gap-3">
                 <a href="https://www.vikdash.com/login"
                     class="hidden md:inline-flex h-10 px-4 rounded-lg text-sm font-medium text-white hover:text-vik-sub transition-colors items-center"
-                    data-gs-id="btn_login">Login</a>
+                    data-gs-id="btn_login" onclick="trackButtonClick('header_login')">Login</a>
                 <a href="https://www.vikdash.com/login"
                     class="inline-flex h-10 px-5 rounded-lg bg-vik-red hover:bg-[#ff4444] text-white text-sm font-semibold items-center justify-center shadow-[0_0_18px_rgba(255,42,42,0.30)] transition-all"
-                    data-gs-id="btn_start_free">Start Free</a>
+                    data-gs-id="btn_start_free" onclick="trackButtonClick('hero_start_free')">Start Free</a>
             </div>
         </div>
     </header>
@@ -135,13 +145,13 @@
                 <div class="mt-8 md:mt-10 flex flex-col sm:flex-row gap-4 justify-center reveal">
                     <a href="https://www.vikdash.com/login"
                         class="h-14 px-8 rounded-xl bg-vik-red hover:bg-[#ff4444] text-white text-base font-semibold inline-flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(255,42,42,0.4)] border-b-4 border-[#cc0000] active:border-b-0 active:translate-y-[2px] transition-all"
-                        data-gs-id="hero_cta_primary">
+                        data-gs-id="hero_cta_primary" onclick="trackButtonClick('hero_cta_analysis')">
                         Start Free Analysis
                         <iconify-icon icon="lucide:arrow-right"></iconify-icon>
                     </a>
                     <a href="#marko-ai"
                         class="h-14 px-8 rounded-xl bg-vik-red hover:bg-[#ff4444] text-white text-base font-semibold inline-flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(255,42,42,0.4)] border-b-4 border-[#cc0000] active:border-b-0 active:translate-y-[2px] transition-all"
-                        data-gs-id="hero_cta_secondary">
+                        data-gs-id="hero_cta_secondary" onclick="trackButtonClick('hero_cta_sparkles')">
                         Ask Marko AI
                         <iconify-icon icon="lucide:sparkles" class="text-white"></iconify-icon>
                     </a>
@@ -892,7 +902,7 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-4">
-                        <a href="https://x.com/AndycryptoCEO" target="_blank" rel="noopener noreferrer"
+                        <a href="https://x.com/vikdash" target="_blank" rel="noopener noreferrer"
                             class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all group">
                             <iconify-icon icon="simple-icons:x"
                                 class="text-[#9CA3AF] group-hover:text-white transition-colors"></iconify-icon>

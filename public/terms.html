@@ -11,7 +11,17 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-</head>
+
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function trackButtonClick(buttonName) {
+    window.dataLayer.push({
+      event: "button_click",
+      button_name: buttonName
+    });
+    console.log("GTM Track:", buttonName);
+  }
+</script></head>
 
 <body class="bg-[#050505] text-white font-sans overflow-x-hidden">
     <header class="fixed top-0 left-0 w-full z-50 bg-[#050505]/80 backdrop-blur-md border-b border-white/5">

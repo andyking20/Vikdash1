@@ -7,7 +7,7 @@ const directories = [
 ];
 
 const replacements = {
-    'simple-icons:x': 'https://x.com/AndycryptoCEO',
+    'simple-icons:x': 'https://x.com/vikdash',
     'lucide:linkedin': 'https://www.linkedin.com/company/105771462',
     'lucide:instagram': 'https://www.instagram.com/vikdash_/#/',
     'lucide:youtube': 'https://www.youtube.com/channel/UCdADhbsLvqitqO7UEnM4QIQ',
