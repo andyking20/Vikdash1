@@ -13,7 +13,7 @@ const PLATFORMS = {
         reachVal: '247K',
         trend: '+2.4% this week',
         insights: [
-            { color: 'bg-[#FF2A2A]', title: 'Engagement surges on short-form', desc: 'Reels : style posts are outperforming baseline by 18% : prioritize 3x/week cadence.' },
+            { color: 'bg-[#FF2A2A]', title: 'Engagement surges on short-form', desc: 'Reels-style posts are outperforming baseline by 18% — prioritize 3x/week cadence.' },
             { color: 'bg-[#00D9FF]', title: 'Cross-platform synergy detected', desc: 'YouTube viewers exposed to Google Ads convert 20% higher. Sync campaign messaging.' },
             { color: 'bg-[#7B61FF]', title: 'CPC trends rising', desc: 'Consider shifting spend to high-retention creatives to protect ROAS this week.' }
         ]
@@ -40,7 +40,7 @@ const PLATFORMS = {
         trend: '+42% this week',
         insights: [
             { color: 'bg-[#FF2A2A]', title: 'Trend windows are short', desc: 'Ship trend-aligned creative within 24 hours to maximize distribution.' },
-            { color: 'bg-[#00D9FF]', title: 'Hook density matters', desc: 'Add 2 : 3 pattern breaks per video to keep average watch time high.' },
+            { color: 'bg-[#00D9FF]', title: 'Hook density matters', desc: 'Add 2–3 pattern breaks per video to keep average watch time high.' },
             { color: 'bg-[#7B61FF]', title: 'Repurpose winners', desc: 'Port top performers into Reels/Shorts with platform-native pacing.' }
         ]
     },
@@ -52,9 +52,9 @@ const PLATFORMS = {
         reachVal: '247M',
         trend: '-2% this week',
         insights: [
-            { color: 'bg-[#FF2A2A]', title: 'Audience overlap detected', desc: 'Strong overlap with Instagram audiences : unify targeting and creative.' },
+            { color: 'bg-[#FF2A2A]', title: 'Audience overlap detected', desc: 'Strong overlap with Instagram audiences — unify targeting and creative.' },
             { color: 'bg-[#00D9FF]', title: 'Comments drive distribution', desc: 'Ask a question in the caption to lift early interaction velocity.' },
-            { color: 'bg-[#7B61FF]', title: 'Creative fatigue', desc: 'Rotate primary visuals every 5 : 7 days to maintain CTR stability.' }
+            { color: 'bg-[#7B61FF]', title: 'Creative fatigue', desc: 'Rotate primary visuals every 5–7 days to maintain CTR stability.' }
         ]
     },
     x: {
@@ -65,7 +65,7 @@ const PLATFORMS = {
         reachVal: '7.6M',
         trend: '+12% this week',
         insights: [
-            { color: 'bg-[#FF2A2A]', title: 'Timing clusters', desc: 'Your best engagement lands around 2 windows: 10 : 11am and 6 : 8pm.' },
+            { color: 'bg-[#FF2A2A]', title: 'Timing clusters', desc: 'Your best engagement lands around 2 windows: 10–11am and 6–8pm.' },
             { color: 'bg-[#00D9FF]', title: 'Thread performance', desc: 'Threads with a strong first tweet yield 2.1x more profile clicks.' },
             { color: 'bg-[#7B61FF]', title: 'Link strategy', desc: 'Use fewer outbound links early; increase after conversation velocity builds.' }
         ]
@@ -93,7 +93,7 @@ const EXPERIENCE_CARDS = [
     {
         id: 'reports',
         title: 'Reports',
-        subtitle: 'Templates : exports',
+        subtitle: 'Templates → exports',
         desc: 'Instantly generate beautiful, investor-ready analytics and campaign performance reports.',
         icon: 'lucide:file-text',
         color: 'white'
@@ -257,7 +257,71 @@ function startAutoRotate() {
         const idx = keys.indexOf(currentPlat);
         const next = keys[(idx + 1) % keys.length];
         switchPlatform(next);
-    }, 5000);
+    }, 3000);
+}
+
+// --- ANIMATED COUNTUP ---
+function animateCountUp(element, targetStr, duration) {
+    duration = duration || 1200;
+    // Parse the target string like '85.0M', '1.16%', '247K', '394.9M', '2.8%', '#502'
+    const str = targetStr.trim();
+
+    // Handle special cases like '#502'
+    if (str.startsWith('#')) {
+        const num = parseFloat(str.substring(1));
+        if (isNaN(num)) { element.textContent = str; return; }
+        animateNumber(element, 0, num, duration, 0, '#', '');
+        return;
+    }
+
+    // Extract prefix, number, suffix
+    let prefix = '';
+    let suffix = '';
+    let numStr = str;
+
+    // Check for suffix: %, M, K, B
+    if (numStr.endsWith('%')) {
+        suffix = '%';
+        numStr = numStr.slice(0, -1);
+    } else if (numStr.endsWith('M')) {
+        suffix = 'M';
+        numStr = numStr.slice(0, -1);
+    } else if (numStr.endsWith('K')) {
+        suffix = 'K';
+        numStr = numStr.slice(0, -1);
+    } else if (numStr.endsWith('B')) {
+        suffix = 'B';
+        numStr = numStr.slice(0, -1);
+    }
+
+    const targetNum = parseFloat(numStr);
+    if (isNaN(targetNum)) { element.textContent = str; return; }
+
+    // Determine decimal places from the original string
+    const decimalPlaces = numStr.includes('.') ? numStr.split('.')[1].length : 0;
+
+    animateNumber(element, 0, targetNum, duration, decimalPlaces, prefix, suffix);
+}
+
+function animateNumber(element, start, end, duration, decimals, prefix, suffix) {
+    const startTime = performance.now();
+    const easeOutExpo = (t) => t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+
+    function update(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const easedProgress = easeOutExpo(progress);
+        const current = start + (end - start) * easedProgress;
+
+        element.textContent = prefix + current.toFixed(decimals) + suffix;
+
+        if (progress < 1) {
+            requestAnimationFrame(update);
+        } else {
+            element.textContent = prefix + end.toFixed(decimals) + suffix;
+        }
+    }
+    requestAnimationFrame(update);
 }
 
 function switchPlatform(key) {
@@ -296,27 +360,33 @@ function switchPlatform(key) {
         }
     });
 
-    // Update Metrics
+    // Update Metrics with animated countup
     const metricsContainer = document.getElementById('platform-metrics');
     metricsContainer.innerHTML = `
         <div class="rounded-xl bg-[#0F0F0F] border border-white/5 p-5 relative overflow-hidden animate-fadeUp">
             <div class="text-xs text-[#9CA3AF] font-medium">Followers</div>
-            <div class="mt-2 text-3xl font-bold tabular-nums text-white">${p.followers}</div>
+            <div class="mt-2 text-3xl font-bold tabular-nums text-white" data-countup="${p.followers}">0</div>
             <div class="mt-3 text-xs ${p.trend.includes('+') ? 'text-[#34D399]' : 'text-[#FF2A2A]'} inline-flex items-center font-medium gap-1">
                 <iconify-icon icon="lucide:${p.trend.includes('+') ? 'arrow-up-right' : 'arrow-down-right'}" class="text-sm"></iconify-icon>${p.trend}
             </div>
         </div>
         <div class="rounded-xl bg-[#0F0F0F] border border-white/5 p-5 relative overflow-hidden animate-fadeUp" style="animation-delay: 100ms">
             <div class="text-xs text-[#9CA3AF] font-medium">Engagement Rate</div>
-            <div class="mt-2 text-3xl font-bold tabular-nums text-white">${p.eng}</div>
+            <div class="mt-2 text-3xl font-bold tabular-nums text-white" data-countup="${p.eng}">0</div>
             <div class="mt-3 text-xs text-[#9CA3AF]">Quality score: <span class="text-white font-semibold">${p.engGrade}</span></div>
         </div>
         <div class="rounded-xl bg-[#0F0F0F] border border-white/5 p-5 relative overflow-hidden animate-fadeUp" style="animation-delay: 200ms">
             <div class="text-xs text-[#9CA3AF] font-medium">Total Reach</div>
-            <div class="mt-2 text-3xl font-bold tabular-nums text-white">${p.reachVal}</div>
+            <div class="mt-2 text-3xl font-bold tabular-nums text-white" data-countup="${p.reachVal}">0</div>
             <div class="mt-3 text-xs text-[#9CA3AF]">Attribution modeled</div>
         </div>
     `;
+
+    // Trigger countup animations
+    metricsContainer.querySelectorAll('[data-countup]').forEach((el, i) => {
+        const target = el.getAttribute('data-countup');
+        setTimeout(() => animateCountUp(el, target, 1000), i * 120);
+    });
 
     // Update Insights
     const insightContainer = document.getElementById('platform-insights');
@@ -338,13 +408,12 @@ function initChat() {
     const form = document.getElementById('chat-form');
     const input = document.getElementById('chat-input');
     const history = document.getElementById('chat-history');
-
-    if (!form) return;
+    const counter = document.getElementById('query-counter');
 
     form.onsubmit = (e) => {
         e.preventDefault();
         const val = input.value.trim();
-        if (!val || queryCountSize < 0) return;
+        if (!val || queryCountSize <= 0) return;
 
         sendMessage(val, true);
         input.value = '';
@@ -354,7 +423,7 @@ function initChat() {
 
     document.querySelectorAll('.demo-prompt').forEach(btn => {
         btn.onclick = () => {
-            if (queryCountSize < 0) return;
+            if (queryCountSize <= 0) return;
             const text = btn.innerText.replace(/[“”]/g, '');
             sendMessage(text, true);
             setTimeout(() => simulateResponse(), 800);
@@ -378,11 +447,8 @@ function sendMessage(text, isUser) {
     } else {
         div.className = 'flex gap-4 max-w-[88%] animate-fadeUp';
         div.innerHTML = `
-            <div class="w-10 h-10 rounded-full bg-[#0b0b0b] flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(0,180,255,0.2)] overflow-hidden border border-white/10">
-                <img src="marko-ai-logo-v4.png" 
-                     class="w-full h-full object-cover mix-blend-screen scale-[1.3]" 
-                     
-                     alt="Marko AI">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-vik-red to-vik-purple flex items-center justify-center shrink-0 shadow-lg">
+                <iconify-icon icon="lucide:sparkles" class="text-white"></iconify-icon>
             </div>
             <div class="bg-white/5 border border-white/10 rounded-2xl rounded-tl-none p-4">
                 <p class="text-sm leading-relaxed">${text}</p>
@@ -395,37 +461,17 @@ function sendMessage(text, isUser) {
 
 function simulateResponse() {
     queryCountSize--;
-    const counter = document.getElementById('query-counter');
-    if (counter) counter.innerText = ""; // Hide counter text
+    document.getElementById('query-counter').innerText = `${queryCountSize} free queries remaining`;
 
-    if (queryCountSize < 0) {
-        // Show limit reached message with login button
-        const history = document.getElementById('chat-history');
-        const div = document.createElement('div');
-        div.className = 'flex gap-4 max-w-[88%] animate-fadeUp';
-        div.innerHTML = `
-            <div class="w-10 h-10 rounded-full bg-[#0b0b0b] flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(0,180,255,0.2)] overflow-hidden border border-white/10">
-                <img src="marko-ai-logo-v4.png" 
-                     class="w-full h-full object-cover mix-blend-screen scale-[1.3]" 
-                     
-                     alt="Marko AI">
-            </div>
-            <div class="bg-white/5 border border-white/10 rounded-2xl rounded-tl-none p-4 w-full">
-                <p class="text-sm leading-relaxed mb-4">You've reached your free limit. Please log in to continue using Marko AI for unlimited, personalized marketing intelligence.</p>
-                <a href="https://www.vikdash.com/login" 
-                   class="inline-flex h-10 px-6 rounded-lg bg-vik-purple hover:bg-[#8a74ff] text-white text-sm font-semibold items-center justify-center transition-all shadow-[0_0_15px_rgba(123,97,255,0.3)]">
-                    Login to Continue
-                </a>
-            </div>
-        `;
-        history.appendChild(div);
-        history.scrollTop = history.scrollHeight;
+    if (queryCountSize === 0) {
+        // Show limit reached message
+        sendMessage("You've reached your free limit! Please create an account to unlock unlimited AI marketing intelligence.", false);
         return;
     }
 
     const responses = [
         "Based on your current engagement trends, Tuesday mornings between 9-11 AM are your peak conversion windows.",
-        "I've analyzed the top 5 competitors in your niche. Focusing on 'sustainability' keywords could lift your reach by 14%.",
+        "I've analyzed the top 5 competitors in your niche; focusing on 'sustainability' keywords could lift your reach by 14%.",
         "Your ROAS on Google Ads is stable at 3.2x, but switching 15% of that budget to TikTok Reels could improve acquisition cost by 8%."
     ];
     const pick = responses[Math.floor(Math.random() * responses.length)];
@@ -435,7 +481,7 @@ function simulateResponse() {
 // --- EXPERIENCE GRID ---
 function initExperience() {
     const container = document.getElementById('experience-grid');
-    if (!container) return;
+    if (!container) return; // Prevent crash if manually overridden to static HTML
     EXPERIENCE_CARDS.forEach(card => {
         const art = document.createElement('article');
         art.className = 'glow-window reveal';
@@ -493,7 +539,6 @@ function initExperience() {
 // --- PRICING GRID ---
 function initPricing() {
     const container = document.querySelector('#pricing .grid');
-    if (!container) return;
     PRICING_PLANS.forEach(plan => {
         const div = document.createElement('div');
         div.className = plan.highlight ? 'glow-window reveal' : 'glass-panel rounded-3xl p-8 border border-white/10 reveal';
