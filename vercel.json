@@ -1,18 +1,5 @@
 {
     "buildCommand": "npm run build",
     "installCommand": "npm install",
-    "framework": "nextjs",
-    "redirects": [
-        {
-            "source": "/(.*)",
-            "has": [
-                {
-                    "type": "host",
-                    "value": "www.vikdash.com"
-                }
-            ],
-            "destination": "https://vikdash.com/$1",
-            "permanent": true
-        }
-    ]
+    "framework": "nextjs"
 }
