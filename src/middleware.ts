@@ -56,7 +56,11 @@ export function middleware(req: NextRequest) {
         pathname.endsWith('.svg') ||
         pathname.endsWith('.html') ||
         pathname.endsWith('.js') ||
-        pathname.endsWith('.css')
+        pathname.endsWith('.css') ||
+        pathname.endsWith('.txt') ||
+        pathname.endsWith('.json') ||
+        pathname.endsWith('.xml') ||
+        pathname.endsWith('.pdf')
     ) {
         return NextResponse.next();
     }

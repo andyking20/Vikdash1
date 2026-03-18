@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 
+// Note: metadata is exported from a separate file (metadata.ts) since this is a client component
+
 const TOTAL_SLIDES = 14;
 
 const slideLabels = [

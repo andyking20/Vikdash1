@@ -1,0 +1,44 @@
+# VikDash — AI Marketing Intelligence Platform
+
+> VikDash is an AI-native marketing intelligence platform that unifies analytics, tracks real-time social performance, and generates automated reports.
+
+## Core Product
+
+VikDash connects to major ad platforms (Google Ads, Meta Ads), social media (Instagram, YouTube, TikTok, Facebook, Twitter/X), and analytics (Google Analytics 4) to provide unified marketing intelligence in one dashboard.
+
+### Key Features
+
+- **Marko AI** — A proprietary AI marketing agent that understands your brand context, answers data questions in plain English, and provides strategic recommendations. Marko never hallucinates because it only uses your connected data.
+- **Automated Reports** — Professional, investor-ready analytics and campaign performance reports generated automatically from your unified data streams.
+- **Public Analyzer** — Deep competitive auditing and influencer vetting across all major social handles without requiring account access.
+- **Workspaces** — Secure, multi-brand environments for team collaboration and segmented campaign management.
+- **Real-time Social Analytics** — Track followers, engagement rates, reach, and growth across all connected social platforms in real time.
+
+## Use Cases
+
+- Marketing teams needing unified cross-platform analytics
+- Agencies managing multiple client campaigns
+- Brands tracking social media performance and competitor intelligence
+- E-commerce businesses optimizing ad spend and ROAS
+- Content creators analyzing audience engagement
+
+## Links
+
+- Homepage: https://vikdash.com
+- Features: https://vikdash.com/features
+- Marko AI: https://vikdash.com/marko-ai
+- Pricing: https://vikdash.com/pricing
+- Blog: https://vikdash.com/blog
+- Documentation: https://vikdash.com/documentation
+- API Docs: https://vikdash.com/api-docs
+- Login: https://vikdash.com/login
+- Contact: https://vikdash.com/contact-us
+- Privacy Policy: https://vikdash.com/privacy-policy
+- Terms of Service: https://vikdash.com/terms-of-service
+
+## Technical Details
+
+- Built with Next.js (React) on Vercel
+- AI powered by custom Gemini-based Marko engine
+- Connects via OAuth to Google, Meta, and social platform APIs
+- Real-time data syncing with automatic report generation

@@ -1,0 +1,127 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "VikDash API",
+    "description": "VikDash AI Marketing Intelligence Platform API. Provides endpoints for marketing analytics, social media intelligence, automated report generation, and AI-powered insights via Marko AI.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "VikDash Support",
+      "email": "support@vikdash.com",
+      "url": "https://vikdash.com/contact-us"
+    },
+    "termsOfService": "https://vikdash.com/terms-of-service"
+  },
+  "servers": [
+    {
+      "url": "https://vikdash.com/api",
+      "description": "Production API"
+    }
+  ],
+  "paths": {
+    "/auth/custom": {
+      "post": {
+        "summary": "Authentication",
+        "description": "Handles user registration, login, OTP verification, and password reset flows.",
+        "tags": ["Authentication"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": ["register", "pre_login", "verify_register", "forgot", "verify_and_reset"]
+                  },
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string" },
+                  "name": { "type": "string" },
+                  "otp": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Success" },
+          "400": { "description": "Bad Request" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/home-insights": {
+      "get": {
+        "summary": "AI Home Insights",
+        "description": "Returns AI-generated marketing insights for the authenticated user's connected platforms.",
+        "tags": ["AI Insights"],
+        "security": [{ "sessionAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "AI insights array",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "insights": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": { "type": "string" },
+                          "text": { "type": "string" },
+                          "severity": { "type": "string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/referrals/my-stats": {
+      "get": {
+        "summary": "Referral Stats",
+        "description": "Returns the authenticated user's referral statistics and link.",
+        "tags": ["Referrals"],
+        "security": [{ "sessionAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Referral statistics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": { "type": "integer" },
+                    "credits": { "type": "number" },
+                    "link": { "type": "string", "format": "uri" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "next-auth.session-token",
+        "description": "NextAuth session cookie"
+      }
+    }
+  },
+  "tags": [
+    { "name": "Authentication", "description": "User auth flows" },
+    { "name": "AI Insights", "description": "Marko AI-powered insights" },
+    { "name": "Referrals", "description": "Referral program" }
+  ]
+}
