@@ -175,3 +175,76 @@ body {
         max-width: 2000px;
     }
 }
+
+/* MOBILE ADJUSTMENTS */
+@media (max-width: 768px) {
+    .scroll-perspective {
+        perspective: none;
+    }
+
+    .interactive-dashboard {
+        transform: none !important;
+    }
+
+    .glow-window::after {
+        display: none; /* Disable complex gradients on small screens for performance */
+    }
+
+    .h-20 {
+        height: 4.5rem;
+    }
+
+    .pt-40 {
+        padding-top: 7rem;
+    }
+
+    .max-w-7xl {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+
+    /* Support for mobile menu */
+    #mobile-menu.hidden {
+        display: none;
+    }
+
+    #mobile-menu:not(.hidden) {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        inset: 0;
+        background: #050505;
+        z-index: 1000;
+        padding: 2rem;
+        animation: fadeIn 0.3s ease;
+    }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (max-width: 480px) {
+    html {
+        font-size: 14px;
+    }
+    
+    .text-4xl {
+        font-size: 2.25rem;
+    }
+
+    .pt-40 {
+        padding-top: 6rem;
+    }
+}
+
+/* Ensure orbs don't overflow */
+.rounded-full.blur-\[150px\],
+.rounded-full.blur-\[180px\],
+.rounded-full.blur-\[130px\],
+.rounded-full.blur-\[120px\],
+.rounded-full.blur-\[100px\] {
+    max-width: 100vw;
+    pointer-events: none;
+}

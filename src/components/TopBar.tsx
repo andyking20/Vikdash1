@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -127,8 +127,8 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                 </button>
                 {children}
 
-                <div className="top-bar-actions" style={{ marginLeft: 'auto' }}>
-                    <div className="credits-badge">
+                <div className="top-bar-actions">
+                    <div className="credits-badge desktop-only">
                         <CoinIcon />
                         <span>${credits} Credits</span>
                     </div>
@@ -136,11 +136,11 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                     {/* Create Dropdown */}
                     <div ref={createRef} style={{ position: 'relative' }}>
                         <button
-                            className="top-bar-btn primary"
+                            className="top-bar-btn primary icon-only"
                             onClick={() => setIsCreateOpen(!isCreateOpen)}
                         >
                             <PlusIcon />
-                            Create
+                            <span>Create</span>
                         </button>
 
                         {isCreateOpen && (
@@ -192,8 +192,8 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                     {/* Notification Bell */}
                     <div ref={notifRef} style={{ position: 'relative' }}>
                         <button
-                            className="top-bar-btn"
-                            style={{ padding: '8px', position: 'relative' }}
+                            className="top-bar-btn icon-only"
+                            style={{ position: 'relative' }}
                             onClick={() => {
                                 setIsNotifOpen(o => !o);
                                 if (!isNotifOpen && vikdashId) {
@@ -203,7 +203,7 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                         >
                             <NotificationIcon />
                             {unreadCount > 0 && (
-                                <span style={{ position: 'absolute', top: '4px', right: '4px', width: '16px', height: '16px', borderRadius: '50%', background: '#FF0000', color: 'white', fontSize: '9px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px var(--bg-main)' }}>{unreadCount}</span>
+                                <span className="notif-badge">{unreadCount}</span>
                             )}
                         </button>
                         {isNotifOpen && (

@@ -89,14 +89,14 @@ export default function OverviewPage() {
 
                 <div className="page-content">
                     {/* Page Header */}
-                    <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div className="page-header">
                         <div>
                             <h1 className="page-title">Overview</h1>
                             <p className="page-subtitle">
                                 Your marketing performance at a glance
                             </p>
                         </div>
-                        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                        <div className="page-header-actions">
                             {loading && <div className="spinner-small" style={{ width: '16px', height: '16px', border: '2px solid rgba(255,255,255,0.1)', borderTopColor: 'var(--accent-primary)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>}
                             <div className="filters-row" style={{ marginBottom: 0 }}>
                                 {dateRanges.map((range) => (
@@ -114,7 +114,7 @@ export default function OverviewPage() {
                     </div>
 
                     {dateRange === 'custom' && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', borderRadius: '12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', marginBottom: '24px' }}>
+                        <div className="custom-range-row">
                             <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>Select Custom Range:</span>
                             <input type="date" value={customStartDate} onChange={e => setCustomStartDate(e.target.value)} style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-default)', background: 'var(--bg-main)', color: 'var(--text-primary)', outline: 'none', fontSize: '13px' }} />
                             <span style={{ color: 'var(--text-muted)' }}>to</span>
@@ -269,7 +269,8 @@ export default function OverviewPage() {
                             <div className="card-header">
                                 <h2 className="card-title">Top Campaigns</h2>
                             </div>
-                            <table className="data-table">
+                            <div className="table-responsive">
+                                <table className="data-table">
                                 <thead>
                                     <tr>
                                         <th>Campaign</th>
@@ -323,7 +324,8 @@ export default function OverviewPage() {
                         </div>
                     </div>
                 </div>
-            </main>
+            </div>
+        </main>
 
             <MarkoModal
                 isOpen={isMarkoModalOpen}

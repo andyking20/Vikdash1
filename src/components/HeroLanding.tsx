@@ -76,6 +76,46 @@ const PLATFORMS: Record<string, {
 };
 const PLATFORM_KEYS = ['instagram', 'youtube', 'tiktok', 'facebook', 'x'];
 
+function AnimatedMetric({ value }: { value: string }) {
+    const [displayValue, setDisplayValue] = useState("0");
+    const lastValue = useRef(value);
+
+    useEffect(() => {
+        const match = value.match(/([\d,.]+)([MK%]?(?:\s*this\s*week)?)/i);
+        if (!match) {
+            setDisplayValue(value);
+            return;
+        }
+
+        const targetNum = parseFloat(match[1].replace(/,/g, ''));
+        const unit = match[2] || "";
+        const startTime = performance.now();
+        const duration = 1200; // 1.2s animation
+
+        const animate = (now: number) => {
+            const elapsed = now - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            const easeOutQuart = 1 - Math.pow(1 - progress, 4);
+
+            const current = targetNum * easeOutQuart;
+            let formatted = current.toLocaleString(undefined, {
+                minimumFractionDigits: value.includes('.') ? 1 : 0,
+                maximumFractionDigits: 1
+            });
+
+            setDisplayValue(formatted + unit);
+
+            if (progress < 1) {
+                requestAnimationFrame(animate);
+            }
+        };
+
+        requestAnimationFrame(animate);
+    }, [value]);
+
+    return <span className="tabular-nums">{displayValue}</span>;
+}
+
 function OriginalDashboardUI() {
     const [activeTab, setActiveTab] = useState('x');
     const containerRef = useRef<HTMLDivElement>(null);
@@ -92,51 +132,51 @@ function OriginalDashboardUI() {
         const timer = setInterval(() => {
             i = (i + 1) % PLATFORM_KEYS.length;
             setActiveTab(PLATFORM_KEYS[i]);
-        }, 5000);
+        }, 3000);
         return () => clearInterval(timer);
     }, []);
 
     const p = PLATFORMS[activeTab];
 
     return (
-        <>
+        <div className="dashboard-perspective-container">
             <div ref={containerRef} onMouseMove={handleMouseMove}
+                className="dashboard-3d-layer w-full"
                 style={{ '--mx': '50%', '--my': '20%' } as React.CSSProperties}>
-                <div className="glow-inner glass-panel rounded-3xl p-5 md:p-6 lg:p-8 relative">
+                <div className="glass-panel rounded-3xl p-8 md:p-10 relative shadow-2xl mx-auto w-full max-w-6xl overflow-hidden">
+                    {/* Ambient glow */}
+                    <div className="absolute top-0 -left-10 w-[400px] h-[400px] bg-[#FF2A2A]/8 rounded-full blur-[120px] pointer-events-none"></div>
+                    <div className="absolute bottom-0 -right-10 w-[400px] h-[400px] bg-[#00D9FF]/6 rounded-full blur-[120px] pointer-events-none"></div>
 
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">
-                                <iconify-icon icon="lucide:layout-dashboard" className="text-white text-xl"></iconify-icon>
+                    {/* Header */}
+                    <div className="relative z-10 flex items-center justify-between mb-8">
+                        <div className="flex items-center gap-4">
+                            <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center">
+                                <iconify-icon icon="lucide:layout-dashboard" className="text-white text-2xl"></iconify-icon>
                             </div>
                             <div>
-                                <div className="font-semibold text-white">Unified Marketing Dashboard</div>
-                                <div className="text-xs text-[#9CA3AF]">All platforms • One view</div>
+                                <div className="font-bold text-white text-xl tracking-tight">Unified Marketing Dashboard</div>
+                                <div className="text-sm text-[#9CA3AF]">All platforms • One view</div>
                             </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-white">
-                                <span className="relative flex h-2.5 w-2.5">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF2A2A] opacity-60"></span>
-                                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#FF2A2A]"></span>
-                                </span>LIVE
-                            </span>
-                            <span className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-white">
-                                <iconify-icon icon="lucide:sparkles" className="text-[#FF2A2A]"></iconify-icon>Marko AI
-                            </span>
-                        </div>
+                        <span className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-sm font-semibold text-white">
+                            <span className="relative flex h-3 w-3">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF2A2A] opacity-60"></span>
+                                <span className="relative inline-flex rounded-full h-3 w-3 bg-[#FF2A2A]"></span>
+                            </span>LIVE
+                        </span>
                     </div>
 
                     {/* Platform tabs */}
-                    <div className="mt-5 flex flex-wrap gap-2">
+                    <div className="relative z-10 flex flex-wrap gap-3 mb-8">
                         {PLATFORM_KEYS.map((key) => {
-                            const plat = PLATFORMS[key];
-                            const isActive = activeTab === key;
+                            const isActive = key === activeTab;
+                            const iconName = PLATFORMS[key]?.icon || (key === 'x' ? 'simple-icons:x' : `lucide:${key}`);
                             return (
-                                <button key={key} onClick={() => setActiveTab(key)} type="button"
-                                    className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${isActive ? 'bg-[#FF2A2A]/10 border-[#FF2A2A]/35 text-white shadow-[0_0_18px_rgba(255,42,42,0.22)] border' : 'bg-white/5 border border-white/10 text-[#9CA3AF] hover:text-white'}`}>
+                                <button key={key} type="button" onClick={() => setActiveTab(key)}
+                                    className={`px-5 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 ${isActive ? 'bg-[#FF2A2A]/15 border border-[#FF2A2A]/40 text-white shadow-[0_0_18px_rgba(255,42,42,0.22)] scale-105' : 'bg-white/5 border border-white/10 text-[#9CA3AF] hover:text-white hover:bg-white/10'}`}>
                                     <span className="inline-flex items-center gap-2">
-                                        <iconify-icon icon={plat.icon} className={isActive ? 'text-white' : 'text-[#9CA3AF]'}></iconify-icon>
+                                        <iconify-icon icon={iconName} className={isActive ? 'text-white' : 'text-[#9CA3AF]'}></iconify-icon>
                                         <span className="capitalize">{key === 'x' ? 'X' : key}</span>
                                     </span>
                                 </button>
@@ -145,89 +185,88 @@ function OriginalDashboardUI() {
                     </div>
 
                     {/* Metric cards */}
-                    <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div className="rounded-2xl bg-[#0b0b0b] border border-white/10 p-4 relative overflow-hidden transition-all duration-300">
-                            <div className="relative">
-                                <div className="text-xs text-[#9CA3AF]">Followers</div>
-                                <div className="mt-1 text-2xl font-semibold tabular-nums text-white">{p.followers}</div>
-                                <div className="mt-2 text-xs text-green-400 inline-flex items-center gap-1">
-                                    <iconify-icon icon="lucide:arrow-up-right" className="text-sm"></iconify-icon>{p.chart.trend}
-                                </div>
+                    <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
+                        <div className="rounded-2xl bg-[#0b0b0b] border border-white/10 p-6 relative overflow-hidden transition-all duration-300">
+                            <div className="text-sm text-[#9CA3AF]">Followers</div>
+                            <div className="mt-2 text-4xl font-bold tabular-nums text-white">
+                                <AnimatedMetric value={p.followers} />
+                            </div>
+                            <div className="mt-3 text-sm text-green-400 inline-flex items-center gap-1">
+                                <iconify-icon icon="lucide:arrow-up-right" className="text-base"></iconify-icon>{p.chart.trend}
                             </div>
                         </div>
-                        <div className="rounded-2xl bg-[#0b0b0b] border border-white/10 p-4 relative overflow-hidden transition-all duration-300">
-                            <div className="relative">
-                                <div className="text-xs text-[#9CA3AF]">Engagement Rate</div>
-                                <div className="mt-1 text-2xl font-semibold tabular-nums text-white">{p.eng}</div>
-                                <div className="mt-2 text-xs text-[#9CA3AF]">Quality score: <span className="text-white font-semibold">{p.engGrade}</span></div>
+                        <div className="rounded-2xl bg-[#0b0b0b] border border-white/10 p-6 relative overflow-hidden transition-all duration-300">
+                            <div className="text-sm text-[#9CA3AF]">Engagement Rate</div>
+                            <div className="mt-2 text-4xl font-bold tabular-nums text-white">
+                                <AnimatedMetric value={p.eng} />
                             </div>
+                            <div className="mt-3 text-sm text-[#9CA3AF]">Quality score: <span className="text-white font-semibold">{p.engGrade}</span></div>
                         </div>
-                        <div className="rounded-2xl bg-[#0b0b0b] border border-white/10 p-4 relative overflow-hidden transition-all duration-300">
-                            <div className="relative">
-                                <div className="text-xs text-[#9CA3AF]">{p.chart.reachText}</div>
-                                <div className="mt-1 text-2xl font-semibold tabular-nums text-white">{p.chart.reachVal}</div>
-                                <div className="mt-2 text-xs text-[#9CA3AF]">{p.chart.reachSub2}</div>
+                        <div className="rounded-2xl bg-[#0b0b0b] border border-white/10 p-6 relative overflow-hidden transition-all duration-300">
+                            <div className="text-sm text-[#9CA3AF]">{p.chart.reachText}</div>
+                            <div className="mt-2 text-4xl font-bold tabular-nums text-white">
+                                <AnimatedMetric value={p.chart.reachVal} />
                             </div>
+                            <div className="mt-3 text-sm text-[#9CA3AF]">{p.chart.reachSub2}</div>
                         </div>
                     </div>
 
                     {/* Marko AI Insights + Connected Apps */}
-                    <div className="mt-5 grid grid-cols-1 lg:grid-cols-5 gap-4">
-                        <div className="lg:col-span-3 rounded-2xl bg-[#0b0b0b] border border-white/10 p-4 relative overflow-hidden flex flex-col min-h-[220px]">
-                            <div className="absolute inset-0 bg-gradient-to-br from-[#FF2A2A]/10 via-transparent to-transparent"></div>
+                    <div className="relative z-10 grid grid-cols-1 lg:grid-cols-5 gap-5">
+                        <div className="lg:col-span-3 rounded-2xl bg-[#0b0b0b] border border-white/10 p-6 relative overflow-hidden flex flex-col min-h-[260px]">
+                            <div className="absolute inset-0 bg-gradient-to-br from-[#FF2A2A]/8 via-transparent to-transparent pointer-events-none"></div>
                             <div className="relative flex-1 flex flex-col">
-                                <div className="flex items-center justify-between">
-                                    <div className="inline-flex items-center gap-2">
-                                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF2A2A]/25 to-[#FF2A2A]/25 border border-white/10 flex items-center justify-center">
-                                            <iconify-icon icon="lucide:sparkles" className="text-white"></iconify-icon>
+                                <div className="flex items-center justify-between mb-5">
+                                    <div className="inline-flex items-center gap-3">
+                                        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#FF2A2A]/25 to-[#FF2A2A]/5 border border-[#FF2A2A]/20 flex items-center justify-center">
+                                            <iconify-icon icon="lucide:sparkles" className="text-[#FF2A2A] text-lg"></iconify-icon>
                                         </div>
                                         <div>
-                                            <div className="font-semibold text-white">Marko AI Insights</div>
-                                            <div className="text-xs text-[#9CA3AF]">Auto-generated recommendations</div>
+                                            <div className="font-bold text-white text-base">Marko AI Insights</div>
+                                            <div className="text-sm text-[#9CA3AF]">Auto-generated recommendations</div>
                                         </div>
                                     </div>
-                                    <button type="button" className="h-9 px-3 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold hover:bg-white/10 transition-colors text-white">Ask Marko</button>
+                                    <button type="button" className="h-10 px-5 rounded-xl bg-[#FF2A2A] text-sm font-semibold hover:bg-[#e62626] transition-colors text-white shadow-[0_0_20px_rgba(255,42,42,0.3)]">Ask Marko</button>
                                 </div>
-                                <div className="mt-4 space-y-3 flex-1 overflow-y-auto">
+                                <div className="space-y-5 flex-1">
                                     {p.insights.map((ins, i) => (
                                         <div key={activeTab + i} className="flex gap-3 items-start" style={{ animation: `fadeUp 400ms ease-in-out ${i * 100}ms both` }}>
-                                            <div className={`mt-1 w-2.5 h-2.5 rounded-full ${ins.color} shadow-[0_0_14px_currentColor]`}></div>
+                                            <div className={`mt-1.5 w-2.5 h-2.5 rounded-full ${ins.color} shadow-[0_0_14px_currentColor] shrink-0`}></div>
                                             <div>
-                                                <div className="text-sm font-semibold text-white">{ins.title}</div>
-                                                <div className="text-xs text-[#9CA3AF] mt-0.5">{ins.desc}</div>
+                                                <div className="text-sm font-bold text-white">{ins.title}</div>
+                                                <div className="text-sm text-[#9CA3AF] mt-1 leading-relaxed">{ins.desc}</div>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                             </div>
                         </div>
-                        <div className="lg:col-span-2 rounded-2xl bg-[#0b0b0b] border border-white/10 p-4 relative overflow-hidden flex flex-col min-h-[220px]">
-                            <div className="absolute inset-0 bg-gradient-to-br from-[#FF2A2A]/10 via-transparent to-transparent"></div>
+                        <div className="lg:col-span-2 rounded-2xl bg-[#0b0b0b] border border-white/10 p-6 relative overflow-hidden flex flex-col min-h-[260px]">
                             <div className="relative flex-1 flex flex-col">
-                                <div className="flex items-center justify-between shrink-0">
+                                <div className="flex items-center justify-between shrink-0 mb-5">
                                     <div>
-                                        <div className="text-sm font-semibold text-white">Connected Apps</div>
-                                        <div className="text-xs text-[#9CA3AF]">Data streams active</div>
+                                        <div className="text-base font-bold text-white">Connected Apps</div>
+                                        <div className="text-sm text-[#9CA3AF]">Data streams active</div>
                                     </div>
-                                    <span className="text-xs px-2 py-1 rounded-full bg-white/5 border border-white/10 text-[#9CA3AF]">5/5</span>
+                                    <span className="text-sm px-3 py-1.5 rounded-full bg-white/5 border border-white/10 font-mono text-[#9CA3AF]">5/5</span>
                                 </div>
-                                <div className="mt-4 grid grid-cols-2 gap-3 shrink-0">
+                                <div className="grid grid-cols-2 gap-3 shrink-0">
                                     {['instagram', 'youtube', 'tiktok', 'facebook'].map(platKey => (
-                                        <div key={platKey} className={`rounded-xl p-3 flex items-center gap-2 transition-colors ${activeTab === platKey ? 'bg-[#FF2A2A]/10 border border-[#FF2A2A]/30' : 'bg-white/5 border border-white/10'}`}>
-                                            <iconify-icon icon={PLATFORMS[platKey as keyof typeof PLATFORMS].icon} className="text-[#9CA3AF]"></iconify-icon>
-                                            <div className="text-xs text-[#9CA3AF] capitalize">{platKey}</div>
+                                        <div key={platKey} className={`rounded-xl p-3 flex items-center gap-2.5 transition-all duration-300 ${activeTab === platKey ? 'bg-[#FF2A2A]/10 border border-[#FF2A2A]/30 scale-[1.02]' : 'bg-white/5 border border-white/10'}`}>
+                                            <iconify-icon icon={PLATFORMS[platKey as keyof typeof PLATFORMS].icon} className="text-[#9CA3AF] text-base"></iconify-icon>
+                                            <div className="text-sm text-[#9CA3AF] capitalize">{platKey}</div>
                                         </div>
                                     ))}
                                 </div>
-                                <div className={`mt-3 rounded-xl p-3 flex items-center justify-between shrink-0 transition-colors ${activeTab === 'x' ? 'bg-[#FF2A2A]/10 border border-[#FF2A2A]/30' : 'bg-white/5 border border-white/10'}`}>
-                                    <div className="inline-flex items-center gap-2">
-                                        <iconify-icon icon="simple-icons:x" className="text-[#9CA3AF]"></iconify-icon>
-                                        <div className="text-xs text-[#9CA3AF]">X / Twitter</div>
+                                <div className={`mt-3 rounded-xl p-3.5 flex items-center justify-between shrink-0 transition-all duration-300 ${activeTab === 'x' ? 'bg-[#FF2A2A]/10 border border-[#FF2A2A]/30 scale-[1.02]' : 'bg-white/5 border border-white/10'}`}>
+                                    <div className="inline-flex items-center gap-2.5">
+                                        <iconify-icon icon="simple-icons:x" className="text-[#9CA3AF] text-base"></iconify-icon>
+                                        <div className="text-sm text-[#9CA3AF]">X / Twitter</div>
                                     </div>
-                                    <span className="text-[11px] text-green-400">Streaming</span>
+                                    <span className="text-xs text-[#FF2A2A] font-semibold tracking-wide uppercase">Streaming</span>
                                 </div>
-                                <div className="mt-auto pt-3 text-xs text-[#9CA3AF] inline-flex items-center gap-2 shrink-0">
-                                    <iconify-icon icon="lucide:shield" className="text-[#9CA3AF]"></iconify-icon>
+                                <div className="mt-auto pt-5 text-sm text-[#9CA3AF] inline-flex items-center gap-2 shrink-0">
+                                    <iconify-icon icon="lucide:shield-check" className="text-[#9CA3AF] text-base"></iconify-icon>
                                     <span>Encrypted data processing</span>
                                 </div>
                             </div>
@@ -235,10 +274,7 @@ function OriginalDashboardUI() {
                     </div>
                 </div>
             </div>
-            <div className="mt-4 text-xs text-[#9CA3AF] flex items-center justify-end w-full px-2">
-                <span className="inline-flex items-center gap-2"><iconify-icon icon="lucide:refresh-cw" className="text-sm"></iconify-icon> Metrics rotate every ~5s</span>
-            </div>
-        </>
+        </div>
     );
 }
 
@@ -334,7 +370,7 @@ export default function HeroLanding() {
 
             {/* HERO SECTION */}
             <main className="relative z-10">
-                <section className="min-h-screen flex flex-col justify-center pt-32 pb-20 relative px-4 md:px-0">
+                <section className="relative min-h-[90vh] flex flex-col items-center justify-center pt-32 pb-20 overflow-hidden scroll-perspective px-6">
                     <div className="absolute top-20 -left-24 w-[560px] h-[560px] bg-[#FF2A2A]/10 rounded-full blur-[150px] pointer-events-none"></div>
                     <div className="absolute bottom-0 right-10 w-[720px] h-[720px] bg-[#7B61FF]/10 rounded-full blur-[180px] pointer-events-none"></div>
 

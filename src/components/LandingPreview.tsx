@@ -76,129 +76,199 @@ const PLATFORMS: Record<string, {
 };
 const PLATFORM_KEYS = ['instagram', 'youtube', 'tiktok', 'facebook', 'x'];
 
+function AnimatedMetric({ value }: { value: string }) {
+  const [displayValue, setDisplayValue] = useState("0");
+
+  useEffect(() => {
+    const match = value.match(/([\d,.]+)([MK%]?(?:\s*this\s*week)?)/i);
+    if (!match) {
+      setDisplayValue(value);
+      return;
+    }
+
+    const targetNum = parseFloat(match[1].replace(/,/g, ''));
+    const unit = match[2] || "";
+    const startTime = performance.now();
+    const duration = 1000;
+
+    const animate = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const easeOutQuart = 1 - Math.pow(1 - progress, 4);
+
+      const current = targetNum * easeOutQuart;
+      let formatted = current.toLocaleString(undefined, {
+        minimumFractionDigits: value.includes('.') ? 1 : 0,
+        maximumFractionDigits: 1
+      });
+
+      setDisplayValue(formatted + unit);
+
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      }
+    };
+
+    requestAnimationFrame(animate);
+  }, [value]);
+
+  return <span className="tabular-nums">{displayValue}</span>;
+}
+
 function OriginalDashboardUI() {
-  const p = PLATFORMS['tiktok'];
+  const [activeTab, setActiveTab] = useState('x');
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    containerRef.current.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    containerRef.current.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
+
+  useEffect(() => {
+    let i = 0;
+    const timer = setInterval(() => {
+      i = (i + 1) % PLATFORM_KEYS.length;
+      setActiveTab(PLATFORM_KEYS[i]);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const p = PLATFORMS[activeTab];
 
   return (
-    <div className="bg-[#1C1C1C]/80 backdrop-blur-2xl border border-white/10 rounded-[28px] p-6 lg:p-8 relative shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] mx-auto w-full max-w-6xl">
-      <div className="absolute top-0 -left-10 w-[300px] h-[300px] bg-[#FF2A2A]/10 rounded-full blur-[100px] pointer-events-none"></div>
-      <div className="absolute bottom-0 -right-10 w-[300px] h-[300px] bg-[#00D9FF]/10 rounded-full blur-[100px] pointer-events-none"></div>
+    <div className="dashboard-perspective-container">
+      <div ref={containerRef} onMouseMove={handleMouseMove}
+        className="dashboard-3d-layer"
+        style={{ '--mx': '50%', '--my': '20%' } as React.CSSProperties}>
+        <div className="bg-[#1C1C1C]/80 backdrop-blur-2xl border border-white/10 rounded-[28px] p-6 lg:p-8 relative shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] mx-auto w-full max-w-6xl">
+          <div className="absolute top-0 -left-10 w-[300px] h-[300px] bg-[#FF2A2A]/10 rounded-full blur-[100px] pointer-events-none"></div>
+          <div className="absolute bottom-0 -right-10 w-[300px] h-[300px] bg-[#00D9FF]/10 rounded-full blur-[100px] pointer-events-none"></div>
 
-      <div className="relative z-10 flex flex-col md:flex-row items-center justify-between mb-8">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">
-            <iconify-icon icon="lucide:layout-dashboard" className="text-[#9CA3AF] text-2xl"></iconify-icon>
-          </div>
-          <div>
-            <div className="font-bold text-white text-lg">Unified Marketing Dashboard</div>
-            <div className="text-xs text-[#9CA3AF]">All platforms • One view</div>
-          </div>
-        </div>
-        <div className="flex items-center mt-4 md:mt-0">
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-white">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF2A2A] opacity-60"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#FF2A2A]"></span>
-            </span>LIVE
-          </span>
-        </div>
-      </div>
-
-      {/* Platform tabs */}
-      <div className="flex flex-wrap gap-2 mb-8">
-        {['instagram', 'youtube', 'tiktok', 'facebook', 'x'].map((key) => {
-          const isActive = key === 'tiktok';
-          const iconName = PLATFORMS[key]?.icon || (key === 'x' ? 'simple-icons:x' : `lucide:${key}`);
-          return (
-            <button key={key} type="button"
-              className={`px-4 py-2 rounded-full text-xs font-medium transition-colors ${isActive ? 'bg-[#FF2A2A]/10 border border-[#FF2A2A]/40 text-white fill-white' : 'bg-transparent border border-white/10 text-[#9CA3AF] hover:text-white'}`}>
-              <span className="inline-flex items-center gap-2">
-                <iconify-icon icon={iconName} className={isActive ? 'text-white' : 'text-[#9CA3AF]'}></iconify-icon>
-                <span className="capitalize">{key === 'x' ? 'X' : key}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Metric cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-        <div className="rounded-xl bg-[#0F0F0F] border border-white/5 p-5 relative overflow-hidden">
-          <div className="text-xs text-[#9CA3AF] font-medium">Followers</div>
-          <div className="mt-2 text-3xl font-bold tabular-nums text-white">2.3M</div>
-          <div className="mt-3 text-xs text-[#34D399] inline-flex items-center font-medium gap-1">
-            <iconify-icon icon="lucide:arrow-up-right" className="text-sm"></iconify-icon>+42% this week
-          </div>
-        </div>
-        <div className="rounded-xl bg-[#0F0F0F] border border-white/5 p-5 relative overflow-hidden">
-          <div className="text-xs text-[#9CA3AF] font-medium">Engagement Rate</div>
-          <div className="mt-2 text-3xl font-bold tabular-nums text-white">3.4%</div>
-          <div className="mt-3 text-xs text-[#9CA3AF]">Quality score: <span className="text-white font-semibold">A</span></div>
-        </div>
-        <div className="rounded-xl bg-[#0F0F0F] border border-white/5 p-5 relative overflow-hidden">
-          <div className="text-xs text-[#9CA3AF] font-medium">Total Reach</div>
-          <div className="mt-2 text-3xl font-bold tabular-nums text-white">479.2M</div>
-          <div className="mt-3 text-xs text-[#9CA3AF]">Attribution modeled</div>
-        </div>
-      </div>
-
-      {/* Marko AI Insights + Connected Apps */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <div className="lg:col-span-3 rounded-xl bg-[#0F0F0F] border border-white/5 p-5 relative overflow-hidden flex flex-col min-h-[220px]">
-          <div className="absolute inset-0 bg-gradient-to-br from-[#FF2A2A]/5 via-transparent to-transparent pointer-events-none"></div>
-          <div className="relative flex-1 flex flex-col">
-            <div className="flex items-center justify-between mb-4">
-              <div className="inline-flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF2A2A]/20 to-transparent border border-[#FF2A2A]/20 flex items-center justify-center">
-                  <iconify-icon icon="lucide:sparkles" className="text-[#FF2A2A]"></iconify-icon>
-                </div>
-                <div>
-                  <div className="font-bold text-white text-sm">Marko AI Insights</div>
-                  <div className="text-xs text-[#9CA3AF]">Auto-generated recommendations</div>
-                </div>
+          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between mb-8">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">
+                <iconify-icon icon="lucide:layout-dashboard" className="text-[#9CA3AF] text-2xl"></iconify-icon>
               </div>
-              <button type="button" className="h-8 px-4 rounded-full bg-white/5 border border-white/10 text-xs font-semibold hover:bg-white/10 transition-colors text-white">Ask Marko</button>
-            </div>
-            <div className="space-y-4 flex-1">
-              {p.insights.map((ins, i) => (
-                <div key={i} className="flex gap-3 items-start">
-                  <div className={`mt-1.5 w-2 h-2 rounded-full ${ins.color} shadow-[0_0_10px_currentColor] shrink-0`}></div>
-                  <div>
-                    <div className="text-sm font-semibold text-white">{ins.title}</div>
-                    <div className="text-xs text-[#9CA3AF] mt-1 leading-relaxed">{ins.desc}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="lg:col-span-2 rounded-xl bg-[#0F0F0F] border border-white/5 p-5 relative overflow-hidden flex flex-col min-h-[220px]">
-          <div className="relative flex-1 flex flex-col">
-            <div className="flex items-center justify-between shrink-0 mb-4">
               <div>
-                <div className="text-sm font-bold text-white">Connected Apps</div>
-                <div className="text-xs text-[#9CA3AF]">Data streams active</div>
+                <div className="font-bold text-white text-lg">Unified Marketing Dashboard</div>
+                <div className="text-xs text-[#9CA3AF]">All platforms • One view</div>
               </div>
-              <span className="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 font-mono text-[#9CA3AF]">5/5</span>
             </div>
-            <div className="grid grid-cols-2 gap-2 shrink-0">
-              {['instagram', 'youtube', 'tiktok', 'facebook'].map(platKey => (
-                <div key={platKey} className={`rounded-lg p-2.5 flex items-center gap-2 ${platKey === 'tiktok' ? 'bg-[#FF2A2A]/10 border border-[#FF2A2A]/20' : 'bg-white/5 border border-white/5'}`}>
-                  <iconify-icon icon={PLATFORMS[platKey as keyof typeof PLATFORMS].icon} className="text-[#9CA3AF]"></iconify-icon>
-                  <div className="text-[11px] text-[#9CA3AF] capitalize">{platKey}</div>
+            <div className="flex items-center mt-4 md:mt-0">
+              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-white">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF2A2A] opacity-60"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#FF2A2A]"></span>
+                </span>LIVE
+              </span>
+            </div>
+          </div>
+
+          {/* Platform tabs */}
+          <div className="flex flex-wrap gap-2 mb-8">
+            {PLATFORM_KEYS.map((key) => {
+              const isActive = key === activeTab;
+              const iconName = PLATFORMS[key]?.icon || (key === 'x' ? 'simple-icons:x' : `lucide:${key}`);
+              return (
+                <button key={key} type="button" onClick={() => setActiveTab(key)}
+                  className={`px-4 py-2 rounded-full text-xs font-medium transition-all duration-300 ${isActive ? 'bg-[#FF2A2A]/10 border border-[#FF2A2A]/40 text-white scale-105' : 'bg-transparent border border-white/10 text-[#9CA3AF] hover:text-white'}`}>
+                  <span className="inline-flex items-center gap-2">
+                    <iconify-icon icon={iconName} className={isActive ? 'text-white' : 'text-[#9CA3AF]'}></iconify-icon>
+                    <span className="capitalize">{key === 'x' ? 'X' : key}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Metric cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div className="rounded-xl bg-[#0F0F0F] border border-white/5 p-5 relative overflow-hidden transition-all duration-300">
+              <div className="text-xs text-[#9CA3AF] font-medium">Followers</div>
+              <div className="mt-2 text-3xl font-bold tabular-nums text-white">
+                <AnimatedMetric value={p.followers} />
+              </div>
+              <div className="mt-3 text-xs text-[#34D399] inline-flex items-center font-medium gap-1">
+                <iconify-icon icon="lucide:arrow-up-right" className="text-sm"></iconify-icon>{p.chart.trend}
+              </div>
+            </div>
+            <div className="rounded-xl bg-[#0F0F0F] border border-white/5 p-5 relative overflow-hidden transition-all duration-300">
+              <div className="text-xs text-[#9CA3AF] font-medium">Engagement Rate</div>
+              <div className="mt-2 text-3xl font-bold tabular-nums text-white">
+                <AnimatedMetric value={p.eng} />
+              </div>
+              <div className="mt-3 text-xs text-[#9CA3AF]">Quality score: <span className="text-white font-semibold">{p.engGrade}</span></div>
+            </div>
+            <div className="rounded-xl bg-[#0F0F0F] border border-white/5 p-5 relative overflow-hidden transition-all duration-300">
+              <div className="text-xs text-[#9CA3AF] font-medium">{p.chart.reachText}</div>
+              <div className="mt-2 text-3xl font-bold tabular-nums text-white">
+                <AnimatedMetric value={p.chart.reachVal} />
+              </div>
+              <div className="mt-3 text-xs text-[#9CA3AF]">{p.chart.reachSub2}</div>
+            </div>
+          </div>
+
+          {/* Marko AI Insights + Connected Apps */}
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+            <div className="lg:col-span-3 rounded-xl bg-[#0F0F0F] border border-white/5 p-5 relative overflow-hidden flex flex-col min-h-[220px]">
+              <div className="absolute inset-0 bg-gradient-to-br from-[#FF2A2A]/5 via-transparent to-transparent pointer-events-none"></div>
+              <div className="relative flex-1 flex flex-col">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="inline-flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF2A2A]/20 to-transparent border border-[#FF2A2A]/20 flex items-center justify-center">
+                      <iconify-icon icon="lucide:sparkles" className="text-[#FF2A2A]"></iconify-icon>
+                    </div>
+                    <div>
+                      <div className="font-bold text-white text-sm">Marko AI Insights</div>
+                      <div className="text-xs text-[#9CA3AF]">Auto-generated recommendations</div>
+                    </div>
+                  </div>
+                  <button type="button" className="h-8 px-4 rounded-full bg-white/5 border border-white/10 text-xs font-semibold hover:bg-white/10 transition-colors text-white">Ask Marko</button>
                 </div>
-              ))}
-            </div>
-            <div className="mt-2 rounded-lg p-3 flex items-center justify-between shrink-0 bg-white/5 border border-white/5">
-              <div className="inline-flex items-center gap-2">
-                <iconify-icon icon="simple-icons:x" className="text-[#9CA3AF]"></iconify-icon>
-                <div className="text-[11px] text-[#9CA3AF]">X / Twitter</div>
+                <div className="space-y-4 flex-1">
+                  {p.insights.map((ins, i) => (
+                    <div key={i} className="flex gap-3 items-start" style={{ animation: `fadeUp 400ms ease-in-out ${i * 100}ms both` }}>
+                      <div className={`mt-1.5 w-2 h-2 rounded-full ${ins.color} shadow-[0_0_10px_currentColor] shrink-0`}></div>
+                      <div>
+                        <div className="text-sm font-semibold text-white">{ins.title}</div>
+                        <div className="text-xs text-[#9CA3AF] mt-1 leading-relaxed">{ins.desc}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <span className="text-[10px] text-[#34D399] font-medium tracking-wide uppercase">Streaming</span>
             </div>
-            <div className="mt-auto pt-4 text-[11px] text-[#9CA3AF] flex justify-center items-center gap-2 shrink-0">
-              <iconify-icon icon="lucide:shield-check" className="text-[#9CA3AF] text-sm"></iconify-icon>
-              <span>Encrypted data processing</span>
+            <div className="lg:col-span-2 rounded-xl bg-[#0F0F0F] border border-white/5 p-5 relative overflow-hidden flex flex-col min-h-[220px]">
+              <div className="relative flex-1 flex flex-col">
+                <div className="flex items-center justify-between shrink-0 mb-4">
+                  <div>
+                    <div className="text-sm font-bold text-white">Connected Apps</div>
+                    <div className="text-xs text-[#9CA3AF]">Data streams active</div>
+                  </div>
+                  <span className="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 font-mono text-[#9CA3AF]">5/5</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 shrink-0">
+                  {['instagram', 'youtube', 'tiktok', 'facebook'].map(platKey => (
+                    <div key={platKey} className={`rounded-lg p-2.5 flex items-center gap-2 transition-all duration-300 ${activeTab === platKey ? 'bg-[#FF2A2A]/10 border border-[#FF2A2A]/20 scale-105' : 'bg-white/5 border border-white/5'}`}>
+                      <iconify-icon icon={PLATFORMS[platKey as keyof typeof PLATFORMS].icon} className="text-[#9CA3AF]"></iconify-icon>
+                      <div className="text-[11px] text-[#9CA3AF] capitalize">{platKey}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className={`mt-2 rounded-lg p-3 flex items-center justify-between shrink-0 transition-all duration-300 ${activeTab === 'x' ? 'bg-[#FF2A2A]/10 border border-[#FF2A2A]/20 scale-105' : 'bg-white/5 border border-white/5'}`}>
+                  <div className="inline-flex items-center gap-2">
+                    <iconify-icon icon="simple-icons:x" className="text-[#9CA3AF]"></iconify-icon>
+                    <div className="text-[11px] text-[#9CA3AF]">X / Twitter</div>
+                  </div>
+                  <span className="text-[10px] text-[#34D399] font-medium tracking-wide uppercase">Streaming</span>
+                </div>
+                <div className="mt-auto pt-4 text-[11px] text-[#9CA3AF] flex justify-center items-center gap-2 shrink-0">
+                  <iconify-icon icon="lucide:shield-check" className="text-[#9CA3AF] text-sm"></iconify-icon>
+                  <span>Encrypted data processing</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
