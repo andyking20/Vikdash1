@@ -21,72 +21,101 @@ export async function scrapeInstagram(handle: string): Promise<ScrapeResult> {
         scraped_at: new Date().toISOString(),
     };
 
-    // ── Strategy 1: Googlebot UA (MOST RELIABLE — tested March 2026) ──
-    try {
-        console.log(`[IG Scraper] Strategy 1: Googlebot UA for @${handle}`);
-        const res = await fetch(`https://www.instagram.com/${handle}/`, {
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
-                'Accept': 'text/html,application/xhtml+xml',
-                'Accept-Language': 'en-US,en;q=0.9',
-            },
-            signal: AbortSignal.timeout(15000),
-            redirect: 'follow',
-        });
-        const html = await res.text();
+    // ── Strategy 1: Mobile Googlebot UA (MOST RELIABLE — verified March 2026) ──
+    // Uses the EXACT mobile Googlebot UA that Google's crawler uses.
+    // Instagram serves REAL OG meta to this UA.
+    const googlebotUAs = [
+        // Mobile Googlebot — PRIMARY (most reliable)
+        'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+        // Desktop Googlebot
+        'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/130.0.0.0 Safari/537.36',
+        // Simplified Googlebot
+        'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+    ];
 
-        // Parse OG meta description: "298M Followers, 243 Following, 1,622 Posts"
-        const descM = html.match(/content="([\d.,KMBkmb]+\s+Followers?[^"]*)"/i);
-        if (descM) {
-            const desc = decodeHTML(descM[1]);
-            const nums = desc.match(/([\d.,KMBkmb]+)\s+Followers?,\s+([\d.,KMBkmb]+)\s+Following,\s+([\d.,KMBkmb]+)\s+Posts?/i);
-            if (nums) {
-                result.followers = parseKMB(nums[1]);
-                result.following = parseKMB(nums[2]);
-                result.stats = { posts: parseKMB(nums[3]) };
-                console.log(`[IG Scraper] ✅ Googlebot: ${result.followers.toLocaleString()} followers`);
+    for (const ua of googlebotUAs) {
+        if (result.followers > 0) break;
+        try {
+            console.log(`[IG Scraper] Strategy 1: Googlebot UA (${ua.includes('Mobile') ? 'mobile' : 'desktop'})`);
+            const res = await fetch(`https://www.instagram.com/${handle}/`, {
+                headers: {
+                    'User-Agent': ua,
+                    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                    'Accept-Language': 'en-US,en;q=0.9',
+                },
+                signal: AbortSignal.timeout(20000),
+                redirect: 'follow',
+            });
+            const html = await res.text();
+
+            if (html.length > 10000) {
+                // Parse OG meta description: "85M Followers, 935 Following, 467 Posts"
+                const descM = html.match(/content="([\d.,KMBkmb]+\s+Followers?[^"]*)"/i);
+                if (descM) {
+                    const desc = decodeHTML(descM[1]);
+                    const nums = desc.match(/([\d.,KMBkmb]+)\s+Followers?,\s+([\d.,KMBkmb]+)\s+Following,\s+([\d.,KMBkmb]+)\s+Posts?/i);
+                    if (nums) {
+                        result.followers = parseKMB(nums[1]);
+                        result.following = parseKMB(nums[2]);
+                        result.stats = { posts: parseKMB(nums[3]) };
+                        console.log(`[IG Scraper] ✅ Googlebot: ${result.followers.toLocaleString()} followers`);
+                    }
+                }
+                // Title → name
+                const titleM = html.match(/<meta\s+(?:property="og:title"\s+content|content)="([^"]+)"(?:\s+property="og:title")?/i);
+                if (titleM) {
+                    result.display_name = decodeHTML(titleM[1]).replace(/\s*\(@[^)]*\)\s*/g, '').replace(/Instagram.*/gi, '').replace(/[•·|]/g, '').trim();
+                }
+                // Avatar
+                const imgM = html.match(/<meta\s+(?:property="og:image"\s+content|content)="([^"]+)"(?:\s+property="og:image")?/i);
+                if (imgM && !imgM[1].includes('rsrc.php')) result.avatar_url = decodeHTML(imgM[1]);
+            } else {
+                console.log(`[IG Scraper] Strategy 1: Got login page or too small (${html.length} bytes)`);
             }
+        } catch (e: any) {
+            console.log(`[IG Scraper] ❌ Strategy 1 failed: ${e.message?.substring(0, 60)}`);
         }
-        // Title → name
-        const titleM = html.match(/<meta\s+(?:property="og:title"\s+content|content)="([^"]+)"(?:\s+property="og:title")?/i);
-        if (titleM) {
-            result.display_name = decodeHTML(titleM[1]).replace(/\s*\(@[^)]*\)\s*/g, '').replace(/Instagram.*/gi, '').replace(/[•·|]/g, '').trim();
-        }
-        // Avatar
-        const imgM = html.match(/<meta\s+(?:property="og:image"\s+content|content)="([^"]+)"(?:\s+property="og:image")?/i);
-        if (imgM && !imgM[1].includes('rsrc.php')) result.avatar_url = decodeHTML(imgM[1]);
-
-        if (result.followers > 0) return result;
-    } catch (e: any) {
-        console.log(`[IG Scraper] ❌ Strategy 1 failed: ${e.message?.substring(0, 60)}`);
     }
 
-    // ── Strategy 2: Facebook Crawler (backup) ──
-    try {
-        console.log(`[IG Scraper] Strategy 2: FB Crawler for @${handle}`);
-        const res = await fetch(`https://www.instagram.com/${handle}/`, {
-            headers: {
-                'User-Agent': 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
-                'Accept': 'text/html',
-            },
-            signal: AbortSignal.timeout(15000),
-            redirect: 'follow',
-        });
-        const html = await res.text();
-        const descM = html.match(/content="([\d.,KMBkmb]+\s+Followers?[^"]*)"/i);
-        if (descM) {
-            const desc = decodeHTML(descM[1]);
-            const nums = desc.match(/([\d.,KMBkmb]+)\s+Followers?,\s+([\d.,KMBkmb]+)\s+Following,\s+([\d.,KMBkmb]+)\s+Posts?/i);
-            if (nums) {
-                result.followers = parseKMB(nums[1]);
-                result.following = parseKMB(nums[2]);
-                result.stats = { posts: parseKMB(nums[3]) };
-                console.log(`[IG Scraper] ✅ FB Crawler: ${result.followers.toLocaleString()} followers`);
-                return result;
+    if (result.followers > 0) return result;
+
+    // ── Strategy 2: Crawler UAs (Facebook, Twitter, LinkedIn backup) ──
+    const crawlerUAs = [
+        'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+        'Twitterbot/1.0',
+        'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)',
+    ];
+
+    for (const ua of crawlerUAs) {
+        if (result.followers > 0) break;
+        try {
+            console.log(`[IG Scraper] Strategy 2: ${ua.split('/')[0]} Crawler`);
+            const res = await fetch(`https://www.instagram.com/${handle}/`, {
+                headers: {
+                    'User-Agent': ua,
+                    'Accept': 'text/html',
+                },
+                signal: AbortSignal.timeout(20000),
+                redirect: 'follow',
+            });
+            const html = await res.text();
+            if (html.length > 10000) {
+                const descM = html.match(/content="([\d.,KMBkmb]+\s+Followers?[^"]*)"/i);
+                if (descM) {
+                    const desc = decodeHTML(descM[1]);
+                    const nums = desc.match(/([\d.,KMBkmb]+)\s+Followers?,\s+([\d.,KMBkmb]+)\s+Following,\s+([\d.,KMBkmb]+)\s+Posts?/i);
+                    if (nums) {
+                        result.followers = parseKMB(nums[1]);
+                        result.following = parseKMB(nums[2]);
+                        result.stats = { posts: parseKMB(nums[3]) };
+                        console.log(`[IG Scraper] ✅ Crawler: ${result.followers.toLocaleString()} followers`);
+                        return result;
+                    }
+                }
             }
+        } catch (e: any) {
+            console.log(`[IG Scraper] ❌ Strategy 2 failed: ${e.message?.substring(0, 60)}`);
         }
-    } catch (e: any) {
-        console.log(`[IG Scraper] ❌ Strategy 2 failed: ${e.message?.substring(0, 60)}`);
     }
 
     // ── Strategy 3: Instagram Mobile API ──

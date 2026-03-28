@@ -45,74 +45,98 @@ export class InstagramAdapter implements PlatformAdapter {
         console.log(`[Instagram] ═══ Fetching ACCURATE data for @${username} ═══`);
 
         // ═══════════════════════════════════════════════════════════════
-        // Strategy 1: Googlebot UA — Instagram serves REAL OG meta
-        // This is the MOST RELIABLE strategy (verified working March 2026)
-        // Instagram always serves proper OG meta to Googlebot
+        // Strategy 1: Mobile Googlebot UA — MOST RELIABLE (verified working March 2026)
+        // Instagram serves REAL OG meta to mobile Googlebot
+        // Uses the EXACT UA Google's crawler uses in 2025-2026
         // ═══════════════════════════════════════════════════════════════
         if (followers === 0) {
-            try {
-                console.log(`[Instagram] Strategy 1: Googlebot UA`);
-                const res = await fetch(profileUrl, {
-                    headers: {
-                        'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
-                        'Accept': 'text/html,application/xhtml+xml',
-                        'Accept-Language': 'en-US,en;q=0.9',
-                    },
-                    signal: AbortSignal.timeout(15000),
-                    redirect: 'follow',
-                });
-                const html = await res.text();
-                
-                if (!html.includes('loginForm')) {
-                    const result = this.parseOGMeta(html, username);
-                    if (result.followers > 0) {
-                        followers = result.followers;
-                        following = result.following;
-                        totalPosts = result.totalPosts;
-                        // Only use display_name if it's not garbled Unicode
-                        if (result.display_name && !this.isFancyUnicode(result.display_name)) {
-                            display_name = result.display_name;
+            const googlebotUAs = [
+                // Mobile Googlebot — this is what Google ACTUALLY uses (most reliable)
+                'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+                // Desktop Googlebot
+                'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/130.0.0.0 Safari/537.36',
+                // Simplified Googlebot
+                'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+            ];
+
+            for (const ua of googlebotUAs) {
+                if (followers > 0) break;
+                try {
+                    console.log(`[Instagram] Strategy 1: Googlebot UA (${ua.includes('Mobile') ? 'mobile' : ua.includes('AppleWebKit') ? 'desktop' : 'simple'})`);
+                    const res = await fetch(profileUrl, {
+                        headers: {
+                            'User-Agent': ua,
+                            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                            'Accept-Language': 'en-US,en;q=0.9',
+                        },
+                        signal: AbortSignal.timeout(20000),
+                        redirect: 'follow',
+                    });
+                    const html = await res.text();
+
+                    if (!html.includes('loginForm') && html.length > 10000) {
+                        const result = this.parseOGMeta(html, username);
+                        if (result.followers > 0) {
+                            followers = result.followers;
+                            following = result.following;
+                            totalPosts = result.totalPosts;
+                            if (result.display_name && !this.isFancyUnicode(result.display_name)) {
+                                display_name = result.display_name;
+                            }
+                            avatar_url = result.avatar_url || avatar_url;
+                            bio = result.bio || bio;
+                            console.log(`[Instagram] ✅ Googlebot: ${followers.toLocaleString()} followers, ${following} following, ${totalPosts} posts`);
                         }
-                        avatar_url = result.avatar_url || avatar_url;
-                        bio = result.bio || bio;
-                        console.log(`[Instagram] ✅ Googlebot: ${followers.toLocaleString()} followers, ${following} following, ${totalPosts} posts`);
+                    } else {
+                        console.log(`[Instagram] Strategy 1: Got login page or too small (${html.length} bytes), trying next UA...`);
                     }
+                } catch (e: any) {
+                    console.log(`[Instagram] Strategy 1 failed: ${e.message?.substring(0, 80)}`);
                 }
-            } catch (e: any) {
-                console.log(`[Instagram] Strategy 1 failed: ${e.message?.substring(0, 80)}`);
             }
         }
 
         // ═══════════════════════════════════════════════════════════════
-        // Strategy 2: Facebook Crawler UA — Same reliable OG meta
-        // Backup for Googlebot in case of rate limiting
+        // Strategy 2: Facebook/Twitter Crawler UA — Same reliable OG meta
+        // Multiple crawler UAs for maximum resilience
         // ═══════════════════════════════════════════════════════════════
         if (followers === 0) {
-            try {
-                console.log(`[Instagram] Strategy 2: Facebook Crawler UA`);
-                const res = await fetch(profileUrl, {
-                    headers: {
-                        'User-Agent': 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
-                        'Accept': 'text/html',
-                    },
-                    signal: AbortSignal.timeout(15000),
-                    redirect: 'follow',
-                });
-                const html = await res.text();
-                const result = this.parseOGMeta(html, username);
-                if (result.followers > 0) {
-                    followers = result.followers;
-                    following = result.following;
-                    totalPosts = result.totalPosts;
-                    if (result.display_name && !this.isFancyUnicode(result.display_name)) {
-                        display_name = result.display_name;
+            const crawlerUAs = [
+                'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+                'Twitterbot/1.0',
+                'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)',
+            ];
+
+            for (const ua of crawlerUAs) {
+                if (followers > 0) break;
+                try {
+                    console.log(`[Instagram] Strategy 2: Crawler UA (${ua.split('/')[0]})`);
+                    const res = await fetch(profileUrl, {
+                        headers: {
+                            'User-Agent': ua,
+                            'Accept': 'text/html',
+                        },
+                        signal: AbortSignal.timeout(20000),
+                        redirect: 'follow',
+                    });
+                    const html = await res.text();
+                    if (html.length > 10000) {
+                        const result = this.parseOGMeta(html, username);
+                        if (result.followers > 0) {
+                            followers = result.followers;
+                            following = result.following;
+                            totalPosts = result.totalPosts;
+                            if (result.display_name && !this.isFancyUnicode(result.display_name)) {
+                                display_name = result.display_name;
+                            }
+                            avatar_url = result.avatar_url || avatar_url;
+                            bio = result.bio || bio;
+                            console.log(`[Instagram] ✅ Crawler: ${followers.toLocaleString()} followers, ${following} following, ${totalPosts} posts`);
+                        }
                     }
-                    avatar_url = result.avatar_url || avatar_url;
-                    bio = result.bio || bio;
-                    console.log(`[Instagram] ✅ FB Crawler: ${followers.toLocaleString()} followers, ${following} following, ${totalPosts} posts`);
+                } catch (e: any) {
+                    console.log(`[Instagram] Strategy 2 failed: ${e.message?.substring(0, 80)}`);
                 }
-            } catch (e: any) {
-                console.log(`[Instagram] Strategy 2 failed: ${e.message?.substring(0, 80)}`);
             }
         }
 
