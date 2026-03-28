@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
@@ -113,12 +113,34 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
     const [tab, setTab] = useState<'overview' | 'members' | 'reports' | 'chat' | 'files'>('overview');
     const [showSettings, setShowSettings] = useState(false);
     const [showInvite, setShowInvite] = useState(false);
-    const [showUpload, setShowUpload] = useState(false);
+    const [showUpload, setShowUpload] = useState(false); // Upload disabled – kept for state compatibility
+    const [showReportPicker, setShowReportPicker] = useState(false);
 
     // Chat state
     const [chatInput, setChatInput] = useState('');
     const [chatFile, setChatFile] = useState<File | null>(null);
     const chatFileRef = useRef<HTMLInputElement>(null);
+
+    // Load Marco AI generated reports from localStorage for sharing in chat
+    const [markoReports, setMarkoReports] = useState<{id: string; title: string; platform: string; handle: string}[]>([]);
+    useEffect(() => {
+        try {
+            const storageKey = `vikdash_reports_v3_${currentUserName === 'You' ? 'guest' : currentUserName}`;
+            // Try all possible storage keys to find reports
+            const allKeys = Object.keys(localStorage).filter(k => k.startsWith('vikdash_reports_v3_'));
+            let allReports: any[] = [];
+            allKeys.forEach(key => {
+                try {
+                    const saved = localStorage.getItem(key);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        allReports = [...allReports, ...parsed.filter((r: any) => r.status === 'ready')];
+                    }
+                } catch {}
+            });
+            setMarkoReports(allReports.map((r: any) => ({ id: r.id, title: r.title, platform: r.platform, handle: r.handle })));
+        } catch {}
+    }, []);
 
     // Invite state
     const [inviteId, setInviteId] = useState('');
@@ -617,7 +639,7 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
                     <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', overflow: 'hidden' }}>
                         <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}><Folder size={16} color="var(--accent-primary)" /> Recent Reports</span>
-                            <button onClick={() => setShowUpload(true)} style={{ padding: '5px 12px', borderRadius: '8px', background: `${space.color}18`, color: space.color, border: `1px solid ${space.color}30`, fontSize: '12px', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}><Plus size={12} /> Upload Report</button>
+                            <span style={{ padding: '4px 10px', borderRadius: '8px', background: 'rgba(255,0,0,0.06)', color: '#FF5252', fontSize: '11px', fontWeight: 600 }}>Marko AI Generated Only</span>
                         </div>
                         {space.reports.slice(0, 4).map(r => (
                             <div key={r.id} style={{ padding: '14px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -681,7 +703,7 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
                 <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '14px', overflow: 'hidden' }}>
                     <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-default)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>All Reports ({space.reports.length})</span>
-                        <button onClick={() => setShowUpload(true)} style={{ padding: '7px 16px', borderRadius: '9px', background: space.color, color: 'white', border: 'none', fontSize: '12px', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}><Plus size={14} /> Upload Report</button>
+                        <span style={{ padding: '5px 14px', borderRadius: '9px', background: 'rgba(255,0,0,0.06)', color: '#FF5252', fontSize: '12px', fontWeight: 600 }}>Marko AI Generated Only</span>
                     </div>
                     {/* Header row */}
                     <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 80px', gap: '12px', padding: '10px 24px', background: 'var(--bg-main)' }}>
@@ -848,10 +870,44 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
                             </div>
                         )}
                         <div style={{ display: 'flex', gap: '8px' }}>
-                            <input ref={chatFileRef} type="file" style={{ display: 'none' }} onChange={e => setChatFile(e.target.files?.[0] || null)} />
-                            <button onClick={() => chatFileRef.current?.click()} style={{ width: '44px', height: '44px', borderRadius: '12px', background: 'var(--bg-main)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}>
-                                <Paperclip size={18} />
-                            </button>
+                            <div style={{ position: 'relative' }}>
+                                <button onClick={() => setShowReportPicker(!showReportPicker)} style={{ width: '44px', height: '44px', borderRadius: '12px', background: showReportPicker ? `${space.color}15` : 'var(--bg-main)', border: `1px solid ${showReportPicker ? space.color : 'var(--border-default)'}`, color: showReportPicker ? space.color : 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }} title="Share a Marko AI Report">
+                                    <Paperclip size={18} />
+                                </button>
+                                {showReportPicker && (
+                                    <div style={{ position: 'absolute', bottom: '52px', left: 0, width: '320px', maxHeight: '280px', overflowY: 'auto', background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '14px', boxShadow: '0 12px 40px rgba(0,0,0,0.5)', zIndex: 100, padding: '8px' }}>
+                                        <div style={{ padding: '10px 12px', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: '1px solid var(--border-default)', marginBottom: '6px' }}>Share Marko AI Report</div>
+                                        {markoReports.length === 0 ? (
+                                            <div style={{ padding: '20px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+                                                <div style={{ fontSize: '28px', marginBottom: '8px' }}>📄</div>
+                                                No reports generated yet. Use <b style={{ color: '#FF0000' }}>Marko AI</b> to generate reports first.
+                                            </div>
+                                        ) : (
+                                            markoReports.map(report => (
+                                                <button key={report.id} onClick={() => {
+                                                    const chatMsg: SpaceActivity = {
+                                                        id: `msg-${Date.now()}`, user: currentUserName,
+                                                        action: 'shared a file',
+                                                        target: `${report.title} (Marko AI)|||${report.id}`,
+                                                        time: new Date().toISOString(), icon: '📎'
+                                                    };
+                                                    onUpdate({ ...space, activity: [chatMsg, ...space.activity] });
+                                                    setShowReportPicker(false);
+                                                }} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '10px', border: 'none', background: 'transparent', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '13px', textAlign: 'left', transition: 'background 0.15s' }}
+                                                    onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-elevated)'}
+                                                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                                >
+                                                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(255,0,0,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: '#FF0000' }}><FileText size={16} /></div>
+                                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                                        <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{report.title}</div>
+                                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{report.platform} · @{report.handle}</div>
+                                                    </div>
+                                                </button>
+                                            ))
+                                        )}
+                                    </div>
+                                )}
+                            </div>
                             <button onClick={isRecording ? stopRecording : startRecording} style={{ width: '44px', height: '44px', borderRadius: '12px', background: isRecording ? 'rgba(255,0,0,0.1)' : 'var(--bg-main)', border: `1px solid ${isRecording ? '#FF0000' : 'var(--border-default)'}`, color: isRecording ? '#FF0000' : 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s', animation: isRecording ? 'pulse 1.5s infinite' : 'none' }}>
                                 {isRecording ? <Square size={18} fill="currentColor" /> : <Mic size={18} />}
                             </button>
@@ -973,56 +1029,7 @@ function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, c
                 </div>
             )}
 
-            {/* == UPLOAD MODAL == */}
-            {showUpload && (
-                <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' }} onClick={() => setShowUpload(false)}>
-                    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '18px', padding: '28px', maxWidth: '460px', width: '92%', boxShadow: '0 24px 64px rgba(0,0,0,0.6)' }} onClick={e => e.stopPropagation()}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                            <h3 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>Upload Report</h3>
-                            <button onClick={() => setShowUpload(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '20px' }}>x</button>
-                        </div>
-                        <div style={{ marginBottom: '14px' }}>
-                            <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>Report Title *</label>
-                            <input value={uploadTitle} onChange={e => setUploadTitle(e.target.value)} placeholder="e.g. Q2 Instagram Campaign"
-                                style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: `1.5px solid ${uploadTitle ? space.color : 'var(--border-default)'}`, background: 'var(--bg-elevated)', color: 'var(--text-primary)', fontSize: '13px', outline: 'none', boxSizing: 'border-box' }} />
-                        </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
-                            <div>
-                                <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>Platform</label>
-                                <select value={uploadPlatform} onChange={e => setUploadPlatform(e.target.value)}
-                                    style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', fontSize: '13px', outline: 'none' }}>
-                                    {['Instagram', 'YouTube', 'TikTok', 'Facebook', 'Twitter', 'Multi-Platform'].map(p => <option key={p}>{p}</option>)}
-                                </select>
-                            </div>
-                            <div>
-                                <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>File Type</label>
-                                <select value={uploadType} onChange={e => setUploadType(e.target.value as 'PDF' | 'CSV' | 'Dashboard' | 'Chart' | 'PPT' | 'Image')}
-                                    style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', fontSize: '13px', outline: 'none' }}>
-                                    {['PDF', 'CSV', 'PPT', 'Image', 'Dashboard', 'Chart'].map(t => <option key={t}>{t}</option>)}
-                                </select>
-                            </div>
-                        </div>
-                        <div style={{ marginBottom: '20px' }}>
-                            <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>File (optional)</label>
-                            <input ref={fileRef} type="file" accept=".pdf,.csv,.xlsx,.png,.jpg,.pptx" onChange={e => setUploadFile(e.target.files?.[0] || null)} style={{ display: 'none' }} />
-                            <div onClick={() => fileRef.current?.click()}
-                                style={{ border: `2px dashed ${uploadFile ? '#00E676' : 'var(--border-default)'}`, borderRadius: '12px', padding: '22px', textAlign: 'center', cursor: 'pointer', background: uploadFile ? 'rgba(0,230,118,0.04)' : 'transparent', transition: 'all 0.2s' }}>
-                                {uploadFile ? (
-                                    <><div style={{ fontSize: '13px', fontWeight: 600, color: '#00E676' }}>{uploadFile.name}</div><div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{(uploadFile.size / 1048576).toFixed(2)} MB</div></>
-                                ) : (
-                                    <><div style={{ fontSize: '26px', marginBottom: '8px' }}>??</div><div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Click to browse • PDF CSV Excel PNG PPTX</div></>
-                                )}
-                            </div>
-                        </div>
-                        <div style={{ display: 'flex', gap: '10px' }}>
-                            <button onClick={() => { setShowUpload(false); setUploadTitle(''); setUploadFile(null); }} disabled={isUploading} style={{ flex: 1, padding: '11px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, opacity: isUploading ? 0.5 : 1 }}>Cancel</button>
-                            <button onClick={handleUpload} disabled={!uploadTitle.trim() || isUploading} style={{ flex: 2, padding: '11px', borderRadius: '10px', background: uploadTitle.trim() ? space.color : 'var(--bg-elevated)', color: uploadTitle.trim() ? 'white' : 'var(--text-muted)', border: 'none', cursor: uploadTitle.trim() && !isUploading ? 'pointer' : 'not-allowed', fontWeight: 700, fontSize: '14px', opacity: isUploading ? 0.5 : 1 }}>
-                                {isUploading ? 'Compressing & Uploading...' : 'Upload Report'}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            {/* == UPLOAD MODAL DISABLED == */}
         </div>
     );
 }

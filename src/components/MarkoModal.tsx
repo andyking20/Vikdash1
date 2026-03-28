@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 
@@ -369,12 +369,12 @@ const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
                                     <span>Voice Input</span>
                                 </div>
                                 <div className="marko-cap-item">
-                                    <span className="marko-cap-icon">📁</span>
-                                    <span>File Analysis</span>
+                                    <span className="marko-cap-icon">📈</span>
+                                    <span>Report Generation</span>
                                 </div>
                                 <div className="marko-cap-item">
-                                    <span className="marko-cap-icon">🖼️</span>
-                                    <span>Image Analysis</span>
+                                    <span className="marko-cap-icon">🔍</span>
+                                    <span>Deep Analysis</span>
                                 </div>
                                 <div className="marko-cap-item">
                                     <span className="marko-cap-icon">🧠</span>
@@ -512,16 +512,7 @@ const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
                     </div>
                     <div className="marko-toolbar">
                         <div className="marko-tools-left">
-                            <input ref={imageInputRef} type="file" accept="image/*" onChange={handleImageSelect} hidden />
-                            <button className="marko-tool-btn" onClick={() => imageInputRef.current?.click()} title="Upload Image">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" /><path d="M21 15L16 10L5 21" /></svg>
-                                <span>Image</span>
-                            </button>
-                            <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls,.pdf,.txt,.json" onChange={handleFileSelect} hidden />
-                            <button className="marko-tool-btn" onClick={() => fileInputRef.current?.click()} title="Upload File">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></svg>
-                                <span>File</span>
-                            </button>
+                            {/* File upload disabled - only voice input available */}
                             <button
                                 className={`marko-tool-btn ${isListening ? 'active-voice' : ''}`}
                                 onClick={toggleVoice}
