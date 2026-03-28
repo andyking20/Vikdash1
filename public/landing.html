@@ -459,8 +459,9 @@
     <!-- Marko AI Chat Engine Script -->
     <script>
         (function () {
-          var MARKO_API = 'https://www.vikdash.com/api/marko/query';
-          var MAX_FREE_QUERIES = 5;
+          var MARKO_API_PRIMARY = '/api/marko/query';
+          var MARKO_API_FALLBACK = 'https://vikdash.com/api/marko/query';
+          var MAX_FREE_QUERIES = 3;
           var QUERY_KEY = 'marko_landing_queries';
 
           var queryCount = parseInt(localStorage.getItem(QUERY_KEY) || '0');
@@ -541,7 +542,19 @@
             if (el) el.remove();
           }
 
-          // Send Query
+          // Helper: call Marko API with a specific URL
+          function callMarkoAPI(url, payload) {
+            return fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            }).then(function (res) {
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              return res.json();
+            });
+          }
+
+          // Send Query — with automatic retry and fallback URL
           function sendQuery(text) {
             if (!text.trim() || isProcessing) return;
             if (queryCount >= MAX_FREE_QUERIES) {
@@ -553,17 +566,19 @@
             chatHistoryArr.push({ role: 'user', content: text });
             showTyping();
 
-            fetch(MARKO_API, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                query: text,
-                history: chatHistoryArr.slice(-8),
-                context: { memory: '', sessionCount: queryCount },
-                savedProfiles: {},
-              }),
-            })
-              .then(function (res) { return res.json(); })
+            var payload = {
+              query: text,
+              history: chatHistoryArr.slice(-8),
+              context: { memory: '', sessionCount: queryCount },
+              savedProfiles: {},
+            };
+
+            // Try primary URL first, then fallback if it fails
+            callMarkoAPI(MARKO_API_PRIMARY, payload)
+              .catch(function () {
+                // Primary failed — try fallback URL (direct non-www domain)
+                return callMarkoAPI(MARKO_API_FALLBACK, payload);
+              })
               .then(function (data) {
                 var answer = data.answer || 'I apologize, I encountered an issue. Please try again.';
                 hideTyping();
@@ -575,7 +590,7 @@
               })
               .catch(function () {
                 hideTyping();
-                addMessage('assistant', '⚠️ **Connection Error**\n\nCould not reach Marko AI. Please check your connection and try again.');
+                addMessage('assistant', 'Marko is temporarily busy. Please try again in a moment.');
                 isProcessing = false;
               });
           }
