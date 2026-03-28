@@ -297,71 +297,91 @@ export default function InsightsPage() {
         const activeIdx = activeAccountIdx[platformId] || 0;
         const activeAccount = accounts[activeIdx];
 
+        // Platform accent color (subtle, not overwhelming)
+        const accentMap: Record<string, string> = {
+            instagram: '#E1306C', facebook: '#1877F2', twitter: '#1DA1F2', tiktok: '#FF0050',
+        };
+        const accent = accentMap[platformId] || '#888';
+
         return (
             <div className="animate-fade-in">
-                {/* Header */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '6px' }}>
-                    <span style={{ display: 'flex', alignItems: 'center' }}>{getPlatformIcon(config.name, 26)}</span>
-                    <h1 style={{ fontSize: '24px', fontWeight: 600, color: 'var(--text-primary)' }}>{config.name} Insights</h1>
-                    {accounts.length > 0 && <span className="nav-badge new" style={{ fontSize: '10px' }}>LIVE</span>}
+                {/* ── Header ── */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '28px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                        <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: `${accent}15`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            {getPlatformIcon(config.name, 22)}
+                        </div>
+                        <div>
+                            <h1 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.3px' }}>{config.name} Insights</h1>
+                            <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 400 }}>Real-time analytics dashboard</span>
+                        </div>
+                        {accounts.length > 0 && (
+                            <span style={{ padding: '3px 10px', borderRadius: '20px', fontSize: '10px', fontWeight: 700, letterSpacing: '0.5px', background: 'rgba(52, 211, 153, 0.1)', color: '#34D399', border: '1px solid rgba(52, 211, 153, 0.2)', textTransform: 'uppercase' }}>Live</span>
+                        )}
+                    </div>
+                    {liveRefreshing && (
+                        <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <Loader2 size={12} style={{ animation: 'spin 1s linear infinite' }} /> Syncing
+                        </span>
+                    )}
                 </div>
 
-                {/* -- Account Tabs -- */}
+                {/* ── Account Tabs ── */}
                 {accounts.length > 0 && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '24px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '28px', flexWrap: 'wrap' }}>
                         {accounts.map((acc, i) => (
                             <button
                                 key={i}
                                 onClick={() => setActiveAccountIdx(prev => ({ ...prev, [platformId]: i }))}
                                 style={{
-                                    padding: '8px 16px', borderRadius: '10px', fontSize: '13px', fontWeight: 600,
-                                    background: i === activeIdx ? config.gradient : 'var(--bg-elevated)',
-                                    color: i === activeIdx ? 'white' : 'var(--text-secondary)',
-                                    border: i === activeIdx ? 'none' : '1px solid var(--border-default)',
-                                    cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '6px',
+                                    padding: '7px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 500,
+                                    background: i === activeIdx ? 'var(--bg-elevated)' : 'transparent',
+                                    color: i === activeIdx ? 'var(--text-primary)' : 'var(--text-muted)',
+                                    border: i === activeIdx ? '1px solid var(--border-hover)' : '1px solid transparent',
+                                    cursor: 'pointer', transition: 'all 0.15s ease', display: 'flex', alignItems: 'center', gap: '6px',
                                 }}
                             >
                                 @{acc.username}
                                 <span
                                     onClick={(e) => { e.stopPropagation(); removeAccount(platformId, i); }}
                                     title="Remove account"
-                                    style={{ marginLeft: '4px', fontSize: '10px', opacity: 0.6, cursor: 'pointer', lineHeight: 1 }}
+                                    style={{ marginLeft: '2px', fontSize: '10px', opacity: 0.4, cursor: 'pointer', lineHeight: 1 }}
                                 >✕</span>
                             </button>
                         ))}
+                        <div style={{ width: '1px', height: '20px', background: 'var(--border-default)', margin: '0 4px' }} />
                         {accounts.length < accountLimit ? (
                             <button
                                 onClick={() => { setAddingAccount(platformId); setNewUsername(''); }}
                                 style={{
-                                    padding: '8px 14px', borderRadius: '10px', fontSize: '12px', fontWeight: 600,
-                                    background: 'rgba(255,255,255,0.04)', color: 'var(--text-muted)',
-                                    border: '1px dashed var(--border-default)', cursor: 'pointer',
+                                    padding: '7px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: 500,
+                                    background: 'transparent', color: 'var(--text-muted)',
+                                    border: '1px dashed var(--border-default)', cursor: 'pointer', transition: 'all 0.15s',
                                 }}
                             >
-                                + Add Account
+                                + Add
                             </button>
                         ) : userPlan !== 'pro' ? (
                             <button
                                 onClick={() => router.push('/pricing')}
                                 style={{
-                                    padding: '8px 14px', borderRadius: '10px', fontSize: '12px', fontWeight: 700,
-                                    background: 'linear-gradient(135deg, #FF6B00, #FF3D00)',
-                                    color: 'white', border: 'none', cursor: 'pointer',
-                                    boxShadow: '0 2px 8px rgba(255,107,0,0.3)',
+                                    padding: '7px 14px', borderRadius: '8px', fontSize: '11px', fontWeight: 600,
+                                    background: 'var(--bg-elevated)', color: 'var(--text-secondary)',
+                                    border: '1px solid var(--border-default)', cursor: 'pointer',
                                 }}
                             >
-                                🚀 Upgrade to Pro
+                                Upgrade →
                             </button>
                         ) : null}
                         <span style={{ marginLeft: 'auto', fontSize: '11px', color: 'var(--text-muted)' }}>
-                            {accounts.length}/{accountLimit} ({userPlan} plan)
+                            {accounts.length}/{accountLimit}
                         </span>
                     </div>
                 )}
 
-                {/* -- Add Account Inline Form -- */}
+                {/* ── Add Account Inline Form ── */}
                 {addingAccount === platformId && (
-                    <div style={{ padding: '16px 20px', borderRadius: '12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                    <div style={{ padding: '16px 20px', borderRadius: '12px', background: 'var(--bg-card)', border: '1px solid var(--border-default)', marginBottom: '28px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
                         <input
                             type="text"
                             placeholder={config.placeholder}
@@ -369,14 +389,14 @@ export default function InsightsPage() {
                             onChange={(e) => setNewUsername(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && addAccount(platformId)}
                             autoFocus
-                            style={{ flex: 1, padding: '10px 14px', borderRadius: '8px', fontSize: '14px', background: 'var(--bg-primary)', border: '1px solid var(--border-default)', color: 'var(--text-primary)', outline: 'none' }}
+                            style={{ flex: 1, padding: '10px 14px', borderRadius: '8px', fontSize: '14px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-primary)', outline: 'none' }}
                         />
                         <button
                             onClick={() => addAccount(platformId)}
                             disabled={!newUsername.trim() || fetchingPlatform === platformId}
-                            style={{ padding: '10px 20px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, background: newUsername.trim() ? config.gradient : 'rgba(255,255,255,0.06)', color: 'white', border: 'none', cursor: newUsername.trim() ? 'pointer' : 'not-allowed', opacity: newUsername.trim() ? 1 : 0.5, whiteSpace: 'nowrap' }}
+                            style={{ padding: '10px 20px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, background: newUsername.trim() ? 'var(--bg-elevated)' : 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-default)', cursor: newUsername.trim() ? 'pointer' : 'not-allowed', opacity: newUsername.trim() ? 1 : 0.4, whiteSpace: 'nowrap' }}
                         >
-                            {fetchingPlatform === platformId ? '⏳ Fetching...' : '🔍 Fetch'}
+                            {fetchingPlatform === platformId ? 'Fetching...' : 'Fetch'}
                         </button>
                         <button
                             onClick={() => setAddingAccount(null)}
@@ -385,157 +405,206 @@ export default function InsightsPage() {
                     </div>
                 )}
 
-                {/* -- Active Account Data -- */}
+                {/* ── Active Account Data ── */}
                 {activeAccount ? (
                     <div>
-                        {/* Profile Card */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '20px', padding: '20px', background: 'var(--bg-elevated)', borderRadius: '16px', border: '1px solid var(--border-default)', marginBottom: '24px' }}>
+                        {/* Profile Card — Clean, premium */}
+                        <div style={{
+                            display: 'flex', alignItems: 'center', gap: '20px', padding: '24px 28px',
+                            background: 'var(--bg-card)', borderRadius: '16px',
+                            border: '1px solid var(--border-default)', marginBottom: '20px',
+                        }}>
+                            {/* Avatar with subtle platform accent ring */}
                             {(() => {
                                 const avatarSrc = proxyAvatar(activeAccount.data?.avatar);
+                                const ringStyle = { width: '68px', height: '68px', borderRadius: '50%', padding: '3px', background: `linear-gradient(135deg, ${accent}40, ${accent}10)`, flexShrink: 0 as const, display: 'flex' as const, alignItems: 'center' as const, justifyContent: 'center' as const };
                                 if (avatarSrc) {
                                     return (
-                                        <img
-                                            src={avatarSrc}
-                                            alt={activeAccount.username}
-                                            referrerPolicy="no-referrer"
-                                            onError={(e: any) => { e.target.style.display = 'none'; if (e.target.nextElementSibling) e.target.nextElementSibling.style.display = 'flex'; }}
-                                            style={{ width: '72px', height: '72px', borderRadius: '50%', objectFit: 'cover', border: '3px solid rgba(255,255,255,0.15)', flexShrink: 0 }}
-                                        />
+                                        <div style={ringStyle}>
+                                            <img
+                                                src={avatarSrc}
+                                                alt={activeAccount.username}
+                                                referrerPolicy="no-referrer"
+                                                onError={(e: any) => { e.target.style.display = 'none'; if (e.target.nextElementSibling) e.target.nextElementSibling.style.display = 'flex'; }}
+                                                style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
+                                            />
+                                            <div style={{ display: 'none', width: '100%', height: '100%', borderRadius: '50%', background: 'var(--bg-elevated)', alignItems: 'center', justifyContent: 'center' }}>
+                                                {getPlatformIcon(config.name, 28)}
+                                            </div>
+                                        </div>
                                     );
                                 }
                                 return (
-                                    <div style={{ width: '72px', height: '72px', borderRadius: '50%', background: config.gradient, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', flexShrink: 0 }}>
-                                        {getPlatformIcon(config.name, 32)}
+                                    <div style={ringStyle}>
+                                        <div style={{ width: '100%', height: '100%', borderRadius: '50%', background: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                            {getPlatformIcon(config.name, 28)}
+                                        </div>
                                     </div>
                                 );
                             })()}
-                            <div style={{ flex: 1 }}>
-                                {/* Clickable name — opens profile in new tab */}
+
+                            {/* Name / Handle / Bio */}
+                            <div style={{ flex: 1, minWidth: 0 }}>
                                 <a
                                     href={getProfileUrl(platformId, activeAccount.username, activeAccount.data)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', textDecoration: 'none', display: 'block' }}
-                                    onMouseEnter={(e: any) => e.currentTarget.style.textDecoration = 'underline'}
-                                    onMouseLeave={(e: any) => e.currentTarget.style.textDecoration = 'none'}
+                                    style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)', textDecoration: 'none', display: 'block', letterSpacing: '-0.2px' }}
+                                    onMouseEnter={(e: any) => e.currentTarget.style.opacity = '0.8'}
+                                    onMouseLeave={(e: any) => e.currentTarget.style.opacity = '1'}
                                 >
                                     {activeAccount.data?.displayName || activeAccount.data?.name || activeAccount.username}
                                 </a>
-                                {/* Clickable handle — opens profile in new tab */}
                                 <a
                                     href={getProfileUrl(platformId, activeAccount.username, activeAccount.data)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    style={{ color: 'var(--accent-primary)', fontSize: '13px', textDecoration: 'none', fontWeight: 500 }}
-                                    onMouseEnter={(e: any) => e.currentTarget.style.textDecoration = 'underline'}
-                                    onMouseLeave={(e: any) => e.currentTarget.style.textDecoration = 'none'}
+                                    style={{ color: 'var(--text-muted)', fontSize: '13px', textDecoration: 'none', fontWeight: 400 }}
+                                    onMouseEnter={(e: any) => e.currentTarget.style.color = 'var(--text-secondary)'}
+                                    onMouseLeave={(e: any) => e.currentTarget.style.color = 'var(--text-muted)'}
                                 >
                                     {activeAccount.data?.handle || `@${activeAccount.username}`}
                                 </a>
-                                {activeAccount.data?.bio && <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '4px', maxWidth: '500px' }}>{activeAccount.data.bio}</div>}
+                                {activeAccount.data?.bio && (
+                                    <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '6px', maxWidth: '480px', lineHeight: 1.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                        {activeAccount.data.bio}
+                                    </div>
+                                )}
                             </div>
+
+                            {/* Refresh — subtle, minimal */}
                             {(() => {
                                 const isRefreshing = refreshingAccount === (platformId + '-' + activeIdx);
                                 return (
-                                    <div style={{ textAlign: 'right', fontSize: '11px', color: 'var(--text-muted)' }}>
-                                        Last refreshed<br />
-                                        {new Date(activeAccount.lastFetched).toLocaleString()}
+                                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                                        <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginBottom: '6px' }}>
+                                            {new Date(activeAccount.lastFetched).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                        </div>
                                         <button
                                             onClick={() => refreshAccountData(platformId, activeAccount.username, activeIdx)}
                                             disabled={isRefreshing}
                                             style={{
-                                                display: 'block', marginTop: '4px', padding: '4px 10px', borderRadius: '6px', fontSize: '10px',
-                                                background: isRefreshing ? 'rgba(255,170,0,0.12)' : 'rgba(0,230,118,0.08)',
-                                                color: isRefreshing ? '#FFAA00' : '#00E676',
-                                                border: isRefreshing ? '1px solid rgba(255,170,0,0.3)' : '1px solid rgba(0,230,118,0.2)',
+                                                padding: '6px 14px', borderRadius: '8px', fontSize: '11px', fontWeight: 500,
+                                                background: 'var(--bg-elevated)',
+                                                color: isRefreshing ? 'var(--text-muted)' : 'var(--text-secondary)',
+                                                border: '1px solid var(--border-default)',
                                                 cursor: isRefreshing ? 'wait' : 'pointer',
+                                                transition: 'all 0.15s',
+                                                display: 'flex', alignItems: 'center', gap: '5px',
                                             }}
-                                        >{isRefreshing ? '⏳ Refreshing...' : '🔄 Refresh'}</button>
+                                        >
+                                            <RefreshCw size={11} style={{ animation: isRefreshing ? 'spin 1s linear infinite' : 'none' }} />
+                                            {isRefreshing ? 'Syncing...' : 'Refresh'}
+                                        </button>
                                     </div>
                                 );
                             })()}
                         </div>
 
-                        {/* Platform-Specific KPIs */}
-                        <div className="kpi-grid" style={{ marginBottom: '24px' }}>
+                        {/* ── Primary Metrics — Premium Stat Cards ── */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '12px' }}>
                             {platformId === 'instagram' && (<>
-                                <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={22} color="#00E676" />} trend="Public Data" />
-                                <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={22} color="#FFD600" />} trend="Public Data" />
-                                <StatCard label="Posts" value={formatNum(activeAccount.data?.totalPosts || 0)} icon={<Image size={22} color="#1E88E5" />} trend="All Time" />
-                                <StatCard label="Avg Likes" value={formatNum(activeAccount.data?.avgLikes || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Per Post" />
+                                <PremiumStat label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={18} />} accent={accent} />
+                                <PremiumStat label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={18} />} />
+                                <PremiumStat label="Posts" value={formatNum(activeAccount.data?.totalPosts || 0)} icon={<Image size={18} />} />
+                                <PremiumStat label="Avg Likes" value={formatNum(activeAccount.data?.avgLikes || 0)} icon={<Heart size={18} />} />
                             </>)}
                             {platformId === 'facebook' && (<>
-                                <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={22} color="#00E676" />} trend="Public Data" />
-                                <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={22} color="#FFD600" />} trend="Public Data" />
-                                <StatCard label="Total Likes" value={formatNum(activeAccount.data?.totalViews || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Lifetime" />
-                                <StatCard label="Posts" value={formatNum(activeAccount.data?.totalPosts || 0)} icon={<FileText size={22} color="#1E88E5" />} trend="All Time" />
+                                <PremiumStat label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={18} />} accent={accent} />
+                                <PremiumStat label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={18} />} />
+                                <PremiumStat label="Page Likes" value={formatNum(activeAccount.data?.totalViews || 0)} icon={<Heart size={18} />} />
+                                <PremiumStat label="Posts" value={formatNum(activeAccount.data?.totalPosts || 0)} icon={<FileText size={18} />} />
                             </>)}
                             {platformId === 'twitter' && (<>
-                                <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={22} color="#00E676" />} trend="Public Data" />
-                                <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={22} color="#FFD600" />} trend="Public Data" />
-                                <StatCard label="Tweets" value={formatNum(activeAccount.data?.totalPosts || 0)} icon={<MessageSquare size={22} color="#1DA1F2" />} trend="All Time" />
-                                <StatCard label="Avg Likes" value={formatNum(activeAccount.data?.avgLikes || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Per Tweet" />
+                                <PremiumStat label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={18} />} accent={accent} />
+                                <PremiumStat label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={18} />} />
+                                <PremiumStat label="Tweets" value={formatNum(activeAccount.data?.totalPosts || 0)} icon={<MessageSquare size={18} />} />
+                                <PremiumStat label="Avg Likes" value={formatNum(activeAccount.data?.avgLikes || 0)} icon={<Heart size={18} />} />
                             </>)}
                             {platformId === 'tiktok' && (<>
-                                <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={22} color="#00E676" />} trend="Public Data" />
-                                <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={22} color="#FFD600" />} trend="Public Data" />
-                                <StatCard label="Total Likes" value={formatNum(activeAccount.data?.totalViews || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Lifetime" />
-                                <StatCard label="Videos" value={formatNum(activeAccount.data?.totalPosts || 0)} icon={<Play size={22} color="#E91E63" />} trend="All Time" />
+                                <PremiumStat label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={18} />} accent={accent} />
+                                <PremiumStat label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={18} />} />
+                                <PremiumStat label="Total Likes" value={formatNum(activeAccount.data?.totalViews || 0)} icon={<Heart size={18} />} />
+                                <PremiumStat label="Videos" value={formatNum(activeAccount.data?.totalPosts || 0)} icon={<Play size={18} />} />
                             </>)}
                         </div>
 
-                        {/* Engagement & Grade Row */}
-                        <div className="kpi-grid" style={{ marginBottom: '24px' }}>
-                            <StatCard label="Engagement" value={`${activeAccount.data?.engagementRate || 0}%`} icon={<LineChart size={22} color="#FF6B35" />} trend="Calculated" />
-                            <StatCard label="Grade" value={activeAccount.data?.grade || 'N/A'} icon={<Trophy size={22} color="#FFD600" />} trend="VikDash Rating" />
-                            <StatCard label="Rank" value={`#${formatNum(activeAccount.data?.rank || 0)}`} icon={<Target size={22} color="#1E88E5" />} trend="Global" />
+                        {/* ── Secondary Row — Engagement / Grade / Rank ── */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '24px' }}>
+                            <PremiumStat label="Engagement Rate" value={`${activeAccount.data?.engagementRate || 0}%`} icon={<LineChart size={18} />} accent="#A78BFA" />
+                            <div style={{
+                                padding: '20px 24px', borderRadius: '14px',
+                                background: 'var(--bg-card)', border: '1px solid var(--border-default)',
+                                display: 'flex', alignItems: 'center', gap: '16px',
+                            }}>
+                                <div style={{
+                                    width: '48px', height: '48px', borderRadius: '12px',
+                                    background: `linear-gradient(135deg, #F59E0B20, #F59E0B08)`,
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    fontSize: '22px', fontWeight: 800, color: '#F59E0B',
+                                }}>
+                                    {activeAccount.data?.grade || '—'}
+                                </div>
+                                <div>
+                                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Grade</div>
+                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>VikDash Rating</div>
+                                </div>
+                            </div>
+                            <PremiumStat label="Global Rank" value={`#${formatNum(activeAccount.data?.rank || 0)}`} icon={<Target size={18} />} />
                         </div>
                     </div>
                 ) : (
-                    /* -- No Accounts Yet — Show Add Prompt -- */
+                    /* ── No Accounts — Empty State ── */
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', textAlign: 'center' }}>
-                        <div style={{ width: '120px', height: '120px', borderRadius: '30px', background: config.gradient, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '28px', boxShadow: '0 20px 60px rgba(0,0,0,0.3)', animation: 'float 3s ease-in-out infinite' }}>
-                            {getPlatformIcon(config.name, 52)}
+                        <div style={{
+                            width: '100px', height: '100px', borderRadius: '24px',
+                            background: `linear-gradient(135deg, ${accent}18, ${accent}06)`,
+                            border: `1px solid ${accent}20`,
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            marginBottom: '28px',
+                        }}>
+                            {getPlatformIcon(config.name, 44)}
                         </div>
-                        <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '10px', color: 'var(--text-primary)' }}>
-                            Add your {config.name} account
+                        <h2 style={{ fontSize: '22px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)', letterSpacing: '-0.3px' }}>
+                            Connect {config.name}
                         </h2>
-                        <p style={{ color: 'var(--text-muted)', marginBottom: '28px', maxWidth: '440px', lineHeight: 1.7, fontSize: '14px' }}>
-                            Enter your {config.name} username to fetch live analytics, engagement metrics, and performance insights — no login required.
+                        <p style={{ color: 'var(--text-muted)', marginBottom: '32px', maxWidth: '400px', lineHeight: 1.7, fontSize: '14px' }}>
+                            Enter a username to get real-time analytics, engagement metrics, and performance insights.
                         </p>
 
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px', width: '100%', maxWidth: '420px', justifyContent: 'center' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '20px', width: '100%', maxWidth: '440px', justifyContent: 'center' }}>
                             <input
                                 type="text"
                                 placeholder={config.placeholder}
                                 value={newUsername}
                                 onChange={(e) => setNewUsername(e.target.value)}
                                 onKeyDown={(e) => { if (e.key === 'Enter') { setAddingAccount(platformId); addAccount(platformId); } }}
-                                style={{ flex: 1, padding: '14px 16px', borderRadius: '12px', fontSize: '15px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-primary)', outline: 'none' }}
+                                style={{ flex: 1, padding: '13px 16px', borderRadius: '10px', fontSize: '14px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-primary)', outline: 'none' }}
                             />
                             <button
                                 onClick={() => { setAddingAccount(platformId); addAccount(platformId); }}
                                 disabled={!newUsername.trim() || fetchingPlatform === platformId}
                                 style={{
-                                    padding: '14px 28px', borderRadius: '12px', fontSize: '14px', fontWeight: 600,
-                                    background: newUsername.trim() ? config.gradient : 'rgba(255,255,255,0.06)',
-                                    color: 'white', border: 'none', cursor: newUsername.trim() ? 'pointer' : 'not-allowed',
-                                    opacity: newUsername.trim() ? 1 : 0.5, whiteSpace: 'nowrap',
+                                    padding: '13px 28px', borderRadius: '10px', fontSize: '14px', fontWeight: 600,
+                                    background: newUsername.trim() ? 'var(--bg-elevated)' : 'var(--bg-card)',
+                                    color: 'var(--text-primary)', border: '1px solid var(--border-default)',
+                                    cursor: newUsername.trim() ? 'pointer' : 'not-allowed',
+                                    opacity: newUsername.trim() ? 1 : 0.4, whiteSpace: 'nowrap',
                                 }}
                             >
-                                {fetchingPlatform === platformId ? '⏳ Fetching...' : '🔗 Connect'}
+                                {fetchingPlatform === platformId ? 'Fetching...' : 'Connect'}
                             </button>
                         </div>
 
-                        <div style={{ display: 'flex', gap: '20px', fontSize: '12px', color: 'var(--text-muted)' }}>
-                            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Unlock size={13} /> No login needed</span>
-                            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Save size={13} /> Auto-saved</span>
-                            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><RefreshCw size={13} /> Live refresh</span>
+                        <div style={{ display: 'flex', gap: '24px', fontSize: '12px', color: 'var(--text-muted)' }}>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}><Unlock size={12} /> No login</span>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}><Save size={12} /> Auto-saved</span>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}><RefreshCw size={12} /> Live refresh</span>
                         </div>
 
-                        <div style={{ marginTop: '20px', padding: '12px 20px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-default)', fontSize: '12px', color: 'var(--text-muted)' }}>
-                            Your <strong>{userPlan}</strong> plan allows up to <strong>{accountLimit}</strong> accounts per platform.
-                            {userPlan !== 'pro' && <span style={{ color: 'var(--accent-primary)', cursor: 'pointer' }}> Upgrade ?</span>}
+                        <div style={{ marginTop: '24px', padding: '10px 18px', borderRadius: '8px', background: 'var(--bg-card)', border: '1px solid var(--border-default)', fontSize: '11px', color: 'var(--text-muted)' }}>
+                            {userPlan} plan · {accountLimit} accounts per platform
+                            {userPlan !== 'pro' && <span onClick={() => router.push('/pricing')} style={{ color: 'var(--text-secondary)', cursor: 'pointer', marginLeft: '6px' }}>Upgrade →</span>}
                         </div>
                     </div>
                 )}
@@ -1069,6 +1138,28 @@ export default function InsightsPage() {
                 </div>
             </main>
             <MarkoModal isOpen={isMarkoModalOpen} onClose={() => setisMarkoModalOpen(false)} />
+        </div>
+    );
+}
+
+// --- Premium Stat Card (Stripe/Linear-inspired) ---
+function PremiumStat({ label, value, icon, accent }: { label: string; value: string; icon: React.ReactNode; accent?: string }) {
+    const iconColor = accent || 'var(--text-muted)';
+    const iconBg = accent ? `${accent}12` : 'var(--bg-elevated)';
+    return (
+        <div style={{
+            padding: '20px 24px', borderRadius: '14px',
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-default)',
+            transition: 'border-color 0.2s ease',
+        }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
+                <div style={{ width: '34px', height: '34px', borderRadius: '9px', background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: iconColor }}>
+                    {icon}
+                </div>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</span>
+            </div>
+            <div style={{ fontSize: '28px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.5px', lineHeight: 1 }}>{value}</div>
         </div>
     );
 }

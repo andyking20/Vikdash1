@@ -60,17 +60,77 @@
 
 body.light-theme {
   --bg-main: #FFFFFF;
-  --bg-card: #F5F5F5;
-  --bg-elevated: #EAEAEA;
-  --bg-hover: #E0E0E0;
-  --bg-sidebar: #F9F9F9;
+  --bg-card: #F7F7F8;
+  --bg-elevated: #EEEFF1;
+  --bg-hover: #E4E5E7;
+  --bg-sidebar: #FAFAFA;
 
   --text-primary: #111111;
   --text-secondary: #444444;
-  --text-muted: #666666;
+  --text-muted: #71717A;
 
-  --border-default: #DDDDDD;
-  --border-hover: #CCCCCC;
+  --border-default: rgba(0, 0, 0, 0.08);
+  --border-hover: rgba(0, 0, 0, 0.15);
+
+  /* Light-mode specific */
+  --bg-topbar: rgba(255, 255, 255, 0.85);
+  --bg-glass: rgba(0, 0, 0, 0.03);
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+/* ── Light Theme Global Overrides ── */
+body.light-theme .top-bar {
+  background: var(--bg-topbar) !important;
+  border-bottom-color: var(--border-default);
+}
+
+body.light-theme .logo-icon {
+  mix-blend-mode: normal;
+  filter: none;
+}
+
+body.light-theme .logo-text {
+  mix-blend-mode: normal;
+}
+
+body.light-theme .vikdash-brand-text {
+  color: #FFFFFF;
+  background-color: #111111;
+}
+
+body.light-theme .card:hover {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* KPI cards used across the app */
+body.light-theme .kpi-card {
+  background: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+}
+
+body.light-theme .kpi-value {
+  color: var(--text-primary) !important;
+}
+
+body.light-theme .kpi-label {
+  color: var(--text-secondary) !important;
+}
+
+body.light-theme .kpi-trend {
+  color: var(--text-muted) !important;
+}
+
+/* Fix scrollbar in light mode */
+body.light-theme ::-webkit-scrollbar-track {
+  background: #F5F5F5;
+}
+
+body.light-theme ::-webkit-scrollbar-thumb {
+  background: #D4D4D8;
+}
+
+body.light-theme ::-webkit-scrollbar-thumb:hover {
+  background: #A1A1AA;
 }
 
 html,
