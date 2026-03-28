@@ -461,26 +461,26 @@ export default function InsightsPage() {
                             {platformId === 'instagram' && (<>
                                 <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={22} color="#00E676" />} trend="Public Data" />
                                 <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={22} color="#FFD600" />} trend="Public Data" />
-                                <StatCard label="Posts" value={formatNum(activeAccount.data?.totalPosts || activeAccount.data?.metrics?.totalPosts || 0)} icon={<Image size={22} color="#1E88E5" />} trend="All Time" />
-                                <StatCard label="Avg Likes" value={formatNum(activeAccount.data?.avgLikes || activeAccount.data?.metrics?.avgLikes || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Per Post" />
+                                <StatCard label="Posts" value={formatNum(activeAccount.data?.totalPosts || 0)} icon={<Image size={22} color="#1E88E5" />} trend="All Time" />
+                                <StatCard label="Avg Likes" value={formatNum(activeAccount.data?.avgLikes || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Per Post" />
                             </>)}
                             {platformId === 'facebook' && (<>
                                 <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={22} color="#00E676" />} trend="Public Data" />
                                 <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={22} color="#FFD600" />} trend="Public Data" />
-                                <StatCard label="Total Likes" value={formatNum(activeAccount.data?.totalViews || activeAccount.data?.metrics?.totalViews || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Lifetime" />
-                                <StatCard label="Posts" value={formatNum(activeAccount.data?.totalPosts || activeAccount.data?.metrics?.totalPosts || 0)} icon={<FileText size={22} color="#1E88E5" />} trend="All Time" />
+                                <StatCard label="Total Likes" value={formatNum(activeAccount.data?.totalViews || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Lifetime" />
+                                <StatCard label="Posts" value={formatNum(activeAccount.data?.totalPosts || 0)} icon={<FileText size={22} color="#1E88E5" />} trend="All Time" />
                             </>)}
                             {platformId === 'twitter' && (<>
                                 <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={22} color="#00E676" />} trend="Public Data" />
                                 <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={22} color="#FFD600" />} trend="Public Data" />
-                                <StatCard label="Tweets" value={formatNum(activeAccount.data?.totalPosts || activeAccount.data?.metrics?.totalPosts || 0)} icon={<MessageSquare size={22} color="#1DA1F2" />} trend="All Time" />
-                                <StatCard label="Avg Likes" value={formatNum(activeAccount.data?.avgLikes || activeAccount.data?.metrics?.avgLikes || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Per Tweet" />
+                                <StatCard label="Tweets" value={formatNum(activeAccount.data?.totalPosts || 0)} icon={<MessageSquare size={22} color="#1DA1F2" />} trend="All Time" />
+                                <StatCard label="Avg Likes" value={formatNum(activeAccount.data?.avgLikes || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Per Tweet" />
                             </>)}
                             {platformId === 'tiktok' && (<>
                                 <StatCard label="Followers" value={formatNum(activeAccount.data?.followers || 0)} icon={<Users size={22} color="#00E676" />} trend="Public Data" />
                                 <StatCard label="Following" value={formatNum(activeAccount.data?.following || 0)} icon={<UserCheck size={22} color="#FFD600" />} trend="Public Data" />
-                                <StatCard label="Total Likes" value={formatNum(activeAccount.data?.metrics?.totalViews || activeAccount.data?.totalViews || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Lifetime" />
-                                <StatCard label="Videos" value={formatNum(activeAccount.data?.metrics?.totalPosts || activeAccount.data?.totalPosts || 0)} icon={<Play size={22} color="#E91E63" />} trend="All Time" />
+                                <StatCard label="Total Likes" value={formatNum(activeAccount.data?.totalViews || 0)} icon={<Heart size={22} color="#FF0000" />} trend="Lifetime" />
+                                <StatCard label="Videos" value={formatNum(activeAccount.data?.totalPosts || 0)} icon={<Play size={22} color="#E91E63" />} trend="All Time" />
                             </>)}
                         </div>
 

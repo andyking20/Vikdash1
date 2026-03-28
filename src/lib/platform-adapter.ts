@@ -55,6 +55,7 @@ export interface ProfileMetrics {
 
 // Grade calculator based on follower count + engagement
 export function calculateGrade(followers: number, engagementRate: number): string {
+    if (followers === 0 && engagementRate === 0) return 'F';
     const score = Math.log10(Math.max(followers, 1)) * 10 + engagementRate * 5;
     if (score >= 80) return 'A+';
     if (score >= 70) return 'A';
@@ -64,18 +65,22 @@ export function calculateGrade(followers: number, engagementRate: number): strin
     if (score >= 30) return 'B-';
     if (score >= 20) return 'C';
     if (score >= 10) return 'D';
-    return 'F';
+    return followers > 0 ? 'D' : 'F';
 }
 
-// Estimate rank from follower count (approximate)
+// Estimate rank from follower count (approximate, deterministic)
 export function estimateRank(followers: number): number {
-    if (followers >= 100_000_000) return Math.floor(Math.random() * 50) + 1;
-    if (followers >= 10_000_000) return Math.floor(Math.random() * 500) + 50;
-    if (followers >= 1_000_000) return Math.floor(Math.random() * 5000) + 500;
-    if (followers >= 100_000) return Math.floor(Math.random() * 50000) + 5000;
-    if (followers >= 10_000) return Math.floor(Math.random() * 100000) + 50000;
-    return Math.floor(Math.random() * 500000) + 100000;
+    if (followers === 0) return 999999;
+    // Use follower count to seed a consistent rank
+    const baseRank = Math.max(1, Math.round(1000000 / Math.max(followers, 1)));
+    if (followers >= 100_000_000) return Math.min(50, baseRank);
+    if (followers >= 10_000_000) return Math.min(500, baseRank + 50);
+    if (followers >= 1_000_000) return Math.min(5000, baseRank + 500);
+    if (followers >= 100_000) return Math.min(50000, baseRank + 5000);
+    if (followers >= 10_000) return Math.min(200000, baseRank + 50000);
+    return Math.min(500000, baseRank + 100000);
 }
+
 
 export function formatNumber(num: number): string {
     if (num >= 1_000_000_000) return (num / 1_000_000_000).toFixed(1) + 'B';

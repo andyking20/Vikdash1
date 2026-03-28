@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -135,7 +135,7 @@ export default function PublicAnalyzerPage() {
             const response = await fetch('/api/public/analyze', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ platform: currentPlatformRef.current, handle: searchHandle }),
+                body: JSON.stringify({ platform: currentPlatformRef.current, handle: searchHandle, forceRefresh: true }),
             });
 
             const data = await response.json();
@@ -500,6 +500,34 @@ export default function PublicAnalyzerPage() {
                                                         </span>
                                                     )}
                                                 </div>
+                                                {/* ── Refresh Button ── */}
+                                                <button
+                                                    onClick={() => handleAnalyze(currentHandleRef.current || handle)}
+                                                    disabled={isAnalyzing || isAutoRefreshing}
+                                                    style={{
+                                                        background: 'linear-gradient(135deg, rgba(0, 230, 118, 0.15), rgba(79, 172, 254, 0.15))',
+                                                        border: '1px solid rgba(0, 230, 118, 0.3)',
+                                                        borderRadius: '10px',
+                                                        padding: '10px 18px',
+                                                        color: '#00E676',
+                                                        fontSize: '13px',
+                                                        fontWeight: 600,
+                                                        cursor: 'pointer',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: '6px',
+                                                        transition: 'all 0.2s',
+                                                        whiteSpace: 'nowrap',
+                                                        opacity: (isAnalyzing || isAutoRefreshing) ? 0.5 : 1,
+                                                    }}
+                                                    onMouseEnter={(e) => { e.currentTarget.style.background = 'linear-gradient(135deg, rgba(0, 230, 118, 0.25), rgba(79, 172, 254, 0.25))'; e.currentTarget.style.transform = 'scale(1.02)'; }}
+                                                    onMouseLeave={(e) => { e.currentTarget.style.background = 'linear-gradient(135deg, rgba(0, 230, 118, 0.15), rgba(79, 172, 254, 0.15))'; e.currentTarget.style.transform = 'scale(1)'; }}
+                                                >
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ animation: isAutoRefreshing ? 'spin 1s linear infinite' : 'none' }}>
+                                                        <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.3" />
+                                                    </svg>
+                                                    {isAutoRefreshing ? 'Refreshing...' : 'Refresh Data'}
+                                                </button>
                                             </div>
 
                                             {/* Metrics Grid */}
@@ -508,12 +536,24 @@ export default function PublicAnalyzerPage() {
                                                     <div className="profile-metric-value" style={{ color: 'var(--accent-primary)' }}>{results.metrics?.followers || formatNumber(results.followers || 0)}</div>
                                                     <div className="profile-metric-label">{results.platform?.toLowerCase() === 'youtube' ? 'Subscribers' : 'Followers'}</div>
                                                 </div>
-                                                {(results.totalViews > 0 || results.metrics?.views) && (
-                                                    <div className="profile-metric">
-                                                        <div className="profile-metric-value">{results.metrics?.views || formatNumber(results.totalViews || 0)}</div>
-                                                        <div className="profile-metric-label">Total Views</div>
-                                                    </div>
-                                                )}
+                                                <div className="profile-metric">
+                                                    <div className="profile-metric-value">{(() => {
+                                                        // Compute total views: use actual totalViews, or derive from avgViews × posts
+                                                        const tv = results.totalViews || 0;
+                                                        const av = results.avgViews || 0;
+                                                        const tp = results.totalPosts || 0;
+                                                        const computedViews = tv > 0 ? tv : (av > 0 && tp > 0 ? av * tp : av);
+                                                        return results.metrics?.views && results.metrics.views !== '0'
+                                                            ? results.metrics.views
+                                                            : formatNumber(computedViews);
+                                                    })()}</div>
+                                                    <div className="profile-metric-label">{
+                                                        results.platform?.toLowerCase() === 'tiktok' ? 'Total Likes' :
+                                                        results.platform?.toLowerCase() === 'instagram' ? 'Est. Reach' :
+                                                        results.platform?.toLowerCase() === 'twitter' ? 'Impressions' :
+                                                        'Total Views'
+                                                    }</div>
+                                                </div>
                                                 <div className="profile-metric">
                                                     <div className="profile-metric-value">{results.metrics?.posts || formatNumber(results.totalPosts || 0)}</div>
                                                     <div className="profile-metric-label">{results.platform?.toLowerCase() === 'youtube' ? 'Videos' : results.platform?.toLowerCase() === 'twitter' ? 'Tweets' : 'Posts'}</div>
@@ -535,36 +575,30 @@ export default function PublicAnalyzerPage() {
                                                     <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 400 }}>
                                                         Source: {results.dataSource === 'Estimated' ? (
                                                             <span style={{ color: '#FFAA00', fontWeight: 600 }}>⚡ Estimated</span>
+                                                        ) : results.dataSource === 'Cached Data' ? (
+                                                            <span style={{ color: '#4FC3F7', fontWeight: 600 }}>📦 Cached</span>
                                                         ) : (
                                                             <span style={{ color: '#00E676', fontWeight: 600 }}>✅ Live Fetch</span>
                                                         )} | Grade: {results.grade}
                                                     </span>
                                                 </div>
                                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '10px' }}>
-                                                    {results.avgViews > 0 && (
-                                                        <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
-                                                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Avg Views/Video</div>
-                                                            <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '15px' }}>{formatNumber(results.avgViews)}</div>
-                                                        </div>
-                                                    )}
-                                                    {results.avgLikes > 0 && (
-                                                        <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
-                                                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Avg Likes/Video</div>
-                                                            <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '15px' }}>{formatNumber(results.avgLikes)}</div>
-                                                        </div>
-                                                    )}
-                                                    {results.avgComments > 0 && (
-                                                        <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
-                                                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Avg Comments/Video</div>
-                                                            <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '15px' }}>{formatNumber(results.avgComments)}</div>
-                                                        </div>
-                                                    )}
-                                                    {results.following > 0 && (
-                                                        <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
-                                                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Following</div>
-                                                            <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '15px' }}>{formatNumber(results.following)}</div>
-                                                        </div>
-                                                    )}
+                                                    <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
+                                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Avg Views/Post</div>
+                                                        <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '15px' }}>{formatNumber(results.avgViews || 0)}</div>
+                                                    </div>
+                                                    <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
+                                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Avg Likes/Post</div>
+                                                        <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '15px' }}>{formatNumber(results.avgLikes || 0)}</div>
+                                                    </div>
+                                                    <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
+                                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Avg Comments/Post</div>
+                                                        <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '15px' }}>{formatNumber(results.avgComments || 0)}</div>
+                                                    </div>
+                                                    <div style={{ background: 'var(--bg-main)', padding: '10px', borderRadius: '8px' }}>
+                                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Following</div>
+                                                        <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '15px' }}>{formatNumber(results.following || 0)}</div>
+                                                    </div>
                                                 </div>
                                             </div>
 
