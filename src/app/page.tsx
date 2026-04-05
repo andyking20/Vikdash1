@@ -445,7 +445,7 @@ export default function Home() {
               <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-orange-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', position: 'relative', zIndex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                  <div style={{ width: '56px', height: '56px', borderRadius: '16px', background: 'linear-gradient(135deg, #a855f7, #f97316)', padding: '2px' }} className="shadow-3d-icon flex items-center justify-center animate-bounce">
+                  <div style={{ width: '56px', height: '56px', borderRadius: '16px', background: 'linear-gradient(135deg, #a855f7, #f97316)', padding: '2px' }} className="shadow-3d-icon flex items-center justify-center">
                     <img src="/icons/marko-logo.png" alt="Marko AI" style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.4))' }} />
                   </div>
                   <h3 style={{ fontSize: '28px', fontWeight: 800, margin: 0 }} className="marko-gradient">Marko AI Insights</h3>
@@ -485,7 +485,7 @@ export default function Home() {
                 ) : aiInsights.slice(0, 3).map((insight, index) => (
                   <div key={index}>
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px', padding: '20px 0' }}>
-                      <div className="animate-pulse shadow-neon-glow" style={{ width: '36px', height: '36px', borderRadius: '8px', background: 'linear-gradient(135deg, #f97316, #ec4899)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px rgba(236,72,153,0.3)', padding: '2px' }}>
+                      <div className="shadow-neon-glow" style={{ width: '36px', height: '36px', borderRadius: '8px', background: 'linear-gradient(135deg, #f97316, #ec4899)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px rgba(236,72,153,0.3)', padding: '2px' }}>
                         <img src="/icons/marko-logo.png" alt="Marko Insight" style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))' }} />
                       </div>
                       <div>
