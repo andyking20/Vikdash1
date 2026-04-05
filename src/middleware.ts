@@ -36,6 +36,7 @@ export function middleware(req: NextRequest) {
         pathname.startsWith('/reports') ||
         pathname.startsWith('/automated-reports') ||
         pathname.startsWith('/public-analyzer') ||
+        pathname.startsWith('/view/score') || // Public social score share pages
         pathname.startsWith('/workspaces') ||
         pathname.startsWith('/documentation') ||
         pathname.startsWith('/api-docs') ||

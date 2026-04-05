@@ -6,6 +6,7 @@ import TopBar from '@/components/TopBar';
 import MarkoSearch from '@/components/MarkoSearch';
 import MarkoModal from '@/components/MarkoModal';
 import UpgradePopup from '@/components/UpgradePopup';
+import SocialScoreModal from '@/components/SocialScoreModal';
 import { getPlatformIcon } from '@/components/PlatformIcons';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
@@ -24,6 +25,7 @@ export default function Home() {
   }, [session]);
   const [isMarkoModalOpen, setIsMarkoModalOpen] = useState(false);
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
+  const [isSocialScoreOpen, setIsSocialScoreOpen] = useState(false);
   const [referralLink, setReferralLink] = useState('');
   const [referralStats, setReferralStats] = useState({ total: 0, credits: 0 });
   const [showReferralModal, setShowReferralModal] = useState(false);
@@ -324,12 +326,25 @@ export default function Home() {
         </TopBar>
 
         <div className="page-content">
-          <div className="greeting animate-fade-in">
-            <span className="greeting-emoji">👋</span>
-            <h1 className="greeting-text">
-              {getGreeting()}, {session?.user?.name ? session.user.name.split(' ')[0] : 'User'}
-              {vikdashId && <span style={{ fontSize: '16px', color: 'var(--text-muted)', marginLeft: '12px', fontWeight: 500 }}>ID: {vikdashId}</span>}
-            </h1>
+          <div className="greeting animate-fade-in" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <span className="greeting-emoji">👋</span>
+              <h1 className="greeting-text">
+                {getGreeting()}, {session?.user?.name ? session.user.name.split(' ')[0] : 'User'}
+                {vikdashId && <span style={{ fontSize: '16px', color: 'var(--text-muted)', marginLeft: '12px', fontWeight: 500 }}>ID: {vikdashId}</span>}
+              </h1>
+            </div>
+            <button
+              className="social-score-trigger"
+              onClick={() => {
+                trackButtonClick('social_score_open');
+                setIsSocialScoreOpen(true);
+              }}
+            >
+              <span className="ss-trigger-shine" />
+              <span className="ss-trigger-icon">⭐</span>
+              Social Score
+            </button>
           </div>
 
           {/* Social Media Insights Section - Top of Page */}
@@ -566,6 +581,7 @@ export default function Home() {
 
       <MarkoModal isOpen={isMarkoModalOpen} onClose={() => setIsMarkoModalOpen(false)} />
       <UpgradePopup isOpen={isUpgradeOpen} onClose={() => setIsUpgradeOpen(false)} />
+      <SocialScoreModal isOpen={isSocialScoreOpen} onClose={() => setIsSocialScoreOpen(false)} />
     </div>
   );
 }
