@@ -12,6 +12,13 @@ export function middleware(req: NextRequest) {
         req.cookies.has('authjs.session-token') ||
         req.cookies.has('__Secure-authjs.session-token');
 
+    // Redirect old /view/score/ID URLs to new /social-score/share/ID (server-side, preserves query params)
+    if (pathname.startsWith('/view/score/')) {
+        const newUrl = new URL(req.url);
+        newUrl.pathname = pathname.replace('/view/score/', '/social-score/share/');
+        return NextResponse.redirect(newUrl, 301);
+    }
+
     // Serve new landing page on the root URL for unauthenticated users
     if (pathname === '/' && !hasSession) {
         return NextResponse.rewrite(new URL('/landing.html', req.url));
