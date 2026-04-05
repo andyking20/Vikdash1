@@ -175,8 +175,17 @@ const SocialScoreModal: React.FC<SocialScoreModalProps> = ({ isOpen, onClose }) 
     } catch {
       // If API fails, generate a fallback URL
       const fid = `SS-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-      setShareUrl(`${window.location.origin}/view/score/${fid}`);
+      setShareUrl(`${window.location.origin}/social-score/share/${fid}`);
       setShareId(fid);
+    }
+
+    // GA: track share generation
+    if (typeof window !== 'undefined' && (window as any).dataLayer) {
+      (window as any).dataLayer.push({
+        event: 'social_score_share_generated',
+        score: scoreData?.overallScore,
+        platforms_count: scoreData?.platforms?.length,
+      });
     }
   };
 
@@ -188,7 +197,16 @@ const SocialScoreModal: React.FC<SocialScoreModalProps> = ({ isOpen, onClose }) 
 
   // Track share to a platform
   const trackAndShare = (platform: string, url: string) => {
-    // Fire tracking
+    // GA: track share click
+    if (typeof window !== 'undefined' && (window as any).dataLayer) {
+      (window as any).dataLayer.push({
+        event: 'social_score_share_click',
+        share_platform: platform,
+        share_id: shareId,
+      });
+    }
+
+    // Fire internal tracking
     fetch('/api/social-score/track', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

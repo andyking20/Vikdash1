@@ -1,74 +1,121 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-// Helper: Compress score data into a URL-safe base64 string
-function encodeScoreData(data: any): string {
+// ── In-memory store (persists within serverless function lifecycle) ──
+const scoreStore = new Map<string, { scoreData: any; userName: string; userId: string; createdAt: string }>();
+
+// ── Compact encoding: pipe-delimited, much shorter than JSON ──
+function compactEncode(scoreData: any, userName: string): string {
   try {
-    // Minify the score data — keep only essential fields
-    const minified = {
-      s: data.overallScore,
-      r: data.overallRank,
-      b: data.overallBadge,
-      t: data.overallTier,
-      f: data.totalFollowers,
-      e: data.avgEngagement,
-      w: data.worldRank,
-      p: data.percentile,
-      pl: data.platforms?.map((p: any) => ({
-        n: p.platform,
-        h: p.handle,
-        s: p.score,
-        r: p.rank,
-        b: p.badge,
-        t: p.tier,
-        fl: p.followers,
-        en: p.engagement,
-        po: p.posts,
-        m: { f: p.metrics?.followerScore, e: p.metrics?.engagementScore, c: p.metrics?.contentScore, co: p.metrics?.consistencyScore },
-      })),
-      st: data.strengths?.slice(0, 3),
-      im: data.improvements?.slice(0, 3),
-    };
-    const json = JSON.stringify(minified);
-    // Use btoa for base64 encoding, make URL-safe
-    const b64 = Buffer.from(json).toString('base64url');
-    return b64;
-  } catch (e) {
-    console.error('Encode error:', e);
+    // Format: score|tier|rank|worldRank|percentile|totalFollowers|userName|P1~P2~P3
+    // Platform: name:handle:score:followers:engagement:fScore:eScore
+    const platforms = (scoreData.platforms || []).map((p: any) =>
+      `${(p.platform || '').slice(0, 2).toUpperCase()}:${p.handle || ''}:${p.score || 0}:${p.followers || 0}:${p.engagement || 0}:${p.metrics?.followerScore || 0}:${p.metrics?.engagementScore || 0}:${p.rank || ''}:${p.badge || ''}:${p.tier || ''}`
+    ).join('~');
+
+    const compact = [
+      scoreData.overallScore || 0,
+      scoreData.overallTier || '',
+      scoreData.overallRank || '',
+      scoreData.worldRank || 0,
+      scoreData.percentile || 0,
+      scoreData.totalFollowers || 0,
+      userName || 'User',
+      scoreData.overallBadge || '',
+      scoreData.avgEngagement || 0,
+      platforms,
+      (scoreData.strengths || []).slice(0, 2).join(';;'),
+      (scoreData.improvements || []).slice(0, 2).join(';;'),
+    ].join('|');
+
+    return Buffer.from(compact).toString('base64url');
+  } catch {
     return '';
   }
+}
+
+function compactDecode(encoded: string): { scoreData: any; userName: string } | null {
+  try {
+    const compact = Buffer.from(encoded, 'base64url').toString('utf-8');
+    const parts = compact.split('|');
+    if (parts.length < 10) return null;
+
+    const [scoreStr, tier, rank, worldRankStr, percentileStr, totalFollowersStr, userName, badge, avgEngStr, platformsStr, strengthsStr, improvementsStr] = parts;
+
+    const platforms = platformsStr ? platformsStr.split('~').map(p => {
+      const [name, handle, score, followers, engagement, fScore, eScore, pRank, pBadge, pTier] = p.split(':');
+      const fullName: Record<string, string> = { YO: 'YouTube', IN: 'Instagram', FA: 'Facebook', TW: 'Twitter', TI: 'TikTok' };
+      return {
+        platform: fullName[name] || name,
+        handle,
+        score: Number(score),
+        rank: pRank || '',
+        badge: pBadge || '',
+        tier: pTier || '',
+        followers: Number(followers),
+        engagement: Number(engagement),
+        posts: 0,
+        metrics: { followerScore: Number(fScore), engagementScore: Number(eScore), contentScore: 0, consistencyScore: 0 },
+      };
+    }) : [];
+
+    return {
+      userName,
+      scoreData: {
+        overallScore: Number(scoreStr),
+        overallTier: tier,
+        overallRank: rank,
+        overallBadge: badge,
+        totalFollowers: Number(totalFollowersStr),
+        avgEngagement: Number(avgEngStr),
+        worldRank: Number(worldRankStr),
+        percentile: Number(percentileStr),
+        platforms,
+        strengths: strengthsStr ? strengthsStr.split(';;') : [],
+        improvements: improvementsStr ? improvementsStr.split(';;') : [],
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
+// ── Generate short 8-char alphanumeric ID ──
+function generateShortId(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  let id = '';
+  for (let i = 0; i < 8; i++) {
+    id += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return id;
 }
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { scoreData, userName } = body;
+    const { scoreData, userName, userEmail, userId } = body;
 
     if (!scoreData) {
       return NextResponse.json({ error: 'No score data' }, { status: 400 });
     }
 
-    // Encode score data into URL-safe string
-    const encoded = encodeScoreData(scoreData);
-    if (!encoded) {
-      return NextResponse.json({ error: 'Failed to encode score data' }, { status: 500 });
-    }
+    const shortId = generateShortId();
+    const compactData = compactEncode(scoreData, userName || 'User');
 
-    // Generate share ID for display purposes
-    const shareId = `SS-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+    // Store in memory for fast lookup
+    scoreStore.set(shortId, {
+      scoreData,
+      userName: userName || 'VikDash User',
+      userId: userId || userEmail || '',
+      createdAt: new Date().toISOString(),
+    });
 
-    // Build self-contained share URL with data encoded in query param
     const origin = req.headers.get('origin') || req.headers.get('referer')?.replace(/\/[^/]*$/, '') || 'https://vikdash.com';
     const baseUrl = origin.replace(/\/$/, '');
-    
-    // URL format: /view/score/SHARE_ID?d=ENCODED_DATA&u=USER_NAME
-    const encodedName = encodeURIComponent(userName || 'VikDash User');
-    const shareUrl = `${baseUrl}/view/score/${shareId}?d=${encoded}&u=${encodedName}`;
 
-    return NextResponse.json({
-      success: true,
-      shareId,
-      shareUrl,
-    });
+    // Short URL with compact data backup param
+    const shareUrl = `${baseUrl}/social-score/share/${shortId}?s=${compactData}`;
+
+    return NextResponse.json({ success: true, shareId: shortId, shareUrl });
   } catch (err: any) {
     console.error('[Social Score Share] Error:', err);
     return NextResponse.json({ error: 'Failed to generate share link' }, { status: 500 });
@@ -79,56 +126,71 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
-    const encodedData = searchParams.get('d');
-    const userName = searchParams.get('u');
+    const compactParam = searchParams.get('s');
+
+    // Also support the old 'd' param format for backward compatibility
+    const oldDataParam = searchParams.get('d');
+    const oldUserParam = searchParams.get('u');
 
     if (!id) {
       return NextResponse.json({ error: 'No share ID' }, { status: 400 });
     }
 
-    // If encoded data is provided, decode it directly (self-contained link)
-    if (encodedData) {
-      try {
-        const json = Buffer.from(encodedData, 'base64url').toString('utf-8');
-        const minified = JSON.parse(json);
-        
-        // Reconstruct full score data from minified format
-        const scoreData = {
-          overallScore: minified.s,
-          overallRank: minified.r,
-          overallBadge: minified.b,
-          overallTier: minified.t,
-          totalFollowers: minified.f,
-          avgEngagement: minified.e,
-          worldRank: minified.w,
-          percentile: minified.p,
-          platforms: minified.pl?.map((p: any) => ({
-            platform: p.n,
-            handle: p.h,
-            score: p.s,
-            rank: p.r,
-            badge: p.b,
-            tier: p.t,
-            followers: p.fl,
-            engagement: p.en,
-            posts: p.po,
-            metrics: { followerScore: p.m?.f, engagementScore: p.m?.e, contentScore: p.m?.c, consistencyScore: p.m?.co },
-          })),
-          strengths: minified.st || [],
-          improvements: minified.im || [],
-        };
+    // 1. Try in-memory store
+    const memData = scoreStore.get(id);
+    if (memData) {
+      return NextResponse.json({
+        success: true,
+        shareId: id,
+        userName: memData.userName,
+        scoreData: memData.scoreData,
+        createdAt: memData.createdAt,
+      });
+    }
 
+    // 2. Try compact encoded data from 's' param
+    if (compactParam) {
+      const decoded = compactDecode(compactParam);
+      if (decoded) {
+        // Also store in memory for future lookups
+        scoreStore.set(id, {
+          scoreData: decoded.scoreData,
+          userName: decoded.userName,
+          userId: '',
+          createdAt: new Date().toISOString(),
+        });
         return NextResponse.json({
           success: true,
           shareId: id,
-          userName: userName ? decodeURIComponent(userName) : 'VikDash User',
-          scoreData,
+          userName: decoded.userName,
+          scoreData: decoded.scoreData,
           createdAt: new Date().toISOString(),
-          views: 0,
         });
-      } catch (decodeErr) {
-        console.error('Decode error:', decodeErr);
       }
+    }
+
+    // 3. Try old base64 JSON format ('d' param) for backward compatibility
+    if (oldDataParam) {
+      try {
+        const json = Buffer.from(oldDataParam, 'base64url').toString('utf-8');
+        const minified = JSON.parse(json);
+        const scoreData = {
+          overallScore: minified.s, overallRank: minified.r, overallBadge: minified.b,
+          overallTier: minified.t, totalFollowers: minified.f, avgEngagement: minified.e,
+          worldRank: minified.w, percentile: minified.p,
+          platforms: minified.pl?.map((p: any) => ({
+            platform: p.n, handle: p.h, score: p.s, rank: p.r, badge: p.b, tier: p.t,
+            followers: p.fl, engagement: p.en, posts: p.po,
+            metrics: { followerScore: p.m?.f, engagementScore: p.m?.e, contentScore: p.m?.c, consistencyScore: p.m?.co },
+          })),
+          strengths: minified.st || [], improvements: minified.im || [],
+        };
+        return NextResponse.json({
+          success: true, shareId: id,
+          userName: oldUserParam ? decodeURIComponent(oldUserParam) : 'VikDash User',
+          scoreData, createdAt: new Date().toISOString(),
+        });
+      } catch {}
     }
 
     return NextResponse.json({ error: 'Score not found' }, { status: 404 });
