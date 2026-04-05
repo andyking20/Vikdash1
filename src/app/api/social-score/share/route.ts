@@ -1,65 +1,68 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-// In-memory store for local development (works without Supabase)
-// In production, this would be replaced by Supabase persistence
-const scoreStore = new Map<string, { scoreData: any; userName: string; userEmail: string; createdAt: string; views: number; shareClicks: Record<string, number> }>();
-
-let supabase: any = null;
-try {
-  const { createClient } = require('@supabase/supabase-js');
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (url && key) {
-    supabase = createClient(url, key);
+// Helper: Compress score data into a URL-safe base64 string
+function encodeScoreData(data: any): string {
+  try {
+    // Minify the score data — keep only essential fields
+    const minified = {
+      s: data.overallScore,
+      r: data.overallRank,
+      b: data.overallBadge,
+      t: data.overallTier,
+      f: data.totalFollowers,
+      e: data.avgEngagement,
+      w: data.worldRank,
+      p: data.percentile,
+      pl: data.platforms?.map((p: any) => ({
+        n: p.platform,
+        h: p.handle,
+        s: p.score,
+        r: p.rank,
+        b: p.badge,
+        t: p.tier,
+        fl: p.followers,
+        en: p.engagement,
+        po: p.posts,
+        m: { f: p.metrics?.followerScore, e: p.metrics?.engagementScore, c: p.metrics?.contentScore, co: p.metrics?.consistencyScore },
+      })),
+      st: data.strengths?.slice(0, 3),
+      im: data.improvements?.slice(0, 3),
+    };
+    const json = JSON.stringify(minified);
+    // Use btoa for base64 encoding, make URL-safe
+    const b64 = Buffer.from(json).toString('base64url');
+    return b64;
+  } catch (e) {
+    console.error('Encode error:', e);
+    return '';
   }
-} catch {}
+}
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { scoreData, userName, userEmail } = body;
+    const { scoreData, userName } = body;
 
     if (!scoreData) {
       return NextResponse.json({ error: 'No score data' }, { status: 400 });
     }
 
-    // Generate unique share ID
-    const shareId = `SS-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-
-    // Save to in-memory store (always works locally)
-    scoreStore.set(shareId, {
-      scoreData,
-      userName: userName || 'VikDash User',
-      userEmail: userEmail || '',
-      createdAt: new Date().toISOString(),
-      views: 0,
-      shareClicks: {},
-    });
-
-    // Also try Supabase (for production persistence)
-    if (supabase) {
-      try {
-        await supabase.from('social_scores').upsert([{
-          share_id: shareId,
-          user_name: userName || 'VikDash User',
-          user_email: userEmail || '',
-          score_data: scoreData,
-          overall_score: scoreData.overallScore || 0,
-          total_followers: scoreData.totalFollowers || 0,
-          platforms_count: scoreData.platforms?.length || 0,
-          created_at: new Date().toISOString(),
-          views: 0,
-          share_clicks: {},
-        }], { onConflict: 'share_id' });
-      } catch (err) {
-        console.warn('[Social Score Share] Supabase save failed (using in-memory):', err);
-      }
+    // Encode score data into URL-safe string
+    const encoded = encodeScoreData(scoreData);
+    if (!encoded) {
+      return NextResponse.json({ error: 'Failed to encode score data' }, { status: 500 });
     }
 
-    // Use current origin for the share URL
+    // Generate share ID for display purposes
+    const shareId = `SS-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+
+    // Build self-contained share URL with data encoded in query param
     const origin = req.headers.get('origin') || req.headers.get('referer')?.replace(/\/[^/]*$/, '') || 'https://vikdash.com';
     const baseUrl = origin.replace(/\/$/, '');
-    const shareUrl = `${baseUrl}/view/score/${shareId}`;
+    
+    // URL format: /view/score/SHARE_ID?d=ENCODED_DATA&u=USER_NAME
+    const encodedName = encodeURIComponent(userName || 'VikDash User');
+    const shareUrl = `${baseUrl}/view/score/${shareId}?d=${encoded}&u=${encodedName}`;
 
     return NextResponse.json({
       success: true,
@@ -76,50 +79,56 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
+    const encodedData = searchParams.get('d');
+    const userName = searchParams.get('u');
 
     if (!id) {
       return NextResponse.json({ error: 'No share ID' }, { status: 400 });
     }
 
-    // Check in-memory store first (fastest, always works locally)
-    const memData = scoreStore.get(id);
-    if (memData) {
-      // Increment view count
-      memData.views++;
-      return NextResponse.json({
-        success: true,
-        shareId: id,
-        userName: memData.userName,
-        scoreData: memData.scoreData,
-        createdAt: memData.createdAt,
-        views: memData.views,
-      });
-    }
-
-    // Try Supabase
-    if (supabase) {
+    // If encoded data is provided, decode it directly (self-contained link)
+    if (encodedData) {
       try {
-        const { data } = await supabase.from('social_scores')
-          .select('*')
-          .eq('share_id', id)
-          .single();
+        const json = Buffer.from(encodedData, 'base64url').toString('utf-8');
+        const minified = JSON.parse(json);
+        
+        // Reconstruct full score data from minified format
+        const scoreData = {
+          overallScore: minified.s,
+          overallRank: minified.r,
+          overallBadge: minified.b,
+          overallTier: minified.t,
+          totalFollowers: minified.f,
+          avgEngagement: minified.e,
+          worldRank: minified.w,
+          percentile: minified.p,
+          platforms: minified.pl?.map((p: any) => ({
+            platform: p.n,
+            handle: p.h,
+            score: p.s,
+            rank: p.r,
+            badge: p.b,
+            tier: p.t,
+            followers: p.fl,
+            engagement: p.en,
+            posts: p.po,
+            metrics: { followerScore: p.m?.f, engagementScore: p.m?.e, contentScore: p.m?.c, consistencyScore: p.m?.co },
+          })),
+          strengths: minified.st || [],
+          improvements: minified.im || [],
+        };
 
-        if (data) {
-          // Increment view count in Supabase
-          await supabase.from('social_scores')
-            .update({ views: (data.views || 0) + 1 })
-            .eq('share_id', id);
-
-          return NextResponse.json({
-            success: true,
-            shareId: data.share_id,
-            userName: data.user_name,
-            scoreData: data.score_data,
-            createdAt: data.created_at,
-            views: (data.views || 0) + 1,
-          });
-        }
-      } catch {}
+        return NextResponse.json({
+          success: true,
+          shareId: id,
+          userName: userName ? decodeURIComponent(userName) : 'VikDash User',
+          scoreData,
+          createdAt: new Date().toISOString(),
+          views: 0,
+        });
+      } catch (decodeErr) {
+        console.error('Decode error:', decodeErr);
+      }
     }
 
     return NextResponse.json({ error: 'Score not found' }, { status: 404 });

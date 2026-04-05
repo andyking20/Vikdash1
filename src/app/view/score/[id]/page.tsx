@@ -31,6 +31,30 @@ interface ScoreData {
   improvements: string[];
 }
 
+// Helper: dynamically set a meta tag
+function setMetaTag(name: string, content: string) {
+  const isOg = name.startsWith('og:');
+  const isTwitter = name.startsWith('twitter:');
+  let el: HTMLMetaElement | null = null;
+  
+  if (isOg) {
+    el = document.querySelector(`meta[property="${name}"]`);
+    if (!el) {
+      el = document.createElement('meta');
+      el.setAttribute('property', name);
+      document.head.appendChild(el);
+    }
+  } else if (isTwitter) {
+    el = document.querySelector(`meta[name="${name}"]`);
+    if (!el) {
+      el = document.createElement('meta');
+      el.setAttribute('name', name);
+      document.head.appendChild(el);
+    }
+  }
+  if (el) el.setAttribute('content', content);
+}
+
 export default function ScoreViewPage() {
   const params = useParams();
   const searchParams = useSearchParams();
@@ -56,19 +80,35 @@ export default function ScoreViewPage() {
 
     async function fetchScore() {
       try {
-        const res = await fetch(`/api/social-score/share?id=${shareId}`);
+        // Build API URL — pass along query params 'd' and 'u' if present (self-contained links)
+        const urlParams = new URLSearchParams(window.location.search);
+        const dParam = urlParams.get('d') || '';
+        const uParam = urlParams.get('u') || '';
+        
+        let apiUrl = `/api/social-score/share?id=${shareId}`;
+        if (dParam) apiUrl += `&d=${encodeURIComponent(dParam)}`;
+        if (uParam) apiUrl += `&u=${encodeURIComponent(uParam)}`;
+        
+        const res = await fetch(apiUrl);
         const data = await res.json();
         if (data.success) {
           setScoreData(data.scoreData);
           setUserName(data.userName || 'VikDash User');
           setViewCount(data.views || 0);
 
-          // Track this view
-          fetch('/api/social-score/track', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ shareId, platform: refPlatform, action: 'view' }),
-          }).catch(() => {});
+          // Update page title dynamically for OG
+          document.title = `${data.userName}'s Social Score: ${data.scoreData.overallScore}/100 | VikDash`;
+          
+          // Set OG meta tags dynamically
+          setMetaTag('og:title', `${data.userName}'s Social Score: ${data.scoreData.overallScore}/100`);
+          setMetaTag('og:description', `${data.scoreData.overallBadge} — ${data.scoreData.overallRank} • World Rank: #${data.scoreData.worldRank?.toLocaleString()} • Powered by VikDash Social Intelligence`);
+          setMetaTag('og:image', `${window.location.origin}/og-social-score.png`);
+          setMetaTag('og:url', window.location.href);
+          setMetaTag('og:type', 'website');
+          setMetaTag('twitter:card', 'summary_large_image');
+          setMetaTag('twitter:title', `${data.userName}'s Social Score: ${data.scoreData.overallScore}/100`);
+          setMetaTag('twitter:description', `${data.scoreData.overallBadge} — ${data.scoreData.overallRank} • Powered by VikDash`);
+          setMetaTag('twitter:image', `${window.location.origin}/og-social-score.png`);
         } else {
           setError(true);
         }
