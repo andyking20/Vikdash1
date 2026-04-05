@@ -10,8 +10,18 @@ export default function SocialScorePage() {
   const router = useRouter();
 
   useEffect(() => {
-    // GA: track page view via dataLayer
-    if (typeof window !== 'undefined' && (window as any).dataLayer) {
+    // GA: track page view via dataLayer (for GTM) + gtag virtual pageview
+    if (typeof window !== 'undefined') {
+      // GTM dataLayer push
+      (window as any).dataLayer = (window as any).dataLayer || [];
+      (window as any).dataLayer.push({
+        event: 'page_view',
+        page_path: '/social-score',
+        page_title: 'Social Score',
+        page_location: window.location.href,
+      });
+
+      // Also push custom event for tracking
       (window as any).dataLayer.push({
         event: 'social_score_page_view',
         page_path: '/social-score',
@@ -20,10 +30,10 @@ export default function SocialScorePage() {
     }
   }, []);
 
-  // Redirect to login if not authenticated
+  // Redirect to HOMEPAGE if not authenticated (not login page)
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login?redirect=/social-score');
+      router.push('/');
     }
   }, [status, router]);
 

@@ -25,13 +25,22 @@ export default function ShareScorePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  // GA: track share page view
+  // GA: track share page view via GTM dataLayer
   useEffect(() => {
-    if (typeof window !== 'undefined' && (window as any).dataLayer) {
+    if (typeof window !== 'undefined') {
+      (window as any).dataLayer = (window as any).dataLayer || [];
+
+      // Standard page_view event that GA4 recognizes
       (window as any).dataLayer.push({
-        event: 'social_score_share_view',
+        event: 'page_view',
         page_path: `/social-score/share/${shareId}`,
         page_title: 'Social Score Share',
+        page_location: window.location.href,
+      });
+
+      // Custom event for advanced tracking
+      (window as any).dataLayer.push({
+        event: 'social_score_share_view',
         share_id: shareId,
       });
     }
@@ -135,7 +144,7 @@ export default function ShareScorePage() {
           <div className="sp-error-emoji">🔍</div>
           <h1>Score Not Found</h1>
           <p>This Social Score link may have expired or doesn&apos;t exist.</p>
-          <Link href="/social-score" className="sp-cta-btn">
+          <Link href="/" className="sp-cta-btn">
             Find Your Social Score →
           </Link>
         </div>
@@ -280,7 +289,7 @@ export default function ShareScorePage() {
           </div>
           <h3>Want to know your Social Score?</h3>
           <p>Analyze your social media presence across all platforms for free.</p>
-          <Link href="/social-score" className="sp-cta-btn">
+          <Link href="/" className="sp-cta-btn">
             Find Your Social Score →
           </Link>
         </div>

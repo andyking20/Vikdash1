@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-5PPSGHC6');</script>
+<!-- End Google Tag Manager -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Social Score — Free Social Media Ranking & Influence Calculator | VikDash</title>
+    <meta name="description" content="Discover your global social media ranking across Instagram, YouTube, Facebook, Twitter & TikTok. Get your free Social Score, compare with competitors, and showcase your brand value.">
+    <meta property="og:title" content="Social Score — Free Social Media Ranking Calculator | VikDash">
+    <meta property="og:description" content="Discover your global social media ranking. Analyze followers, engagement & influence across all platforms. Free for everyone.">
+    <meta property="og:image" content="https://vikdash.com/og-social-score.png">
+    <meta property="og:url" content="https://vikdash.com/social-score">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Social Score — Free Social Media Ranking | VikDash">
+    <meta name="twitter:image" content="https://vikdash.com/og-social-score.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function trackButtonClick(buttonName) {
+    window.dataLayer.push({
+      event: "button_click",
+      button_name: buttonName
+    });
+  }
+</script>
+
+<style>
+  .ss-hero-ring {
+    width: 200px; height: 200px; position: relative; margin: 0 auto;
+  }
+  .ss-hero-ring svg { animation: ssRingSpin 3s ease-in-out infinite; }
+  @keyframes ssRingSpin {
+    0%, 100% { filter: drop-shadow(0 0 20px rgba(255,0,0,0.4)); }
+    50% { filter: drop-shadow(0 0 30px rgba(255,215,0,0.6)); }
+  }
+  .ss-gradient-text {
+    background: linear-gradient(135deg, #FF0000, #FF6B00, #FFD700);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .ss-feature-card {
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px; padding: 32px; transition: all 0.3s;
+  }
+  .ss-feature-card:hover {
+    border-color: rgba(255,107,0,0.3); background: rgba(255,255,255,0.05);
+    transform: translateY(-4px);
+  }
+  .ss-step { counter-increment: steps; position: relative; }
+  .ss-step::before {
+    content: counter(steps); position: absolute; left: -60px; top: 0;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: linear-gradient(135deg, #FF0000, #FF6B00);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 18px; color: white;
+  }
+  .ss-steps { counter-reset: steps; }
+  .ss-platform-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 18px; border-radius: 99px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    font-size: 14px; font-weight: 600; transition: all 0.2s;
+  }
+  .ss-platform-badge:hover { border-color: rgba(255,255,255,0.2); transform: scale(1.05); }
+  .ss-cta-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 16px 36px; border-radius: 14px;
+    background: linear-gradient(135deg, #FF0000, #FF6B00);
+    color: white; font-weight: 700; font-size: 17px;
+    text-decoration: none; transition: all 0.3s;
+    box-shadow: 0 8px 32px rgba(255,0,0,0.3);
+  }
+  .ss-cta-btn:hover {
+    transform: translateY(-3px); box-shadow: 0 12px 40px rgba(255,0,0,0.4);
+  }
+  .ss-screenshot-wrap {
+    border-radius: 20px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+  }
+  .ss-glow-bg {
+    background:
+      radial-gradient(ellipse 600px 400px at 20% 30%, rgba(255,0,0,0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 500px 350px at 80% 60%, rgba(255,107,0,0.04) 0%, transparent 70%),
+      radial-gradient(ellipse 400px 300px at 50% 50%, rgba(255,215,0,0.025) 0%, transparent 70%);
+  }
+  @media (max-width: 768px) {
+    .ss-step::before { left: 0; position: relative; margin-bottom: 12px; }
+    .ss-steps .ss-step { padding-left: 0; }
+  }
+</style>
+</head>
+
+<body class="bg-[#050505] text-white font-sans overflow-x-hidden">
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5PPSGHC6"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+    <!-- HEADER -->
+    <header class="fixed top-0 left-0 w-full z-50 bg-[#050505]/80 backdrop-blur-md border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-2 group">
+                <img src="logo.png" alt="VikDash" class="w-10 h-10 object-contain">
+                <div class="font-semibold text-xl">VikDash</div>
+            </a>
+            <nav class="hidden lg:flex items-center gap-8">
+                <a href="https://vikdash.com/features" class="text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors">Features</a>
+                <a href="https://vikdash.com/marko-ai" class="text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors inline-flex items-center gap-1">
+                    Marko AI <iconify-icon icon="lucide:sparkles" class="text-xs" style="color:#833AB4"></iconify-icon>
+                </a>
+                <a href="https://vikdash.com/#experience" class="text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors">Experience</a>
+                <a href="https://vikdash.com/pricing" class="text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors">Pricing</a>
+            </nav>
+            <div class="flex items-center gap-3">
+                <a href="https://www.vikdash.com/login" class="hidden md:inline-flex h-10 px-4 rounded-lg text-sm font-medium text-white hover:text-[#9CA3AF] transition-colors items-center">Login</a>
+                <a href="https://www.vikdash.com/login" class="inline-flex h-10 px-5 rounded-lg bg-[#FF2A2A] hover:bg-[#ff4444] text-white text-sm font-semibold items-center justify-center shadow-[0_0_18px_rgba(255,42,42,0.30)] transition-all">Start Free</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-28 pb-20 px-6">
+        <div class="max-w-6xl mx-auto">
+
+            <!-- ═══════════ HERO SECTION ═══════════ -->
+            <section class="text-center mb-24">
+                <div class="mb-8">
+                    <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest" style="background:rgba(255,107,0,0.1);border:1px solid rgba(255,107,0,0.2);color:#FF6B00;">
+                        <iconify-icon icon="lucide:star"></iconify-icon> Free Feature • No Credit Card Required
+                    </span>
+                </div>
+
+                <h1 class="text-5xl md:text-7xl font-black tracking-tight mb-6 leading-tight">
+                    Discover Your<br>
+                    <span class="ss-gradient-text">Social Score</span>
+                </h1>
+
+                <p class="text-xl text-[#9CA3AF] leading-relaxed max-w-3xl mx-auto mb-10">
+                    Get your global social media ranking across Instagram, YouTube, Facebook, Twitter & TikTok.
+                    Compare with competitors, showcase your brand value, and share your score on social media.
+                </p>
+
+                <!-- Animated Score Ring -->
+                <div class="ss-hero-ring mb-8">
+                    <svg viewBox="0 0 200 200" width="200" height="200">
+                        <defs>
+                            <linearGradient id="heroGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#FF0000" />
+                                <stop offset="50%" stop-color="#FF6B00" />
+                                <stop offset="100%" stop-color="#FFD700" />
+                            </linearGradient>
+                        </defs>
+                        <circle cx="100" cy="100" r="85" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="10" />
+                        <circle cx="100" cy="100" r="85" fill="none" stroke="url(#heroGrad)" stroke-width="10"
+                            stroke-linecap="round" stroke-dasharray="400 534"
+                            transform="rotate(-90 100 100)" />
+                    </svg>
+                    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                        <span style="font-size:56px;font-weight:900;" class="ss-gradient-text">78</span>
+                        <span style="font-size:18px;color:#52525B;font-weight:600;">/100</span>
+                    </div>
+                </div>
+
+                <!-- Platform Badges -->
+                <div class="flex flex-wrap justify-center gap-3 mb-10">
+                    <span class="ss-platform-badge"><iconify-icon icon="mdi:instagram" style="color:#E1306C;font-size:20px"></iconify-icon> Instagram</span>
+                    <span class="ss-platform-badge"><iconify-icon icon="mdi:youtube" style="color:#FF0000;font-size:20px"></iconify-icon> YouTube</span>
+                    <span class="ss-platform-badge"><iconify-icon icon="mdi:facebook" style="color:#1877F2;font-size:20px"></iconify-icon> Facebook</span>
+                    <span class="ss-platform-badge"><iconify-icon icon="ri:twitter-x-fill" style="color:white;font-size:18px"></iconify-icon> Twitter / X</span>
+                    <span class="ss-platform-badge"><iconify-icon icon="ic:baseline-tiktok" style="color:#00F2EA;font-size:20px"></iconify-icon> TikTok</span>
+                </div>
+
+                <a href="https://vikdash.com/" class="ss-cta-btn" onclick="trackButtonClick('social_score_try_free')">
+                    Find Your Social Score <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+                </a>
+            </section>
+
+            <!-- ═══════════ WHAT IS SOCIAL SCORE ═══════════ -->
+            <section class="mb-24">
+                <div class="grid md:grid-cols-2 gap-16 items-center">
+                    <div>
+                        <h2 class="text-4xl font-bold mb-6">What is <span class="ss-gradient-text">Social Score?</span></h2>
+                        <p class="text-[#9CA3AF] text-lg leading-relaxed mb-6">
+                            Social Score is VikDash's proprietary social media ranking system that analyzes your presence
+                            across all major platforms and gives you a single score out of 100. It evaluates your followers,
+                            engagement rate, content quality, and consistency to determine your global influence ranking.
+                        </p>
+                        <ul class="space-y-4 text-[#9CA3AF]">
+                            <li class="flex items-start gap-3">
+                                <iconify-icon icon="lucide:check-circle" class="text-green-400 text-xl mt-0.5"></iconify-icon>
+                                <span><strong class="text-white">Followers & Reach</strong> — How large is your audience across platforms</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <iconify-icon icon="lucide:check-circle" class="text-green-400 text-xl mt-0.5"></iconify-icon>
+                                <span><strong class="text-white">Engagement Rate</strong> — How actively your audience interacts with your content</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <iconify-icon icon="lucide:check-circle" class="text-green-400 text-xl mt-0.5"></iconify-icon>
+                                <span><strong class="text-white">Global Ranking</strong> — Your position compared to millions of creators worldwide</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <iconify-icon icon="lucide:check-circle" class="text-green-400 text-xl mt-0.5"></iconify-icon>
+                                <span><strong class="text-white">Influence Tier</strong> — Bronze, Silver, Gold, Platinum or Diamond badge</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="ss-screenshot-wrap">
+                        <img src="og-social-score.png" alt="Social Score Dashboard" class="w-full" loading="lazy">
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══════════ HOW IT WORKS ═══════════ -->
+            <section class="mb-24 ss-glow-bg rounded-3xl p-10 md:p-16">
+                <h2 class="text-4xl font-bold text-center mb-4">How It Works</h2>
+                <p class="text-[#9CA3AF] text-center mb-14 max-w-2xl mx-auto">Calculate your Social Score in 3 simple steps. No API keys, no login required — just enter your profile link or handle.</p>
+
+                <div class="ss-steps max-w-2xl mx-auto space-y-14">
+                    <div class="ss-step pl-16 md:pl-20">
+                        <h3 class="text-2xl font-bold mb-2">Connect Your Platforms</h3>
+                        <p class="text-[#9CA3AF] leading-relaxed">Enter your profile link or @username for any platform — Instagram, YouTube, Facebook, Twitter/X, or TikTok. You can analyze one platform or all five at once.</p>
+                    </div>
+                    <div class="ss-step pl-16 md:pl-20">
+                        <h3 class="text-2xl font-bold mb-2">AI Analyzes Your Presence</h3>
+                        <p class="text-[#9CA3AF] leading-relaxed">Our AI engine scrapes your public profile data — followers, engagement metrics, content volume — and benchmarks you against millions of creators globally.</p>
+                    </div>
+                    <div class="ss-step pl-16 md:pl-20">
+                        <h3 class="text-2xl font-bold mb-2">Get Your Score & Share</h3>
+                        <p class="text-[#9CA3AF] leading-relaxed">Instantly receive your score out of 100 with a detailed platform-by-platform breakdown. Share your score card on social media and compare with competitors.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══════════ USE CASES ═══════════ -->
+            <section class="mb-24">
+                <h2 class="text-4xl font-bold text-center mb-4">Who Is It For?</h2>
+                <p class="text-[#9CA3AF] text-center mb-14 max-w-2xl mx-auto">Whether you're a creator, brand, or agency — Social Score gives you actionable insights to grow.</p>
+
+                <div class="grid md:grid-cols-3 gap-8">
+                    <div class="ss-feature-card">
+                        <iconify-icon icon="lucide:star" class="text-3xl mb-5" style="color:#FFD700"></iconify-icon>
+                        <h3 class="text-xl font-bold mb-3">Influencers & Creators</h3>
+                        <p class="text-[#9CA3AF] text-sm leading-relaxed">Showcase your brand value with a shareable score card. Prove your influence to potential sponsors and collaborators with data-backed metrics.</p>
+                    </div>
+                    <div class="ss-feature-card">
+                        <iconify-icon icon="lucide:building" class="text-3xl mb-5" style="color:#1877F2"></iconify-icon>
+                        <h3 class="text-xl font-bold mb-3">Brands & Businesses</h3>
+                        <p class="text-[#9CA3AF] text-sm leading-relaxed">Benchmark your social presence against competitors. Identify strengths and weaknesses in your digital footprint and track improvement over time.</p>
+                    </div>
+                    <div class="ss-feature-card">
+                        <iconify-icon icon="lucide:bar-chart-3" class="text-3xl mb-5" style="color:#00E676"></iconify-icon>
+                        <h3 class="text-xl font-bold mb-3">Marketing Agencies</h3>
+                        <p class="text-[#9CA3AF] text-sm leading-relaxed">Vet influencers before partnerships. Compare multiple creators side-by-side and identify the best talent for your brand campaigns.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══════════ KEY BENEFITS ═══════════ -->
+            <section class="mb-24">
+                <h2 class="text-4xl font-bold text-center mb-14">Why <span class="ss-gradient-text">Social Score?</span></h2>
+
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="ss-feature-card flex items-start gap-5">
+                        <iconify-icon icon="lucide:trophy" class="text-3xl flex-shrink-0" style="color:#FFD700"></iconify-icon>
+                        <div>
+                            <h3 class="text-lg font-bold mb-2">Competitive Ranking</h3>
+                            <p class="text-[#9CA3AF] text-sm leading-relaxed">See exactly where you stand against competitors. Find out if your social score is better than theirs and use it as a competitive advantage.</p>
+                        </div>
+                    </div>
+                    <div class="ss-feature-card flex items-start gap-5">
+                        <iconify-icon icon="lucide:share-2" class="text-3xl flex-shrink-0" style="color:#FF6B00"></iconify-icon>
+                        <div>
+                            <h3 class="text-lg font-bold mb-2">Shareable Score Card</h3>
+                            <p class="text-[#9CA3AF] text-sm leading-relaxed">Share your score on Twitter, Facebook, Instagram & more. Your professionally designed score card attracts attention and proves your brand authority.</p>
+                        </div>
+                    </div>
+                    <div class="ss-feature-card flex items-start gap-5">
+                        <iconify-icon icon="lucide:globe" class="text-3xl flex-shrink-0" style="color:#1DA1F2"></iconify-icon>
+                        <div>
+                            <h3 class="text-lg font-bold mb-2">World Ranking</h3>
+                            <p class="text-[#9CA3AF] text-sm leading-relaxed">Get your global position among millions of creators. See your influence percentile and tier — from Bronze to Diamond.</p>
+                        </div>
+                    </div>
+                    <div class="ss-feature-card flex items-start gap-5">
+                        <iconify-icon icon="lucide:zap" class="text-3xl flex-shrink-0" style="color:#E1306C"></iconify-icon>
+                        <div>
+                            <h3 class="text-lg font-bold mb-2">Free Forever</h3>
+                            <p class="text-[#9CA3AF] text-sm leading-relaxed">Social Score is completely free. No credit card. No limits. Calculate your score anytime and track your growth.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══════════ CTA ═══════════ -->
+            <section class="text-center py-20 rounded-3xl relative overflow-hidden" style="background: linear-gradient(135deg, rgba(255,0,0,0.08), rgba(255,107,0,0.06));">
+                <div style="position:absolute;top:-50%;left:50%;transform:translateX(-50%);width:400px;height:300px;background:radial-gradient(circle,rgba(255,0,0,0.1),transparent 70%);pointer-events:none;"></div>
+                <img src="logo.png" alt="VikDash" style="width:80px;height:80px;object-fit:contain;margin:0 auto 24px;" class="animate-pulse">
+                <h2 class="text-4xl md:text-5xl font-black mb-4">Ready to Find Your Score?</h2>
+                <p class="text-[#9CA3AF] text-lg mb-8 max-w-xl mx-auto">Analyze your social media presence across all platforms and discover your global ranking. It's free, fast, and shareable.</p>
+                <a href="https://vikdash.com/" class="ss-cta-btn" onclick="trackButtonClick('social_score_cta_bottom')">
+                    Calculate My Social Score <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+                </a>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="pt-20 pb-10 border-t border-white/5 bg-[#050505]">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-12 mb-16 px-4 md:px-0">
+                <div>
+                    <h4 class="text-white font-semibold mb-6">Product</h4>
+                    <ul class="space-y-4 text-sm text-[#9CA3AF]">
+                        <li><a href="https://vikdash.com/features" class="hover:text-white transition-colors">Features</a></li>
+                        <li><a href="https://vikdash.com/marko-ai" class="hover:text-white transition-colors">Marko AI</a></li>
+                        <li><a href="https://vikdash.com/automated-reports" class="hover:text-white transition-colors">Automated Reports</a></li>
+                        <li><a href="https://vikdash.com/public-analyzer" class="hover:text-white transition-colors">Public Analyzer</a></li>
+                        <li><a href="https://vikdash.com/workspaces" class="hover:text-white transition-colors">Workspaces</a></li>
+                        <li><a href="https://vikdash.com/social-score" class="hover:text-white transition-colors text-[#FF6B00]">Social Score</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white font-semibold mb-6">Company</h4>
+                    <ul class="space-y-4 text-sm text-[#9CA3AF]">
+                        <li><a href="https://vikdash.com/about" class="hover:text-white transition-colors">About</a></li>
+                        <li><a href="https://vikdash.com/blog" class="hover:text-white transition-colors">Blog</a></li>
+                        <li><a href="https://www.vikdash.com/contact-us" class="hover:text-white transition-colors">Contact Us</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white font-semibold mb-6">Resources</h4>
+                    <ul class="space-y-4 text-sm text-[#9CA3AF]">
+                        <li><a href="https://vikdash.com/documentation" class="hover:text-white transition-colors">Documentation</a></li>
+                        <li><a href="https://vikdash.com/api-docs" class="hover:text-white transition-colors">API Docs</a></li>
+                        <li><a href="https://vikdash.com/help-center" class="hover:text-white transition-colors">Help Center</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white font-semibold mb-6">Legal</h4>
+                    <ul class="space-y-4 text-sm text-[#9CA3AF]">
+                        <li><a href="https://www.vikdash.com/privacy-policy" class="hover:text-white transition-colors">Privacy Policy</a></li>
+                        <li><a href="https://www.vikdash.com/terms-of-service" class="hover:text-white transition-colors">Terms of Service</a></li>
+                        <li><a href="https://www.vikdash.com/refund-policy" class="hover:text-white transition-colors">Refund Policy</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="pt-12 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-8">
+                <div class="flex items-center gap-3">
+                    <img src="logo.png" alt="VikDash" class="w-8 h-8 object-contain">
+                    <div>
+                        <div class="font-semibold text-white">VikDash</div>
+                        <div class="text-xs text-[#9CA3AF]">© 2026 VikDash. All rights reserved.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

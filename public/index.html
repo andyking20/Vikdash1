@@ -847,6 +847,92 @@
                         </div>
                     </article>
 
+                    <!-- ========= WINDOW 5: Social Score ========= -->
+                    <article class="glow-window" data-glow="">
+                        <div class="glow-inner glass-panel rounded-3xl p-6">
+                            <!-- Header -->
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div
+                                        class="w-10 h-10 rounded-xl bg-[#FF6B00]/15 border border-[#FF6B00]/25 flex items-center justify-center shadow-[0_0_18px_rgba(255,107,0,0.14)]">
+                                        <iconify-icon icon="lucide:star"
+                                            class="text-[#FFD700] text-xl"></iconify-icon>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-semibold text-white">Social Score</div>
+                                        <div class="text-xs text-[#9CA3AF]">Global ranking & influence</div>
+                                    </div>
+                                </div>
+                                <span
+                                    class="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[#FFD700] inline-flex items-center gap-1 font-bold tracking-widest">
+                                    FREE
+                                </span>
+                            </div>
+
+                            <!-- Social Score panel -->
+                            <div class="mt-5 rounded-2xl bg-[#0b0b0b] border border-white/10 p-4">
+                                <div class="flex items-center justify-between mb-4">
+                                    <div>
+                                        <div class="text-sm font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#FF0000] via-[#FF6B00] to-[#FFD700]">Your Score</div>
+                                        <div class="text-xs text-[#9CA3AF]">Out of 100 on 5 platforms</div>
+                                    </div>
+                                    <span
+                                        class="text-[11px] px-2 py-1 rounded-full bg-[#FFD700]/15 text-[#FFD700] border border-[#FFD700]/20 font-bold uppercase tracking-wide">
+                                        TOP 10%
+                                    </span>
+                                </div>
+
+                                <!-- Circular progress + score -->
+                                <div class="flex justify-center mb-4">
+                                    <div class="relative w-24 h-24 flex items-center justify-center">
+                                       <svg viewBox="0 0 100 100" class="w-full h-full rotate-[-90deg]">
+                                            <circle cx="50" cy="50" r="40" fill="none" class="stroke-white/10" stroke-width="8"></circle>
+                                            <circle cx="50" cy="50" r="40" fill="none" stroke="url(#ssGradIndx)" stroke-width="8" stroke-dasharray="251" stroke-dashoffset="55" stroke-linecap="round" class="drop-shadow-[0_0_8px_rgba(255,107,0,0.6)]"></circle>
+                                            <defs>
+                                                <linearGradient id="ssGradIndx" x1="0" y1="0" x2="1" y2="1">
+                                                    <stop offset="0%" stop-color="#FF0000" />
+                                                    <stop offset="50%" stop-color="#FF6B00" />
+                                                    <stop offset="100%" stop-color="#FFD700" />
+                                                </linearGradient>
+                                            </defs>
+                                        </svg>
+                                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                            <span class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#FF0000] to-[#FFD700]">78</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Stats grid -->
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div class="rounded-xl bg-white/5 border border-white/10 p-3">
+                                        <div class="text-[10px] text-[#9CA3AF] mb-1">Strongest Platform</div>
+                                        <div class="inline-flex items-center gap-1.5 text-sm font-semibold text-white">
+                                            <iconify-icon icon="mdi:youtube" class="text-[#FF0000] text-sm"></iconify-icon>
+                                            YouTube (85)
+                                        </div>
+                                    </div>
+                                    <div class="rounded-xl bg-white/5 border border-white/10 p-3">
+                                        <div class="text-[10px] text-[#9CA3AF] mb-1">Influence Tier</div>
+                                        <div class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#FFD700]">
+                                            <iconify-icon icon="lucide:medal" class="text-sm"></iconify-icon>
+                                            Gold Badge
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Share CTA element -->
+                                <button type="button" class="mt-4 w-full h-11 rounded-xl bg-gradient-to-r from-[#FF0000] to-[#FF6B00] text-white font-bold tracking-wide shadow-[0_4px_20px_rgba(255,0,0,0.3)] hover:shadow-[0_6px_25px_rgba(255,0,0,0.4)] transition-all">
+                                    Calculate My Score
+                                </button>
+                            </div>
+
+                            <h3 class="mt-6 text-2xl font-semibold tracking-tight text-white">Compare & Analyze Influence</h3>
+                            <p class="mt-2 text-[#9CA3AF]">
+                                Calculate your global social ranking, benchmark against competitors, and generate beautiful score cards to prove your brand value.
+                            </p>
+                        </div>
+                    </article>
+
                 </div>
             </div>
         </section>
@@ -873,6 +959,8 @@
                                     Analyzer</a></li>
                             <li><a href="https://vikdash.com/workspaces"
                                     class="hover:text-white transition-colors">Workspaces</a></li>
+                            <li><a href="https://vikdash.com/social-score"
+                                    class="hover:text-white transition-colors">Social Score</a></li>
                         </ul>
                     </div>
                     <!-- Company -->
