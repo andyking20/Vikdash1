@@ -327,10 +327,25 @@ Now present a comprehensive analysis with tables, insights, and recommendations.
         }
         messages.push({ role: 'user', content: enhancedQuery });
 
-        // ── Step 6: Call LLM ──
+        // ── Step 6: Call LLM — Gemma 4 26B Primary, Multi-Tier Fallback ──
+        // Strategy: First try Gemma 4 26B DIRECTLY as a single-model call.
+        // If Gemma fails, fall back to tiered multi-model groups.
+        const PRIMARY_MODEL = 'google/gemma-4-26b-a4b-it:free';
+        const FALLBACK_TIERS = [
+            // Tier 1: Other Gemma + top free models
+            ['google/gemma-4-31b-it:free', 'google/gemma-3-27b-it:free', 'openai/gpt-oss-120b:free'],
+            // Tier 2: Diverse free models
+            ['meta-llama/llama-3.3-70b-instruct:free', 'qwen/qwen3-next-80b-a3b-instruct:free', 'google/gemma-3n-e4b-it:free'],
+        ];
+
         if (OPENROUTER_KEY) {
+            let llmAnswer = '';
+            let llmModel = '';
+
+            // ── PRIMARY: Try Gemma 4 26B directly (single model, no fallback route) ──
+            console.log(`[Marko v6] 🎯 Trying PRIMARY model: ${PRIMARY_MODEL}`);
             try {
-                const llmRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                const primaryRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
                     method: 'POST',
                     headers: {
                         'Authorization': `Bearer ${OPENROUTER_KEY}`,
@@ -339,12 +354,7 @@ Now present a comprehensive analysis with tables, insights, and recommendations.
                         'X-Title': 'VikDash Marko AI',
                     },
                     body: JSON.stringify({
-                        models: [
-                            'stepfun/step-3.5-flash:free',
-                            'upstage/solar-pro-3:free',
-                            'google/gemma-3-27b-it:free'
-                        ],
-                        route: 'fallback',
+                        model: PRIMARY_MODEL,
                         messages,
                         max_tokens: 4000,
                         temperature: 0.7,
@@ -352,43 +362,100 @@ Now present a comprehensive analysis with tables, insights, and recommendations.
                     }),
                 });
 
-                if (llmRes.ok) {
-                    const llmData = await llmRes.json();
-                    const answer = llmData.choices?.[0]?.message?.content || '';
+                if (primaryRes.ok) {
+                    const primaryData = await primaryRes.json();
+                    const answer = primaryData.choices?.[0]?.message?.content || '';
                     if (answer) {
-                        // Log user prompt and assistant response to Supabase Marko History
-                        try {
-                            if (userId !== 'guest') {
-                                await supabase.from('marko_history').insert([
-                                    { user_email: userId, role: 'user', content: enhancedQuery },
-                                    { user_email: userId, role: 'assistant', content: answer }
-                                ]);
-                            }
-                        } catch (err) {
-                            console.error('[Marko DB Insert Error]', err);
-                        }
-
-                        const hasTable = answer.includes('|') && answer.split('\n').filter((l: string) => l.startsWith('|')).length >= 3;
-                        const askedForDownload = /report|metric|analytics?|data|csv|ppt|excel|download|export|presentation/i.test(query);
-
-                        return NextResponse.json({
-                            answer,
-                            source: 'llm',
-                            model: 'marko-intelligence-v5',
-                            hasDownloadableData: hasTable && askedForDownload,
-                            provenance: {
-                                request_id: requestId,
-                                timestamp: new Date().toISOString(),
-                                engine: 'VikDash Intelligence Engine',
-                            },
-                        }, { headers: { 'x-request-id': requestId } });
+                        llmAnswer = answer;
+                        llmModel = primaryData.model || PRIMARY_MODEL;
+                        console.log(`[Marko v6] ✅ PRIMARY Gemma 4 26B succeeded — Model: ${llmModel}`);
+                    } else {
+                        console.warn(`[Marko v6] ⚠️ PRIMARY Gemma 4 26B returned empty answer`);
                     }
                 } else {
-                    const errText = await llmRes.text();
-                    console.error('[Marko LLM Error]', llmRes.status, errText);
+                    const errText = await primaryRes.text();
+                    console.error(`[Marko v6] ❌ PRIMARY Gemma 4 26B failed: HTTP ${primaryRes.status} — ${errText.slice(0, 200)}`);
                 }
             } catch (e: any) {
-                console.error('[Marko LLM Exception]', e.message);
+                console.error(`[Marko v6] ❌ PRIMARY Gemma 4 26B exception: ${e.message}`);
+            }
+
+            // ── FALLBACK TIERS: Only if Gemma 4 26B failed ──
+            if (!llmAnswer) {
+                for (let tier = 0; tier < FALLBACK_TIERS.length; tier++) {
+                    if (llmAnswer) break;
+                    const tierModels = FALLBACK_TIERS[tier];
+                    console.log(`[Marko v6] 🔄 Trying Fallback Tier ${tier + 1}: [${tierModels.join(', ')}]`);
+
+                    try {
+                        const llmRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${OPENROUTER_KEY}`,
+                                'Content-Type': 'application/json',
+                                'HTTP-Referer': 'https://vikdash.vercel.app',
+                                'X-Title': 'VikDash Marko AI',
+                            },
+                            body: JSON.stringify({
+                                models: tierModels,
+                                route: 'fallback',
+                                messages,
+                                max_tokens: 4000,
+                                temperature: 0.7,
+                                top_p: 0.9,
+                            }),
+                        });
+
+                        if (llmRes.ok) {
+                            const llmData = await llmRes.json();
+                            const answer = llmData.choices?.[0]?.message?.content || '';
+                            if (answer) {
+                                llmAnswer = answer;
+                                llmModel = llmData.model || tierModels[0];
+                                console.log(`[Marko v6] ✅ Fallback Tier ${tier + 1} succeeded — Model: ${llmModel}`);
+                            } else {
+                                console.warn(`[Marko v6] ⚠️ Fallback Tier ${tier + 1} returned empty answer`);
+                            }
+                        } else {
+                            const errText = await llmRes.text();
+                            console.error(`[Marko v6] ❌ Fallback Tier ${tier + 1} failed: HTTP ${llmRes.status} — ${errText.slice(0, 200)}`);
+                        }
+                    } catch (e: any) {
+                        console.error(`[Marko v6] ❌ Fallback Tier ${tier + 1} exception: ${e.message}`);
+                    }
+                }
+            }
+
+            if (llmAnswer) {
+                // Log user prompt and assistant response to Supabase Marko History
+                try {
+                    if (userId !== 'guest') {
+                        await supabase.from('marko_history').insert([
+                            { user_email: userId, role: 'user', content: enhancedQuery },
+                            { user_email: userId, role: 'assistant', content: llmAnswer }
+                        ]);
+                    }
+                } catch (err) {
+                    console.error('[Marko DB Insert Error]', err);
+                }
+
+                const hasTable = llmAnswer.includes('|') && llmAnswer.split('\n').filter((l: string) => l.startsWith('|')).length >= 3;
+                const askedForDownload = /report|metric|analytics?|data|csv|ppt|excel|download|export|presentation/i.test(query);
+
+                return NextResponse.json({
+                    answer: llmAnswer,
+                    source: 'llm',
+                    model: 'marko-intelligence-v6',
+                    actualModel: llmModel,
+                    hasDownloadableData: hasTable && askedForDownload,
+                    provenance: {
+                        request_id: requestId,
+                        timestamp: new Date().toISOString(),
+                        engine: 'VikDash Intelligence Engine',
+                    },
+                }, { headers: { 'x-request-id': requestId } });
+            } else {
+                console.error('[Marko v6] ❌ ALL TIERS EXHAUSTED — falling back to smart fallback');
             }
         }
 

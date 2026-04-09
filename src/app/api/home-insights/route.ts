@@ -40,31 +40,77 @@ DO NOT wrap in markdown \`\`\`json blocks. Just output raw JSON array.`;
 
         const openRouterKey = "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";
 
-        const models = [
-            'google/gemma-3-27b-it:free',
-            'upstage/solar-pro-3:free',
-            'stepfun/step-3.5-flash:free'
+        // Primary: Gemma 4 26B direct, then multi-tier fallback
+        const PRIMARY_MODEL = 'google/gemma-4-26b-a4b-it:free';
+        const FALLBACK_TIERS = [
+            ['google/gemma-4-31b-it:free', 'google/gemma-3-27b-it:free', 'openai/gpt-oss-120b:free'],
+            ['meta-llama/llama-3.3-70b-instruct:free', 'qwen/qwen3-next-80b-a3b-instruct:free', 'google/gemma-3n-e4b-it:free'],
         ];
 
-        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-            method: "POST",
-            headers: {
-                "Authorization": `Bearer ${openRouterKey}`,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                models: models,
-                route: "fallback",
-                messages: [{ role: "system", content: systemPrompt }]
-            })
-        });
+        let aiContent = '';
 
-        if (!response.ok) {
-            throw new Error("Failed to generate AI insights");
+        // ── PRIMARY: Try Gemma 4 26B directly ──
+        try {
+            const primaryRes = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${openRouterKey}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    model: PRIMARY_MODEL,
+                    messages: [{ role: "system", content: systemPrompt }]
+                })
+            });
+
+            if (primaryRes.ok) {
+                const rawData = await primaryRes.json();
+                const content = rawData.choices?.[0]?.message?.content?.trim() || '';
+                if (content) {
+                    aiContent = content;
+                }
+            }
+        } catch (e: any) {
+            console.error(`[Home Insights] Primary Gemma 4 failed:`, e.message);
         }
 
-        const rawData = await response.json();
-        let content = rawData.choices[0].message.content.trim();
+        // ── FALLBACK TIERS: Only if primary failed ──
+        if (!aiContent) {
+            for (const tierModels of FALLBACK_TIERS) {
+                if (aiContent) break;
+
+                try {
+                    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                        method: "POST",
+                        headers: {
+                            "Authorization": `Bearer ${openRouterKey}`,
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            models: tierModels,
+                            route: "fallback",
+                            messages: [{ role: "system", content: systemPrompt }]
+                        })
+                    });
+
+                    if (response.ok) {
+                        const rawData = await response.json();
+                        const content = rawData.choices?.[0]?.message?.content?.trim() || '';
+                        if (content) {
+                            aiContent = content;
+                        }
+                    }
+                } catch (e: any) {
+                    console.error(`[Home Insights] Fallback tier failed:`, e.message);
+                }
+            }
+        }
+
+        if (!aiContent) {
+            throw new Error("All model tiers exhausted");
+        }
+
+        let content = aiContent;
 
         // Clean markdown backticks if they appear
         if (content.startsWith('```')) {
