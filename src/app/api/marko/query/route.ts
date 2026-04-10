@@ -327,15 +327,17 @@ Now present a comprehensive analysis with tables, insights, and recommendations.
         }
         messages.push({ role: 'user', content: enhancedQuery });
 
-        // ── Step 6: Call LLM — Gemma 4 26B Primary, Multi-Tier Fallback ──
-        // Strategy: First try Gemma 4 26B DIRECTLY as a single-model call.
-        // If Gemma fails, fall back to tiered multi-model groups.
-        const PRIMARY_MODEL = 'google/gemma-4-26b-a4b-it:free';
+        // ── Step 6: Call LLM — Trinity Large Preview Primary, Multi-Tier Fallback ──
+        // Strategy: First try Trinity Large Preview DIRECTLY as a single-model call.
+        // If it fails, fall back to tiered multi-model groups.
+        const PRIMARY_MODEL = 'arcee-ai/trinity-large-preview:free';
         const FALLBACK_TIERS = [
-            // Tier 1: Other Gemma + top free models
-            ['google/gemma-4-31b-it:free', 'google/gemma-3-27b-it:free', 'openai/gpt-oss-120b:free'],
+            // Tier 1: Gemma + top free models
+            ['google/gemma-4-26b-a4b-it:free', 'google/gemma-4-31b-it:free', 'openai/gpt-oss-120b:free'],
             // Tier 2: Diverse free models
-            ['meta-llama/llama-3.3-70b-instruct:free', 'qwen/qwen3-next-80b-a3b-instruct:free', 'google/gemma-3n-e4b-it:free'],
+            ['meta-llama/llama-3.3-70b-instruct:free', 'qwen/qwen3-next-80b-a3b-instruct:free', 'nvidia/nemotron-3-super-120b-a12b:free'],
+            // Tier 3: General fallback
+            ['openrouter/free', 'minimax/minimax-m2.5:free', 'google/gemma-3-27b-it:free']
         ];
 
         if (OPENROUTER_KEY) {
