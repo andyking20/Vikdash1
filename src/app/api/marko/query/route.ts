@@ -340,6 +340,8 @@ Now present a comprehensive analysis with tables, insights, and recommendations.
             ['openrouter/free', 'minimax/minimax-m2.5:free', 'google/gemma-3-27b-it:free']
         ];
 
+        const { fetchOpenRouterWithKeyFallback } = await import('@/lib/openrouter');
+
         if (OPENROUTER_KEY) {
             let llmAnswer = '';
             let llmModel = '';
@@ -347,42 +349,26 @@ Now present a comprehensive analysis with tables, insights, and recommendations.
             // ── PRIMARY: Try Gemma 4 26B directly (single model, no fallback route) ──
             console.log(`[Marko v6] 🎯 Trying PRIMARY model: ${PRIMARY_MODEL}`);
             try {
-                const primaryRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${OPENROUTER_KEY}`,
-                        'Content-Type': 'application/json',
-                        'HTTP-Referer': 'https://vikdash.vercel.app',
-                        'X-Title': 'VikDash Marko AI',
-                    },
-                    body: JSON.stringify({
-                        model: PRIMARY_MODEL,
-                        messages,
-                        max_tokens: 4000,
-                        temperature: 0.7,
-                        top_p: 0.9,
-                    }),
+                const primaryResult = await fetchOpenRouterWithKeyFallback({
+                    model: PRIMARY_MODEL,
+                    messages,
+                    max_tokens: 4000,
+                    temperature: 0.7,
+                    top_p: 0.9,
                 });
 
-                if (primaryRes.ok) {
-                    const primaryData = await primaryRes.json();
-                    const answer = primaryData.choices?.[0]?.message?.content || '';
-                    if (answer) {
-                        llmAnswer = answer;
-                        llmModel = primaryData.model || PRIMARY_MODEL;
-                        console.log(`[Marko v6] ✅ PRIMARY Gemma 4 26B succeeded — Model: ${llmModel}`);
-                    } else {
-                        console.warn(`[Marko v6] ⚠️ PRIMARY Gemma 4 26B returned empty answer`);
-                    }
+                if (primaryResult.answer) {
+                    llmAnswer = primaryResult.answer;
+                    llmModel = primaryResult.llmModel;
+                    console.log(`[Marko v6] ✅ PRIMARY succeeded — Model: ${llmModel}`);
                 } else {
-                    const errText = await primaryRes.text();
-                    console.error(`[Marko v6] ❌ PRIMARY Gemma 4 26B failed: HTTP ${primaryRes.status} — ${errText.slice(0, 200)}`);
+                    console.warn(`[Marko v6] ⚠️ PRIMARY failed: ${primaryResult.error}`);
                 }
             } catch (e: any) {
-                console.error(`[Marko v6] ❌ PRIMARY Gemma 4 26B exception: ${e.message}`);
+                console.error(`[Marko v6] ❌ PRIMARY exception: ${e.message}`);
             }
 
-            // ── FALLBACK TIERS: Only if Gemma 4 26B failed ──
+            // ── FALLBACK TIERS: Only if PRIMARY failed ──
             if (!llmAnswer) {
                 for (let tier = 0; tier < FALLBACK_TIERS.length; tier++) {
                     if (llmAnswer) break;
@@ -390,37 +376,21 @@ Now present a comprehensive analysis with tables, insights, and recommendations.
                     console.log(`[Marko v6] 🔄 Trying Fallback Tier ${tier + 1}: [${tierModels.join(', ')}]`);
 
                     try {
-                        const llmRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-                            method: 'POST',
-                            headers: {
-                                'Authorization': `Bearer ${OPENROUTER_KEY}`,
-                                'Content-Type': 'application/json',
-                                'HTTP-Referer': 'https://vikdash.vercel.app',
-                                'X-Title': 'VikDash Marko AI',
-                            },
-                            body: JSON.stringify({
-                                models: tierModels,
-                                route: 'fallback',
-                                messages,
-                                max_tokens: 4000,
-                                temperature: 0.7,
-                                top_p: 0.9,
-                            }),
+                        const tierResult = await fetchOpenRouterWithKeyFallback({
+                            models: tierModels,
+                            route: 'fallback',
+                            messages,
+                            max_tokens: 4000,
+                            temperature: 0.7,
+                            top_p: 0.9,
                         });
 
-                        if (llmRes.ok) {
-                            const llmData = await llmRes.json();
-                            const answer = llmData.choices?.[0]?.message?.content || '';
-                            if (answer) {
-                                llmAnswer = answer;
-                                llmModel = llmData.model || tierModels[0];
-                                console.log(`[Marko v6] ✅ Fallback Tier ${tier + 1} succeeded — Model: ${llmModel}`);
-                            } else {
-                                console.warn(`[Marko v6] ⚠️ Fallback Tier ${tier + 1} returned empty answer`);
-                            }
+                        if (tierResult.answer) {
+                            llmAnswer = tierResult.answer;
+                            llmModel = tierResult.llmModel;
+                            console.log(`[Marko v6] ✅ Fallback Tier ${tier + 1} succeeded — Model: ${llmModel}`);
                         } else {
-                            const errText = await llmRes.text();
-                            console.error(`[Marko v6] ❌ Fallback Tier ${tier + 1} failed: HTTP ${llmRes.status} — ${errText.slice(0, 200)}`);
+                            console.warn(`[Marko v6] ⚠️ Fallback Tier ${tier + 1} failed: ${tierResult.error}`);
                         }
                     } catch (e: any) {
                         console.error(`[Marko v6] ❌ Fallback Tier ${tier + 1} exception: ${e.message}`);

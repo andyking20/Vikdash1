@@ -49,27 +49,17 @@ DO NOT wrap in markdown \`\`\`json blocks. Just output raw JSON array.`;
         ];
 
         let aiContent = '';
+        
+        const { fetchOpenRouterWithKeyFallback } = await import('@/lib/openrouter');
 
         // ── PRIMARY: Try Gemma 4 26B directly ──
         try {
-            const primaryRes = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${openRouterKey}`,
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    model: PRIMARY_MODEL,
-                    messages: [{ role: "system", content: systemPrompt }]
-                })
+            const result = await fetchOpenRouterWithKeyFallback({
+                model: PRIMARY_MODEL,
+                messages: [{ role: "system", content: systemPrompt }]
             });
-
-            if (primaryRes.ok) {
-                const rawData = await primaryRes.json();
-                const content = rawData.choices?.[0]?.message?.content?.trim() || '';
-                if (content) {
-                    aiContent = content;
-                }
+            if (result.answer) {
+                aiContent = result.answer;
             }
         } catch (e: any) {
             console.error(`[Home Insights] Primary Gemma 4 failed:`, e.message);
@@ -81,25 +71,13 @@ DO NOT wrap in markdown \`\`\`json blocks. Just output raw JSON array.`;
                 if (aiContent) break;
 
                 try {
-                    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-                        method: "POST",
-                        headers: {
-                            "Authorization": `Bearer ${openRouterKey}`,
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify({
-                            models: tierModels,
-                            route: "fallback",
-                            messages: [{ role: "system", content: systemPrompt }]
-                        })
+                    const result = await fetchOpenRouterWithKeyFallback({
+                        models: tierModels,
+                        route: "fallback",
+                        messages: [{ role: "system", content: systemPrompt }]
                     });
-
-                    if (response.ok) {
-                        const rawData = await response.json();
-                        const content = rawData.choices?.[0]?.message?.content?.trim() || '';
-                        if (content) {
-                            aiContent = content;
-                        }
+                    if (result.answer) {
+                        aiContent = result.answer;
                     }
                 } catch (e: any) {
                     console.error(`[Home Insights] Fallback tier failed:`, e.message);
