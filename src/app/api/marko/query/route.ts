@@ -15,6 +15,7 @@ export const maxDuration = 60;
 const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY || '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';
 
 import { createClient } from '@supabase/supabase-js';
+import { fetchOpenRouterWithKeyFallback } from '@/lib/openrouter';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -330,7 +331,7 @@ Now present a comprehensive analysis with tables, insights, and recommendations.
         // ── Step 6: Call LLM — Trinity Large Preview Primary, Multi-Tier Fallback ──
         // Strategy: First try Trinity Large Preview DIRECTLY as a single-model call.
         // If it fails, fall back to tiered multi-model groups.
-        const PRIMARY_MODEL = 'arcee-ai/trinity-large-preview:free';
+        const PRIMARY_MODEL = 'google/gemma-3-27b-it:free';
         const FALLBACK_TIERS = [
             // Tier 1: Gemma + top free models
             ['google/gemma-4-26b-a4b-it:free', 'google/gemma-4-31b-it:free', 'openai/gpt-oss-120b:free'],
@@ -340,7 +341,8 @@ Now present a comprehensive analysis with tables, insights, and recommendations.
             ['openrouter/free', 'minimax/minimax-m2.5:free', 'google/gemma-3-27b-it:free']
         ];
 
-        const { fetchOpenRouterWithKeyFallback } = await import('@/lib/openrouter');
+        // Statically imported fetchOpenRouterWithKeyFallback 
+        // to prevent dynamic import issues across environments.
 
         if (OPENROUTER_KEY) {
             let llmAnswer = '';

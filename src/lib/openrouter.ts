@@ -10,7 +10,7 @@ export async function fetchOpenRouterWithKeyFallback(bodyPayload: any): Promise<
     for (let i = 0; i < OPENROUTER_KEYS.length; i++) {
         const currentKey = OPENROUTER_KEYS[activeKeyIndex];
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 second timeout
+        const timeoutId = setTimeout(() => controller.abort(), 8000); // 8 second timeout to prevent Vercel 504 limit
 
         try {
             const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -59,6 +59,7 @@ export async function fetchOpenRouterWithKeyFallback(bodyPayload: any): Promise<
                 }
             }
         } catch (e: any) {
+            clearTimeout(timeoutId);
             console.error(`[OpenRouter Fallback] Fetch exception: ${e.message}`);
             return { answer: '', llmModel: '', error: e.message }; // Network error, handled by model tier fallback
         }

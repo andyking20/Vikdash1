@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/app/api/auth/[...nextauth]/route';
+import { fetchOpenRouterWithKeyFallback } from '@/lib/openrouter';
 
 export const maxDuration = 60;
 
@@ -41,7 +42,7 @@ DO NOT wrap in markdown \`\`\`json blocks. Just output raw JSON array.`;
         const openRouterKey = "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";
 
         // Primary: Trinity Large Preview direct, then multi-tier fallback
-        const PRIMARY_MODEL = 'arcee-ai/trinity-large-preview:free';
+        const PRIMARY_MODEL = 'google/gemma-3-27b-it:free';
         const FALLBACK_TIERS = [
             ['google/gemma-4-26b-a4b-it:free', 'google/gemma-4-31b-it:free', 'openai/gpt-oss-120b:free'],
             ['meta-llama/llama-3.3-70b-instruct:free', 'qwen/qwen3-next-80b-a3b-instruct:free', 'nvidia/nemotron-3-super-120b-a12b:free'],
@@ -49,8 +50,7 @@ DO NOT wrap in markdown \`\`\`json blocks. Just output raw JSON array.`;
         ];
 
         let aiContent = '';
-        
-        const { fetchOpenRouterWithKeyFallback } = await import('@/lib/openrouter');
+        // Statically imported fetchOpenRouterWithKeyFallback
 
         // ── PRIMARY: Try Gemma 4 26B directly ──
         try {
