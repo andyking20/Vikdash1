@@ -232,153 +232,135 @@ export async function GET(req: NextRequest) {
             let googleAds: any = null;
             const devToken = process.env.GOOGLE_ADS_DEVELOPER_TOKEN;
 
-            if (devToken) {
+            if (devToken && session.googleRefreshToken) {
                 try {
-                    const adsRes = await safeFetch('https://googleads.googleapis.com/v18/customers:listAccessibleCustomers', {
-                        headers: { Authorization: `Bearer ${accessToken}`, 'developer-token': devToken }
+                    // Lazy load the SDK
+                    const { GoogleAdsApi } = require('google-ads-api');
+                    const adsClient = new GoogleAdsApi({
+                        client_id: process.env.GOOGLE_CLIENT_ID!,
+                        client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+                        developer_token: devToken,
                     });
 
-                    if (adsRes && adsRes.ok) {
-                        const adsData = await adsRes.json();
-                        const customerIds = (adsData.resourceNames || []).map((rn: string) => rn.replace('customers/', ''));
+                    // List Accessible Customers
+                    const accessRes = await adsClient.listAccessibleCustomers(session.googleRefreshToken);
+                    const customerIds = (accessRes?.resourceNames || []).map((rn: string) => rn.replace('customers/', ''));
 
-                        if (customerIds.length === 0) {
-                            googleAds = { scenario: 'no_account', totalAccounts: 0, accounts: [] };
-                        } else {
-                            // Fetch data from the first active customer account
-                            const customerId = customerIds[0];
-                            const adsHeaders = {
-                                Authorization: `Bearer ${accessToken}`,
-                                'developer-token': devToken,
-                                'Content-Type': 'application/json',
-                                'login-customer-id': customerId
-                            };
-
-                            // --- Query 1: Totals for Stats ---
-                            const statsRes = await safeFetch(`https://googleads.googleapis.com/v18/customers/${customerId}/googleAds:searchStream`, {
-                                method: 'POST',
-                                headers: adsHeaders,
-                                body: JSON.stringify({
-                                    query: `SELECT 
-                                        metrics.impressions, metrics.clicks, metrics.cost_micros, 
-                                        metrics.conversions, metrics.all_conversions_value,
-                                        metrics.ctr, metrics.average_cpc
-                                    FROM customer 
-                                    WHERE ${dateFilter}`
-                                })
-                            });
-
-                            let totals: any = { impressions: '0', clicks: '0', cost: '0.00', conversions: '0', revenue: '0.00', roas: '0.00' };
-                            if (statsRes && statsRes.ok) {
-                                const qData = await statsRes.json();
-                                const r = qData[0]?.results?.[0]?.metrics;
-                                if (r) {
-                                    const cost = parseInt(r.costMicros || '0') / 1000000;
-                                    const rev = parseFloat(r.allConversionsValue || '0');
-                                    totals = {
-                                        impressions: parseInt(r.impressions || '0').toLocaleString(),
-                                        clicks: parseInt(r.clicks || '0').toLocaleString(),
-                                        cost: cost.toFixed(2),
-                                        conversions: parseFloat(r.conversions || '0').toFixed(0),
-                                        revenue: rev.toFixed(2),
-                                        roas: cost > 0 ? (rev / cost).toFixed(2) + 'x' : '0.00x',
-                                        ctr: (parseFloat(r.ctr || '0') * 100).toFixed(2) + '%',
-                                        cpc: (parseInt(r.averageCpc || '0') / 1000000).toFixed(2)
-                                    };
-                                }
-                            }
-
-                            // --- Query 2: Top Campaigns ---
-                            const campRes = await safeFetch(`https://googleads.googleapis.com/v18/customers/${customerId}/googleAds:searchStream`, {
-                                method: 'POST',
-                                headers: adsHeaders,
-                                body: JSON.stringify({
-                                    query: `SELECT 
-                                        campaign.name, campaign.advertising_channel_type,
-                                        metrics.cost_micros, metrics.all_conversions_value,
-                                        metrics.impressions, metrics.clicks
-                                    FROM campaign 
-                                    WHERE ${dateFilter}
-                                    ORDER BY metrics.cost_micros DESC LIMIT 5`
-                                })
-                            });
-                            let topCampaigns = [];
-                            if (campRes && campRes.ok) {
-                                const qData = await campRes.json();
-                                topCampaigns = (qData[0]?.results || []).map((c: any) => {
-                                    const cost = parseInt(c.metrics.costMicros || '0') / 1000000;
-                                    const rev = parseFloat(c.metrics.allConversionsValue || '0');
-                                    return {
-                                        name: c.campaign.name,
-                                        type: c.campaign.advertisingChannelType,
-                                        spend: '$' + cost.toFixed(2),
-                                        revenue: '$' + rev.toFixed(2),
-                                        roas: cost > 0 ? (rev / cost).toFixed(2) + 'x' : '0.00x'
-                                    };
-                                });
-                            }
-
-                            // --- Query 3: Daily Trend ---
-                            const trendRes = await safeFetch(`https://googleads.googleapis.com/v18/customers/${customerId}/googleAds:searchStream`, {
-                                method: 'POST',
-                                headers: adsHeaders,
-                                body: JSON.stringify({
-                                    query: `SELECT 
-                                        segments.date, metrics.cost_micros, metrics.all_conversions_value
-                                    FROM customer 
-                                    WHERE ${dateFilter}
-                                    ORDER BY segments.date ASC`
-                                })
-                            });
-                            let trendData = [];
-                            if (trendRes && trendRes.ok) {
-                                const qData = await trendRes.json();
-                                trendData = (qData[0]?.results || []).map((t: any) => ({
-                                    date: t.segments.date,
-                                    spend: parseInt(t.metrics.costMicros || '0') / 1000000,
-                                    revenue: parseFloat(t.metrics.allConversionsValue || '0')
-                                }));
-                            }
-
-                            googleAds = {
-                                customerId,
-                                totals,
-                                topCampaigns,
-                                trendData,
-                                scenario: totals.impressions === '0' ? 'no_campaigns' : 'active',
-                                lastRefreshed: new Date().toISOString()
-                            };
-
-                            // --- CACHE TO DB ---
-                            try {
-                                const db = getDb();
-                                db.adsCache[session.user.email] = {
-                                    googleAds,
-                                    updatedAt: new Date().toISOString(),
-                                    customerId
-                                };
-                                saveDb(db);
-                            } catch (e) { console.error('Cache save failed', e); }
-                        }
+                    if (customerIds.length === 0) {
+                        googleAds = { scenario: 'no_account', totalAccounts: 0, accounts: [] };
                     } else {
-                        // Handle errors (simplified for Overview requirement)
-                        const err = await adsRes?.text() || '';
-                        if (err.includes('developer_token') || err.includes('not approved')) {
-                            // Return simulated success if dev token unapproved, but with zero metrics
-                            googleAds = {
-                                scenario: 'no_campaigns',
-                                message: 'Waiting for Developer Token approval.',
-                                totals: { impressions: '0', clicks: '0', cost: '0.00', conversions: '0', revenue: '0.00', roas: '0.00x' },
-                                topCampaigns: [],
-                                trendData: []
-                            };
-                        } else {
-                            googleAds = { error: 'api_error', details: err.substring(0, 100) };
+                        const customerId = customerIds[0];
+                        const customer = adsClient.Customer({
+                            customer_id: customerId,
+                            refresh_token: session.googleRefreshToken
+                        });
+
+                        // --- Query 1: Totals for Stats ---
+                        const statsRows = await customer.query(`
+                            SELECT 
+                                metrics.impressions, metrics.clicks, metrics.cost_micros, 
+                                metrics.conversions, metrics.all_conversions_value,
+                                metrics.ctr, metrics.average_cpc
+                            FROM customer 
+                            WHERE ${dateFilter}
+                        `);
+                        
+                        let totals: any = { impressions: '0', clicks: '0', cost: '0.00', conversions: '0', revenue: '0.00', roas: '0.00x', ctr: '0.00%', cpc: '0.00' };
+                        if (statsRows && statsRows.length > 0) {
+                            const r = statsRows[0].metrics;
+                            if (r) {
+                                const cost = (r.costMicros || 0) / 1000000;
+                                const rev = (r.allConversionsValue || 0);
+                                totals = {
+                                    impressions: (r.impressions || 0).toLocaleString(),
+                                    clicks: (r.clicks || 0).toLocaleString(),
+                                    cost: cost.toFixed(2),
+                                    conversions: (r.conversions || 0).toFixed(0),
+                                    revenue: rev.toFixed(2),
+                                    roas: cost > 0 ? (rev / cost).toFixed(2) + 'x' : '0.00x',
+                                    ctr: ((r.ctr || 0) * 100).toFixed(2) + '%',
+                                    cpc: ((r.averageCpc || 0) / 1000000).toFixed(2)
+                                };
+                            }
                         }
+
+                        // --- Query 2: Top Campaigns ---
+                        const campRows = await customer.query(`
+                            SELECT 
+                                campaign.name, campaign.advertising_channel_type,
+                                metrics.cost_micros, metrics.all_conversions_value,
+                                metrics.impressions, metrics.clicks
+                            FROM campaign 
+                            WHERE ${dateFilter}
+                            ORDER BY metrics.cost_micros DESC LIMIT 5
+                        `);
+                        
+                        const topCampaigns = (campRows || []).map((c: any) => {
+                            const cost = (c.metrics.costMicros || 0) / 1000000;
+                            const rev = (c.metrics.allConversionsValue || 0);
+                            return {
+                                name: c.campaign.name,
+                                type: c.campaign.advertisingChannelType,
+                                spend: '$' + cost.toFixed(2),
+                                revenue: '$' + rev.toFixed(2),
+                                roas: cost > 0 ? (rev / cost).toFixed(2) + 'x' : '0.00x'
+                            };
+                        });
+
+                        // --- Query 3: Daily Trend ---
+                        const trendRows = await customer.query(`
+                            SELECT 
+                                segments.date, metrics.cost_micros, metrics.all_conversions_value
+                            FROM customer 
+                            WHERE ${dateFilter}
+                            ORDER BY segments.date ASC
+                        `);
+                        
+                        const trendData = (trendRows || []).map((t: any) => ({
+                            date: t.segments.date,
+                            spend: (t.metrics.costMicros || 0) / 1000000,
+                            revenue: (t.metrics.allConversionsValue || 0)
+                        }));
+
+                        googleAds = {
+                            customerId,
+                            totals,
+                            topCampaigns,
+                            trendData,
+                            scenario: totals.impressions === '0' ? 'no_campaigns' : 'active',
+                            lastRefreshed: new Date().toISOString()
+                        };
+
+                        // --- CACHE TO DB ---
+                        try {
+                            const db = getDb();
+                            db.adsCache[session.user.email] = {
+                                googleAds,
+                                updatedAt: new Date().toISOString(),
+                                customerId
+                            };
+                            saveDb(db);
+                        } catch (e) { console.error('Cache save failed', e); }
                     }
-                } catch (e) { googleAds = { error: 'fetch_failed' }; }
+                } catch (e: any) { 
+                    console.error('Google Ads SDK Error:', e);
+                    const errMsg = e.message || String(e);
+                    if (errMsg.includes('developer_token') || errMsg.includes('not approved')) {
+                        googleAds = {
+                            scenario: 'no_campaigns',
+                            message: 'Waiting for Developer Token approval.',
+                            totals: { impressions: '0', clicks: '0', cost: '0.00', conversions: '0', revenue: '0.00', roas: '0.00x' },
+                            topCampaigns: [],
+                            trendData: []
+                        };
+                    } else if (errMsg.includes('Request had insufficient authentication scopes')) {
+                        googleAds = { error: 'api_error', details: 'Insufficient authentication scopes. Please Re-Connect to grant Google Ads consent.' };
+                    } else {
+                        googleAds = { error: 'api_error', details: errMsg.substring(0, 100) }; 
+                    }
+                }
             } else {
-                googleAds = { error: 'no_dev_token' };
+                googleAds = { error: 'no_dev_token', details: 'Developer token or session refresh token missing.' };
             }
 
             data.google = {

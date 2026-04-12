@@ -703,16 +703,25 @@ function formatIntegrationData(data: any): string {
     if (data.google?.googleAds && !data.google.googleAds.error) {
         const ads = data.google.googleAds;
         report += `\n### Google Ads\n`;
-        report += `- Scenario: ${ads.scenario}\n`;
-        report += `- Total Accounts: ${ads.totalAccounts}\n`;
-        if (ads.accounts?.length > 0) {
-            for (const acc of ads.accounts) {
-                report += `- Account: **${acc.name}** (ID: ${acc.customerId})\n`;
-                report += `  - Impressions: ${formatNum(acc.metrics?.impressions)}\n`;
-                report += `  - Clicks: ${formatNum(acc.metrics?.clicks)}\n`;
-                report += `  - Spend: $${acc.metrics?.cost}\n`;
-                report += `  - CTR: ${acc.metrics?.ctr}\n`;
-                report += `  - Conversions: ${acc.metrics?.conversions}\n`;
+        if (ads.scenario === 'no_account') {
+            report += `- Status: Connected, but no active ads account found.\n`;
+        } else if (ads.scenario === 'no_campaigns') {
+            report += `- Status: Connected successfully, but 0 impressions or campaigns active in this date range.\n`;
+        } else if (ads.totals) {
+            report += `- Status: Active Campaigns Found\n`;
+            report += `  - Account ID: ${ads.customerId}\n`;
+            report += `  - Impressions: ${ads.totals.impressions}\n`;
+            report += `  - Clicks: ${ads.totals.clicks}\n`;
+            report += `  - Spend: $${ads.totals.cost}\n`;
+            report += `  - CTR: ${ads.totals.ctr}\n`;
+            report += `  - Conversions: ${ads.totals.conversions}\n`;
+            report += `  - Revenue: $${ads.totals.revenue}\n`;
+            report += `  - ROAS: ${ads.totals.roas}\n`;
+            if (ads.topCampaigns && ads.topCampaigns.length > 0) {
+                report += `\n  Top Campaigns:\n`;
+                for (const camp of ads.topCampaigns) {
+                    report += `  - "${camp.name}" (${camp.type}): Spend $${camp.spend.replace('$', '')}, Revenue $${camp.revenue.replace('$', '')}\n`;
+                }
             }
         }
     }

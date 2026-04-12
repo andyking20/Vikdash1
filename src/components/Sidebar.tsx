@@ -1,11 +1,11 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
     Home, LayoutDashboard, Building2, FileText, Search, Bot,
-    Activity, LineChart, Database, Send, Zap, Menu, ChevronDown
+    Activity, LineChart, Database, Send, Zap, Menu, ChevronDown, CalendarDays
 } from 'lucide-react';
 import { useMobileMenu } from '@/components/MobileMenuProvider';
 
@@ -43,6 +43,7 @@ const Sidebar: React.FC = () => {
         { icon: <ReportsIcon />, label: 'Reports', href: '/reports' },
         { icon: <AnalyzerIcon />, label: 'Public Analyzer', href: '/public/analyzer', badge: 'Free' },
         { icon: <MarkoIcon />, label: 'Marko AI', href: '/marko', badge: 'AI' }
+        // { icon: <ScheduleIcon />, label: 'Schedule', href: '/schedule', badge: 'New' }
     ];
 
     const adsItems: NavItem[] = [
@@ -207,6 +208,7 @@ const MetricsIcon = () => <LineChart size={20} />;
 const SourcesIcon = () => <Database size={20} />;
 const DestinationsIcon = () => <Send size={20} />;
 const GrowthPlanIcon = () => <Zap size={20} />;
+const ScheduleIcon = () => <CalendarDays size={20} />;
 const MenuIcon = () => <Menu size={20} />;
 const ChevronIcon = ({ expanded }: { expanded: boolean }) => (
     <ChevronDown

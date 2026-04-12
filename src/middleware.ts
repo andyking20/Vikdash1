@@ -52,6 +52,7 @@ export function middleware(req: NextRequest) {
         pathname.startsWith('/social-score/share') || // New public social score share pages
         pathname === '/social-score' || // Public social score feature page
         pathname.startsWith('/workspaces') ||
+        pathname.startsWith('/docs') || // Public scheduling documentation
         pathname.startsWith('/documentation') ||
         pathname.startsWith('/api-docs') ||
         pathname.startsWith('/help-center') ||

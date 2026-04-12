@@ -30,7 +30,8 @@ export const authOptions = {
                     scope: [
                         "openid",
                         "email",
-                        "profile"
+                        "profile",
+                        "https://www.googleapis.com/auth/adwords"
                     ].join(" "),
                     prompt: "consent",
                     access_type: "offline",

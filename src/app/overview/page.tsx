@@ -98,6 +98,12 @@ export default function OverviewPage() {
                         </div>
                         <div className="page-header-actions">
                             {loading && <div className="spinner-small" style={{ width: '16px', height: '16px', border: '2px solid rgba(255,255,255,0.1)', borderTopColor: 'var(--accent-primary)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>}
+                            {isGoogleConnected && adsData && !adsData.error && (
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: 'rgba(0, 230, 118, 0.1)', borderRadius: '20px', border: '1px solid rgba(0, 230, 118, 0.2)', color: 'var(--text-primary)', fontSize: '13px', fontWeight: 500 }}>
+                                    <div style={{ width: '8px', height: '8px', background: '#00e676', borderRadius: '50%', boxShadow: '0 0 8px #00e676' }}></div>
+                                    <span>Google Ads Connected</span>
+                                </div>
+                            )}
                             <div className="filters-row" style={{ marginBottom: 0 }}>
                                 {dateRanges.map((range) => (
                                     <button
@@ -176,12 +182,17 @@ export default function OverviewPage() {
                             <div style={{ fontSize: '13px', color: 'var(--text-muted)', maxWidth: '400px' }}>
                                 It looks like we're having trouble accessing your Google Ads data. Your session might have expired or you may need to grant additional permissions.
                             </div>
+                            {adsData.details && (
+                                <div style={{ fontSize: '11px', color: 'rgba(255,100,100,0.8)', background: 'rgba(255,0,0,0.1)', padding: '6px 10px', borderRadius: '4px', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {adsData.details}
+                                </div>
+                            )}
                             <div style={{ display: 'flex', gap: '12px', marginTop: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
                                 <button
                                     onClick={() => signIn('google', { callbackUrl: '/overview', prompt: 'consent' })}
                                     style={{ padding: '10px 20px', borderRadius: '8px', background: 'var(--accent-primary)', color: 'white', border: 'none', fontWeight: 600, cursor: 'pointer', fontSize: '13px' }}
                                 >
-                                    🔗 Login with Google Ads
+                                    🔗 Re-Connect Google Ads
                                 </button>
                                 <button
                                     onClick={() => fetchData()}

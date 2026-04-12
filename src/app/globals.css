@@ -8597,3 +8597,55 @@ select.form-input {
     max-height: 100vh !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   VikDash Scheduling Module Styles
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Spin animation for loaders */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Channel sidebar responsive */
+.schedule-channel-sidebar {
+  display: block;
+}
+
+.schedule-preview-panel {
+  display: flex;
+}
+
+.schedule-mobile-fab {
+  display: none !important;
+}
+
+@media (max-width: 1024px) {
+  .schedule-preview-panel {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .schedule-channel-sidebar {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 500;
+    height: 100vh;
+    box-shadow: 10px 0 40px rgba(0, 0, 0, 0.5);
+  }
+
+  .schedule-channel-sidebar[style*="display: block"] {
+    display: block !important;
+  }
+
+  .schedule-mobile-fab {
+    display: flex !important;
+  }
+
+  .schedule-preview-panel {
+    display: none !important;
+  }
+}
