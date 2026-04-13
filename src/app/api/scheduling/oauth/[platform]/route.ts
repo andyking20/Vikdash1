@@ -45,7 +45,6 @@ export async function GET(
         const scopes = [
             // Baseline Auth
             'public_profile',
-            'email',
             // Facebook Page permissions
             'pages_show_list',          // List user's Pages
             'pages_manage_posts',       // Create/edit/delete posts on Pages
