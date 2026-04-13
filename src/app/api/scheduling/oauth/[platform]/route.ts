@@ -38,17 +38,29 @@ export async function GET(
         const META_CLIENT_ID = process.env.META_CLIENT_ID;
         const callbackUri = `${process.env.NEXTAUTH_URL}/api/scheduling/oauth/callback`;
         
-        // Complete scopes for Facebook Pages + Instagram Business analytics, insights, and scheduling
+        // ── Meta OAuth Scopes ──
+        // Basic scopes (always available with Facebook Login use case):
+        //   public_profile, email
+        //
+        // Advanced scopes (require additional Use Cases in Meta Developer Console):
+        //   pages_show_list, pages_read_engagement, pages_read_user_content, 
+        //   pages_manage_posts → Add "Pages API" use case
+        //   instagram_basic, instagram_manage_insights, 
+        //   instagram_content_publish → Add "Instagram API" use case
+        //
+        // Once those use cases are added and approved, uncomment the advanced scopes below.
         const scopes = [
             'public_profile',
             'email',
-            'pages_show_list',
-            'pages_read_engagement',
-            'pages_read_user_content',
-            'pages_manage_posts',
-            'instagram_basic',
-            'instagram_manage_insights',
-            'instagram_content_publish',
+            // Uncomment after adding "Pages API" use case in Meta console:
+            // 'pages_show_list',
+            // 'pages_read_engagement',
+            // 'pages_read_user_content',
+            // 'pages_manage_posts',
+            // Uncomment after adding "Instagram API" use case in Meta console:
+            // 'instagram_basic',
+            // 'instagram_manage_insights',
+            // 'instagram_content_publish',
         ].join(',');
         redirectUrl = `https://www.facebook.com/v21.0/dialog/oauth?client_id=${META_CLIENT_ID}&redirect_uri=${encodeURIComponent(callbackUri)}&scope=${scopes}&response_type=code&state=${state}`;
 
