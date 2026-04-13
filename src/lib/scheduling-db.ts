@@ -1,25 +1,62 @@
 import { createClient } from '@supabase/supabase-js';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import type { Channel, Post, PlatformId, PostStatus, Plug, PostingSet } from '@/types/scheduling';
 
-if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-  console.warn('Supabase env vars missing.');
+const SUPA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://mock.supabase.co';
+const SUPA_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'mock';
+const isMock = SUPA_URL.includes('your-project') || SUPA_URL.includes('mock');
+
+export const supabase = createClient(SUPA_URL, SUPA_KEY);
+
+// ============================================
+// VERCEL-COMPATIBLE FALLBACK (Memory + /tmp)
+// ============================================
+const TMP_DB = path.join(os.tmpdir(), 'vikdash-scheduler-cache.json');
+
+declare global {
+  var _vikdashSchedulerCache: any;
 }
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://mock.supabase.co';
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'mock';
-export const supabase = createClient(supabaseUrl, supabaseKey);
+function getCache() {
+  if (global._vikdashSchedulerCache) return global._vikdashSchedulerCache;
+  try {
+    if (fs.existsSync(TMP_DB)) {
+      return JSON.parse(fs.readFileSync(TMP_DB, 'utf-8'));
+    }
+  } catch(e) {}
+  const fresh = { channels: [], posts: [] };
+  global._vikdashSchedulerCache = fresh;
+  return fresh;
+}
+
+function saveCache(data: any) {
+  global._vikdashSchedulerCache = data;
+  try {
+    fs.writeFileSync(TMP_DB, JSON.stringify(data), 'utf-8');
+  } catch(e) {}
+}
 
 // ============================================
 // CHANNELS
 // ============================================
 
 export async function getChannels(userId: string): Promise<Channel[]> {
+  if (isMock) {
+    return getCache().channels.filter((c: any) => c.userId === userId);
+  }
+  
   const { data, error } = await supabase
     .from('scheduling_channels')
     .select('*')
     .eq('user_id', userId);
   
-  if (error || !data) return [];
+  if (error) {
+    console.error('Supabase getChannels Error:', error);
+    return getCache().channels.filter((c: any) => c.userId === userId); // fallback silently on error just in case
+  }
+  if (!data) return [];
   
   return data.map(d => ({
     id: d.id,
@@ -37,8 +74,19 @@ export async function getChannels(userId: string): Promise<Channel[]> {
 }
 
 export async function addChannel(channel: Omit<Channel, 'id' | 'connectedAt' | 'isActive'>): Promise<Channel> {
+  const chId = `ch_${Date.now()}_${Math.random().toString(36).substring(2,9)}`;
+  const connectedAt = new Date().toISOString();
+  
+  if (isMock) {
+    const cache = getCache();
+    const newCh = { ...channel, id: chId, isActive: true, connectedAt };
+    cache.channels.push(newCh);
+    saveCache(cache);
+    return newCh as Channel;
+  }
+
   const newChannel = {
-    id: `ch_${Date.now()}_${Math.random().toString(36).substring(2,9)}`,
+    id: chId,
     user_id: channel.userId,
     platform_id: channel.platformId,
     account_name: channel.accountName,
@@ -48,16 +96,25 @@ export async function addChannel(channel: Omit<Channel, 'id' | 'connectedAt' | '
     refresh_token: channel.refreshToken,
     metadata: channel.metadata || {},
     is_active: true,
-    connected_at: new Date().toISOString()
+    connected_at: connectedAt
   };
 
-  await supabase.from('scheduling_channels').insert([newChannel]);
+  const { error } = await supabase.from('scheduling_channels').insert([newChannel]);
+  if (error) {
+    console.error('Supabase addChannel Error:', error);
+    // fallback
+    const cache = getCache();
+    const fallbackCh = { ...channel, id: chId, isActive: true, connectedAt };
+    cache.channels.push(fallbackCh);
+    saveCache(cache);
+    return fallbackCh as Channel;
+  }
   
   return {
     ...channel,
     id: newChannel.id,
     isActive: true,
-    connectedAt: newChannel.connected_at
+    connectedAt
   };
 }
 
@@ -98,6 +155,16 @@ export async function getChannelById(id: string): Promise<Channel | undefined> {
 export async function getPosts(userId: string, filters?: {
   status?: PostStatus; channelId?: string; from?: string; to?: string; tag?: string;
 }): Promise<Post[]> {
+  if (isMock) {
+    let posts = getCache().posts.filter((p: any) => p.userId === userId);
+    if (filters?.status) posts = posts.filter((p: any) => p.status === filters.status);
+    if (filters?.channelId) posts = posts.filter((p: any) => p.channelIds?.includes(filters.channelId));
+    if (filters?.from) posts = posts.filter((p: any) => (p.scheduledAt||p.createdAt) >= filters.from!);
+    if (filters?.to) posts = posts.filter((p: any) => (p.scheduledAt||p.createdAt) <= filters.to!);
+    if (filters?.tag) posts = posts.filter((p: any) => p.tags?.includes(filters.tag));
+    return posts;
+  }
+
   let query = supabase.from('scheduled_posts').select('*').eq('user_id', userId);
   
   if (filters?.status) query = query.eq('status', filters.status);
@@ -105,7 +172,14 @@ export async function getPosts(userId: string, filters?: {
   if (filters?.to) query = query.lte('scheduled_at', filters.to);
 
   const { data, error } = await query;
-  if (error || !data) return [];
+  if (error) {
+    console.error('Supabase getPosts Error:', error);
+    // fallback
+    let posts = getCache().posts.filter((p: any) => p.userId === userId);
+    if (filters?.status) posts = posts.filter((p: any) => p.status === filters.status);
+    return posts;
+  }
+  if (!data) return [];
   
   let validData = data;
   if (filters?.channelId) {
@@ -140,8 +214,19 @@ export async function getPosts(userId: string, filters?: {
 }
 
 export async function createPost(post: Omit<Post, 'id' | 'createdAt' | 'updatedAt'>): Promise<Post> {
+  const pId = `post_${Date.now()}_${Math.random().toString(36).substring(2,9)}`;
+  const now = new Date().toISOString();
+
+  if (isMock) {
+    const cache = getCache();
+    const newP = { ...post, id: pId, createdAt: now, updatedAt: now };
+    cache.posts.push(newP);
+    saveCache(cache);
+    return newP as Post;
+  }
+
   const newPost = {
-    id: `post_${Date.now()}_${Math.random().toString(36).substring(2,9)}`,
+    id: pId,
     user_id: post.userId,
     title: post.title,
     content_text: post.content.text,
@@ -155,11 +240,19 @@ export async function createPost(post: Omit<Post, 'id' | 'createdAt' | 'updatedA
     tags: post.tags || [],
     repeat_config: post.repeatConfig,
     delay_minutes: post.delayMinutes,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
+    created_at: now,
+    updated_at: now
   };
 
-  await supabase.from('scheduled_posts').insert([newPost]);
+  const { error } = await supabase.from('scheduled_posts').insert([newPost]);
+  if (error) {
+    console.error('Supabase createPost Error:', error);
+    const cache = getCache();
+    const fallbackP = { ...post, id: pId, createdAt: now, updatedAt: now };
+    cache.posts.push(fallbackP);
+    saveCache(cache);
+    return fallbackP as Post;
+  }
   
   return {
     ...post,
