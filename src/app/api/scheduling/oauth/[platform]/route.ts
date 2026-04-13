@@ -38,29 +38,22 @@ export async function GET(
         const META_CLIENT_ID = process.env.META_CLIENT_ID;
         const callbackUri = `${process.env.NEXTAUTH_URL}/api/scheduling/oauth/callback`;
         
-        // ── Meta OAuth Scopes ──
-        // Basic scopes (always available with Facebook Login use case):
-        //   public_profile, email
-        //
-        // Advanced scopes (require additional Use Cases in Meta Developer Console):
-        //   pages_show_list, pages_read_engagement, pages_read_user_content, 
-        //   pages_manage_posts → Add "Pages API" use case
-        //   instagram_basic, instagram_manage_insights, 
-        //   instagram_content_publish → Add "Instagram API" use case
-        //
-        // Once those use cases are added and approved, uncomment the advanced scopes below.
+        // ── Social Media Scheduler Permissions ──
+        // Facebook Pages: schedule/publish posts, manage comments, read insights
+        // Instagram Business: publish content, manage comments, read insights
+        // NO personal user data is accessed (no birthday, friends, gender, etc.)
         const scopes = [
-            'public_profile',
-            'email',
-            // Uncomment after adding "Pages API" use case in Meta console:
-            // 'pages_show_list',
-            // 'pages_read_engagement',
-            // 'pages_read_user_content',
-            // 'pages_manage_posts',
-            // Uncomment after adding "Instagram API" use case in Meta console:
-            // 'instagram_basic',
-            // 'instagram_manage_insights',
-            // 'instagram_content_publish',
+            // Facebook Page permissions
+            'pages_show_list',          // List user's Pages
+            'pages_manage_posts',       // Create/edit/delete posts on Pages
+            'pages_manage_engagement',  // Manage comments, likes on Pages
+            'pages_read_engagement',    // Read engagement metrics
+            'read_insights',            // Read Page & Post analytics
+            // Instagram Business permissions
+            'instagram_basic',                // Access IG Business account info
+            'instagram_content_publish',      // Publish posts, reels, stories
+            'instagram_manage_comments',      // Read, reply, delete comments
+            'instagram_manage_insights',      // Read IG analytics (followers, engagement)
         ].join(',');
         redirectUrl = `https://www.facebook.com/v21.0/dialog/oauth?client_id=${META_CLIENT_ID}&redirect_uri=${encodeURIComponent(callbackUri)}&scope=${scopes}&response_type=code&state=${state}`;
 
