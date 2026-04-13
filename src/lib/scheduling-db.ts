@@ -91,103 +91,115 @@ export function updateChannel(id: string, updates: Partial<Channel>): Channel | 
 
 export function deleteChannel(id: string): boolean {
   const db = readDb();
-  const before = db.channels.length;
-  db.channels = db.channels.filter(c => c.id !== id);
-  if (db.channels.length < before) {
-    writeDb(db);
-    return true;
-  }
-  return false;
+    id: newChannel.id,
+    isActive: true,
+    connectedAt: newChannel.connected_at
+  };
 }
 
-// ── Post CRUD ──
+export async function updateChannel(id: string, updates: Partial<Channel>): Promise<Channel | undefined> {
+  // Mapping camelCase to snake_case for Supabase
+  const snaked: any = {};
+  if (updates.isActive !== undefined) snaked.is_active = updates.isActive;
+  if (updates.accessToken !== undefined) snaked.access_token = updates.accessToken;
+  if (updates.refreshToken !== undefined) snaked.refresh_token = updates.refreshToken;
+  
+  await supabase.from('scheduling_channels').update(snaked).eq('id', id);
+  return getChannelById(id);
+}
 
-export function getPosts(userId: string, filters?: {
-  status?: PostStatus;
-  channelId?: string;
-  from?: string;
-  to?: string;
-  tag?: string;
-}): Post[] {
-  const db = readDb();
-  let posts = db.posts.filter(p => p.userId === userId);
+export async function deleteChannel(id: string): Promise<boolean> {
+  const { error } = await supabase.from('scheduling_channels').delete().eq('id', id);
+  return !error;
+}
 
-  if (filters?.status) {
-    posts = posts.filter(p => p.status === filters.status);
-  }
+export async function getChannelById(id: string): Promise<Channel | undefined> {
+  const { data } = await supabase.from('scheduling_channels').select('*').eq('id', id).single();
+  if (!data) return undefined;
+  return {
+    id: data.id,
+    userId: data.user_id,
+    platformId: data.platform_id,
+    accountName: data.account_name,
+    accountHandle: data.account_handle,
+    avatarUrl: data.avatar_url,
+    isActive: data.is_active,
+    connectedAt: data.connected_at
+  };
+}
+
+// ============================================
+// POSTS
+// ============================================
+
+export async function getPosts(userId: string, filters?: {
+  status?: PostStatus; channelId?: string; from?: string; to?: string; tag?: string;
+}): Promise<Post[]> {
+  let query = supabase.from('scheduled_posts').select('*').eq('user_id', userId);
+  
+  if (filters?.status) query = query.eq('status', filters.status);
+  if (filters?.from) query = query.gte('scheduled_at', filters.from);
+  if (filters?.to) query = query.lte('scheduled_at', filters.to);
+
+  const { data, error } = await query;
+  if (error || !data) return [];
+  
+  let validData = data;
   if (filters?.channelId) {
-    posts = posts.filter(p => p.channelIds.includes(filters.channelId!));
-  }
-  if (filters?.from) {
-    posts = posts.filter(p => (p.scheduledAt || p.createdAt) >= filters.from!);
-  }
-  if (filters?.to) {
-    posts = posts.filter(p => (p.scheduledAt || p.createdAt) <= filters.to!);
+    validData = validData.filter(p => (p.channel_ids || []).includes(filters.channelId));
   }
   if (filters?.tag) {
-    posts = posts.filter(p => p.tags.includes(filters.tag!));
+    validData = validData.filter(p => (p.tags || []).includes(filters.tag));
   }
 
-  return posts.sort((a, b) => {
-    const dateA = a.scheduledAt || a.createdAt;
-    const dateB = b.scheduledAt || b.createdAt;
-    return dateA.localeCompare(dateB);
-  });
+  return validData.map(d => ({
+    id: d.id,
+    userId: d.user_id,
+    title: d.title,
+    content: {
+      text: d.content_text,
+      media: d.content_media || [],
+      hashtags: d.content_hashtags || [],
+      mentions: d.content_mentions || [],
+      firstComment: d.content_first_comment
+    },
+    channelIds: d.channel_ids || [],
+    status: d.status,
+    scheduledAt: d.scheduled_at,
+    tags: d.tags || [],
+    repeatConfig: d.repeat_config,
+    delayMinutes: d.delay_minutes,
+    errorMessage: d.error_message,
+    publishedUrls: d.published_urls,
+    createdAt: d.created_at,
+    updatedAt: d.updated_at
+  }));
 }
 
-export function getPostById(id: string): Post | undefined {
-  const db = readDb();
-  return db.posts.find(p => p.id === id);
-}
+export async function createPost(post: Omit<Post, 'id' | 'createdAt' | 'updatedAt'>): Promise<Post> {
+  const newPost = {
+    id: `post_${Date.now()}_${Math.random().toString(36).substring(2,9)}`,
+    user_id: post.userId,
+    title: post.title,
+    content_text: post.content.text,
+    content_media: post.content.media || [],
+    content_hashtags: post.content.hashtags || [],
+    content_mentions: post.content.mentions || [],
+    content_first_comment: post.content.firstComment,
+    channel_ids: post.channelIds || [],
+    status: post.status,
+    scheduled_at: post.scheduledAt,
+    tags: post.tags || [],
+    repeat_config: post.repeatConfig,
+    delay_minutes: post.delayMinutes,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  };
 
-export function createPost(post: Omit<Post, 'id' | 'createdAt' | 'updatedAt'>): Post {
-  const db = readDb();
-  const now = new Date().toISOString();
-  const newPost: Post = {
+  await supabase.from('scheduled_posts').insert([newPost]);
+  
+  return {
     ...post,
-    id: generateId(),
-    createdAt: now,
-    updatedAt: now,
-  };
-  db.posts.push(newPost);
-  writeDb(db);
-  return newPost;
-}
-
-export function updatePost(id: string, updates: Partial<Post>): Post | null {
-  const db = readDb();
-  const idx = db.posts.findIndex(p => p.id === id);
-  if (idx === -1) return null;
-  db.posts[idx] = {
-    ...db.posts[idx],
-    ...updates,
-    updatedAt: new Date().toISOString(),
-  };
-  writeDb(db);
-  return db.posts[idx];
-}
-
-export function deletePost(id: string): boolean {
-  const db = readDb();
-  const before = db.posts.length;
-  db.posts = db.posts.filter(p => p.id !== id);
-  if (db.posts.length < before) {
-    writeDb(db);
-    return true;
-  }
-  return false;
-}
-
-// ── Calendar Helpers ──
-
-export function getCalendarEvents(userId: string, from: string, to: string) {
-  const posts = getPosts(userId, { from, to });
-  return posts.map(post => {
-    const channels = post.channelIds.map(cid => getChannelById(cid)).filter(Boolean);
-    const platforms = [...new Set(channels.map(c => c!.platformId))];
-    return {
-      id: `event_${post.id}`,
-      postId: post.id,
       title: post.title || post.content.text.slice(0, 50) + '...',
       start: post.scheduledAt || post.createdAt,
       end: undefined,

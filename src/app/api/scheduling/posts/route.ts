@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
   const to = searchParams.get('to');
   const tag = searchParams.get('tag');
 
-  const posts = getPosts(email, {
+  const posts = await getPosts(email, {
     status: status || undefined,
     channelId: channelId || undefined,
     from: from || undefined,
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Post must have text or media' }, { status: 400 });
     }
 
-    const post = createPost({
+    const post = await createPost({
       userId: email,
       title: title || '',
       content: {
@@ -109,12 +109,12 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Post ID is required' }, { status: 400 });
     }
 
-    const existingPost = getPostById(id);
+    const existingPost = await getPostById(id);
     if (!existingPost || existingPost.userId !== email) {
       return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     }
 
-    const updated = updatePost(id, updates);
+    const updated = await updatePost(id, updates);
     return NextResponse.json({ post: updated });
   } catch (e: any) {
     return NextResponse.json({ error: e.message || 'Failed to update post' }, { status: 500 });
@@ -134,11 +134,11 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: 'Post ID is required' }, { status: 400 });
   }
 
-  const existingPost = getPostById(id);
+  const existingPost = await getPostById(id);
   if (!existingPost || existingPost.userId !== email) {
     return NextResponse.json({ error: 'Post not found' }, { status: 404 });
   }
 
-  const deleted = deletePost(id);
+  const deleted = await deletePost(id);
   return NextResponse.json({ success: deleted });
 }

@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
   const statsOnly = searchParams.get('stats');
 
   if (statsOnly === 'true') {
-    const stats = getSchedulingStats(email);
+    const stats = await getSchedulingStats(email);
     return NextResponse.json({ stats });
   }
 
@@ -37,8 +37,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'from and to dates are required' }, { status: 400 });
   }
 
-  const events = getCalendarEvents(email, from, to);
-  const stats = getSchedulingStats(email);
+  const events = await getCalendarEvents(email, from, to);
+  const stats = await getSchedulingStats(email);
 
   return NextResponse.json({ events, stats });
 }
