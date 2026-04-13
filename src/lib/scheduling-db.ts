@@ -312,17 +312,37 @@ export async function getPostById(id: string): Promise<Post | undefined> {
 
 export async function getCalendarEvents(userId: string, from: string, to: string) {
   const posts = await getPosts(userId, { from, to });
-  return posts.map(p => ({
-    id: `event_${p.id}`,
-    postId: p.id,
-    title: p.title || (p.content && p.content.text ? p.content.text.substring(0, 30) + '...' : 'Media Post'),
-    start: p.scheduledAt || p.createdAt,
-    status: p.status,
-    channelIds: p.channelIds,
-  }));
+  const channels = await getChannels(userId);
+  const chMap = Object.fromEntries(channels.map(c => [c.id, c.platformId]));
+
+  return posts.map(p => {
+    // Map channelIds => array of unique platformId
+    const platforms = Array.from(new Set((p.channelIds || []).map(cid => chMap[cid]).filter(Boolean)));
+    
+    return {
+      id: `event_${p.id}`,
+      postId: p.id,
+      title: p.title || (p.content && p.content.text ? p.content.text.substring(0, 30) + '...' : 'Media Post'),
+      start: p.scheduledAt || p.createdAt,
+      status: p.status,
+      channelIds: p.channelIds,
+      platforms: platforms.length > 0 ? platforms : ['instagram'], // fallback so UI doesn't crash
+    };
+  });
 }
 
 export async function getSchedulingStats(userId: string) {
+  if (isMock) {
+    const posts = getCache().posts.filter((p: any) => p.userId === userId);
+    return {
+      totalPostsCount: posts.length,
+      publishedCount: posts.filter((p: any) => p.status === 'published').length,
+      scheduledCount: posts.filter((p: any) => p.status === 'scheduled').length,
+      failedCount: 0,
+      activePlugs: 0
+    };
+  }
+
   const { count: totalPosts } = await supabase.from('scheduled_posts').select('*', { count: 'exact', head: true }).eq('user_id', userId);
   const { count: publishedCount } = await supabase.from('scheduled_posts').select('*', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'published');
   const { count: scheduledCount } = await supabase.from('scheduled_posts').select('*', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'scheduled');
