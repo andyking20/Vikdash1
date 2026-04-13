@@ -41,8 +41,11 @@ export async function GET(
         // ── Social Media Scheduler Permissions ──
         // Facebook Pages: schedule/publish posts, manage comments, read insights
         // Instagram Business: publish content, manage comments, read insights
-        // NO personal user data is accessed (no birthday, friends, gender, etc.)
+        // Note: public_profile/email are often mechanically required by Meta's login dialog
         const scopes = [
+            // Baseline Auth
+            'public_profile',
+            'email',
             // Facebook Page permissions
             'pages_show_list',          // List user's Pages
             'pages_manage_posts',       // Create/edit/delete posts on Pages
