@@ -88,7 +88,23 @@ export default function ChannelSidebar({
                 onMouseEnter={(e) => { if (!isSelected) e.currentTarget.style.background = 'var(--bg-hover)'; }}
                 onMouseLeave={(e) => { if (!isSelected) e.currentTarget.style.background = 'transparent'; }}
               >
-                <PlatformLogo platformId={channel.platformId} size={28} />
+                <div style={{ position: 'relative', width: 28, height: 28, flexShrink: 0 }}>
+                  {channel.avatarUrl ? (
+                    <img 
+                      src={channel.avatarUrl} 
+                      alt="" 
+                      style={{ width: '100%', height: '100%', borderRadius: '6px', objectFit: 'cover', background: 'var(--bg-elevated)' }} 
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <PlatformLogo platformId={channel.platformId} size={28} />
+                  )}
+                  {channel.avatarUrl && (
+                    <div style={{ position: 'absolute', bottom: -6, right: -6, background: config.color, borderRadius: '4px', padding: '2px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--bg-sidebar)' }}>
+                      <PlatformLogo platformId={channel.platformId} size={10} />
+                    </div>
+                  )}
+                </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{
                     fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)',

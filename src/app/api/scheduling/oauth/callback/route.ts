@@ -346,12 +346,16 @@ function renderHTML(
                     // Save to vikdash_connected_sources (for Sources page)
                     var sources = JSON.parse(localStorage.getItem('vikdash_connected_sources') || '[]');
                     var platformMap = {
-                        'facebook': ['facebook-pages', 'instagram', 'threads'],
+                        'meta': ['facebook', 'instagram', 'threads'],
+                        'facebook': ['facebook', 'instagram', 'threads'],
                         'instagram': ['instagram'],
                         'youtube': ['youtube'],
                         'tiktok': ['tiktok']
                     };
                     var platforms = platformMap[profile.platform] || [profile.platform];
+                    
+                    // Save to vikdash_connected_sources (for Sources page)
+                    var sources = JSON.parse(localStorage.getItem('vikdash_connected_sources') || '[]');
                     platforms.forEach(function(p) {
                         if (sources.indexOf(p) === -1) sources.push(p);
                     });
@@ -359,33 +363,45 @@ function renderHTML(
                     
                     // Save profile for channel display
                     var channels = JSON.parse(localStorage.getItem('vikdash_meta_channels') || '[]');
-                    var idx = -1;
-                    for (var i = 0; i < channels.length; i++) {
-                        if (channels[i].userId === profile.userId) { idx = i; break; }
-                    }
-                    var ch = {
-                        userId: profile.userId,
-                        userName: profile.userName,
-                        userPicture: profile.userPicture,
-                        platform: profile.platform,
-                        connectedAt: new Date().toISOString()
-                    };
-                    if (idx >= 0) channels[idx] = ch;
-                    else channels.push(ch);
+                    
+                    // Create an entry for each supported Meta platform
+                    platforms.forEach(function(pid) {
+                        var existingIdx = channels.findIndex(function(c) { return c.platform === pid && c.userId === profile.userId; });
+                        var ch = {
+                            id: profile.userId + '_' + pid, // Unique ID for the channel
+                            userId: profile.userId,
+                            userName: profile.userName + (pid === 'instagram' ? ' (IG)' : pid === 'threads' ? ' (Threads)' : ' Page'),
+                            userPicture: profile.userPicture,
+                            platformId: pid,
+                            platform: pid,
+                            isActive: true,
+                            connectedAt: new Date().toISOString()
+                        };
+                        
+                        if (existingIdx >= 0) {
+                            channels[existingIdx] = ch; // Update existing
+                        } else {
+                            channels.push(ch); // Add new
+                        }
+                    });
+                    
                     localStorage.setItem('vikdash_meta_channels', JSON.stringify(channels));
                     
-                    // Auto-register as scheduling channel via API
-                    fetch('/api/scheduling/channels', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            platformId: profile.platform,
-                            accountName: profile.userName,
-                            accountHandle: '@' + profile.userName.toLowerCase().replace(/\\s+/g, ''),
-                            avatarUrl: profile.userPicture,
-                            metadata: { facebookUserId: profile.userId }
-                        })
-                    }).catch(function(e) { console.error('Channel register failed:', e); });
+                    // Auto-register each platform as a scheduling channel via API
+                    platforms.forEach(function(pid) {
+                        var suffix = (pid === 'instagram') ? ' (IG)' : (pid === 'threads') ? ' (Threads)' : ' Page';
+                        fetch('/api/scheduling/channels', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                platformId: pid,
+                                accountName: profile.userName + suffix,
+                                accountHandle: '@' + profile.userName.toLowerCase().replace(/\\s+/g, ''),
+                                avatarUrl: profile.userPicture,
+                                metadata: { facebookUserId: profile.userId }
+                            })
+                        }).catch(function(e) { console.error('Channel register failed:', e); });
+                    });
                     
                     console.log('[VikDash] Auto-registered:', profile.userName);
                 } catch(e) { console.error('[VikDash] Save failed:', e); }
