@@ -1,0 +1,790 @@
+'use client';
+
+// ============================================================
+// VikDash Scheduling — Post Creator Page
+// Rich post editor with media upload, AI, platform previews
+// © VikDash. All rights reserved.
+// ============================================================
+
+import React, { useState, useEffect, useRef, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Sidebar from '@/components/Sidebar';
+import TopBar from '@/components/TopBar';
+import PlatformLogo from '@/components/scheduling/PlatformLogo';
+import {
+  Bold, Italic, Underline, Smile, Image as ImageIcon, Wand2, Film,
+  Clock, Plus, X, Save, Send, Hash, ChevronDown, Eye, Settings2,
+  PenSquare, MessageSquare, ArrowLeft, Calendar, BarChart3, Plug,
+  Upload, FileVideo, Sparkles, Loader2
+} from 'lucide-react';
+import type { Channel, PlatformId, Post, MediaAttachment } from '@/types/scheduling';
+import { PLATFORM_CONFIGS } from '@/types/scheduling';
+
+function PostCreatorInner() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const editPostId = searchParams.get('edit');
+  const presetSchedule = searchParams.get('scheduledAt');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+
+  const formatText = (style: 'bold' | 'italic' | 'underline') => {
+    const el = textRef.current;
+    if (!el) return;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const selected = postText.substring(start, end);
+    if (!selected) return;
+
+    let res = selected;
+    if (style === 'bold') {
+      res = selected.split('').map(c => {
+         const code = c.charCodeAt(0);
+         if(code >= 65 && code <= 90) return String.fromCodePoint(code + 119743);
+         if(code >= 97 && code <= 122) return String.fromCodePoint(code + 119737);
+         return c;
+      }).join('');
+    } else if (style === 'italic') {
+      res = selected.split('').map(c => {
+         const code = c.charCodeAt(0);
+         if(code >= 65 && code <= 90) return String.fromCodePoint(code + 119795);
+         if(code >= 97 && code <= 122) return String.fromCodePoint(code + 119789);
+         return c;
+      }).join('');
+    } else if (style === 'underline') {
+      res = selected.split('').map(c => c !== ' ' ? c + '\u0332' : c).join('');
+    }
+
+    const newText = postText.substring(0, start) + res + postText.substring(end);
+    setPostText(newText);
+    setTimeout(() => {
+      el.focus();
+      el.setSelectionRange(start, start + res.length);
+    }, 0);
+  };
+
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [selectedChannelIds, setSelectedChannelIds] = useState<string[]>([]);
+  const [postText, setPostText] = useState('');
+  const [hashtags, setHashtags] = useState('');
+  const [firstComment, setFirstComment] = useState('');
+  const [showFirstComment, setShowFirstComment] = useState(false);
+  const [scheduledDate, setScheduledDate] = useState('');
+  const [scheduledTime, setScheduledTime] = useState('');
+  const [repeatFrequency, setRepeatFrequency] = useState<string>('none');
+  const [activePreviewTab, setActivePreviewTab] = useState(0);
+  const [previewMode, setPreviewMode] = useState<'preview' | 'settings' | 'edit'>('preview');
+  const [saving, setSaving] = useState(false);
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState('');
+  const [mediaFiles, setMediaFiles] = useState<MediaAttachment[]>([]);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [showAiPanel, setShowAiPanel] = useState(false);
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiSuggestion, setAiSuggestion] = useState('');
+
+  // Fetch channels
+  useEffect(() => {
+    fetch('/api/scheduling/channels')
+      .then(r => r.json())
+      .then(d => {
+        setChannels(d.channels || []);
+        if (d.channels?.length > 0 && selectedChannelIds.length === 0) {
+          setSelectedChannelIds(d.channels.slice(0, 1).map((c: Channel) => c.id));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (presetSchedule) {
+      const d = new Date(presetSchedule);
+      setScheduledDate(d.toISOString().split('T')[0]);
+      setScheduledTime(d.toTimeString().slice(0, 5));
+    }
+  }, [presetSchedule]);
+
+  useEffect(() => {
+    if (editPostId) {
+      fetch(`/api/scheduling/posts?status=`)
+        .then(r => r.json())
+        .then(d => {
+          const post = (d.posts || []).find((p: Post) => p.id === editPostId);
+          if (post) {
+            setPostText(post.content.text);
+            setHashtags(post.content.hashtags.join(' '));
+            setSelectedChannelIds(post.channelIds);
+            setFirstComment(post.content.firstComment || '');
+            setShowFirstComment(!!post.content.firstComment);
+            setTags(post.tags);
+            setMediaFiles(post.content.media || []);
+            if (post.scheduledAt) {
+              const d = new Date(post.scheduledAt);
+              setScheduledDate(d.toISOString().split('T')[0]);
+              setScheduledTime(d.toTimeString().slice(0, 5));
+            }
+          }
+        })
+        .catch(() => {});
+    }
+  }, [editPostId]);
+
+  const toggleChannel = (id: string) => {
+    setSelectedChannelIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
+  const addTag = () => {
+    if (tagInput.trim() && !tags.includes(tagInput.trim())) {
+      setTags(prev => [...prev, tagInput.trim()]);
+      setTagInput('');
+    }
+  };
+
+  // ── Media Upload Handler ──
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: 'image' | 'video') => {
+    const files = e.target.files;
+    if (!files) return;
+
+    Array.from(files).forEach(file => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const url = ev.target?.result as string;
+        const mediaItem: MediaAttachment = {
+          id: `media_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+          type: file.type.startsWith('video/') ? 'video' : (file.type === 'image/gif' ? 'gif' : 'image'),
+          url,
+          fileName: file.name,
+          fileSize: file.size,
+        };
+        setMediaFiles(prev => [...prev, mediaItem]);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Reset input
+    e.target.value = '';
+  };
+
+  const removeMedia = (id: string) => {
+    setMediaFiles(prev => prev.filter(m => m.id !== id));
+  };
+
+  // ── AI Content Generation ──
+  const handleAiGenerate = async () => {
+    if (!aiPrompt.trim()) return;
+    setAiGenerating(true);
+    setAiSuggestion('');
+
+    try {
+      const res = await fetch('/api/marko/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: `You are a professional social media content writer. Generate a high-quality, engaging social media post based on this request: "${aiPrompt}". Keep it concise, engaging, and suitable for platforms like Instagram, Twitter, Facebook. Include relevant hashtags. Only output the post text, nothing else.`,
+          history: [],
+          context: { memory: 'Social media post generation for VikDash scheduling' },
+        }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const text = data.response || data.answer || data.result || '';
+        setAiSuggestion(text);
+      } else {
+        setAiSuggestion('⚠️ AI is currently unavailable. Please try again later or write your post manually.');
+      }
+    } catch {
+      setAiSuggestion('⚠️ Could not connect to AI. Please check your connection.');
+    } finally {
+      setAiGenerating(false);
+    }
+  };
+
+  const applyAiSuggestion = () => {
+    if (aiSuggestion) {
+      // Extract hashtags from AI suggestion
+      const hashtagMatch = aiSuggestion.match(/#\w+/g);
+      const cleanText = aiSuggestion.replace(/#\w+/g, '').trim();
+      setPostText(cleanText);
+      if (hashtagMatch) {
+        setHashtags(hashtagMatch.join(' '));
+      }
+      setShowAiPanel(false);
+      setAiPrompt('');
+      setAiSuggestion('');
+    }
+  };
+
+  const getSelectedChannels = () => channels.filter(c => selectedChannelIds.includes(c.id));
+
+  const handleSave = async (status: 'draft' | 'scheduled') => {
+    setSaving(true);
+    try {
+      let scheduledAt: string | undefined;
+      if (status === 'scheduled' && scheduledDate && scheduledTime) {
+        scheduledAt = new Date(`${scheduledDate}T${scheduledTime}:00`).toISOString();
+      }
+
+      const body = {
+        ...(editPostId ? { id: editPostId } : {}),
+        content: {
+          text: postText,
+          media: mediaFiles,
+          hashtags: hashtags.split(/[\s,]+/).filter(Boolean).map(h => h.startsWith('#') ? h : `#${h}`),
+          mentions: postText.match(/@\w+/g) || [],
+          firstComment: showFirstComment ? firstComment : undefined,
+        },
+        channelIds: selectedChannelIds,
+        scheduledAt,
+        status,
+        tags,
+        repeatConfig: repeatFrequency !== 'none' ? { enabled: true, frequency: repeatFrequency, repeatCount: 0 } : undefined,
+      };
+
+      const res = await fetch('/api/scheduling/posts', {
+        method: editPostId ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      if (res.ok) {
+        router.push('/schedule');
+      }
+    } catch (e) {
+      console.error('Save failed:', e);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePublishNow = async () => {
+    setSaving(true);
+    try {
+      const body = {
+        content: {
+          text: postText, media: mediaFiles,
+          hashtags: hashtags.split(/[\s,]+/).filter(Boolean),
+          mentions: [], firstComment: showFirstComment ? firstComment : undefined,
+        },
+        channelIds: selectedChannelIds, status: 'scheduled' as const, tags,
+      };
+      const createRes = await fetch('/api/scheduling/posts', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (createRes.ok) {
+        const { post } = await createRes.json();
+        await fetch('/api/scheduling/publish', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ postId: post.id, action: 'publish_now' }),
+        });
+        router.push('/schedule');
+      }
+    } catch (e) { console.error('Publish failed:', e); }
+    finally { setSaving(false); }
+  };
+
+  const selectedChannels = getSelectedChannels();
+  const charCount = postText.length;
+
+  const subTabs = [
+    { label: 'Calendar', href: '/schedule', icon: <Calendar size={14} /> },
+    { label: 'Create Post', href: '/schedule/create', icon: <PenSquare size={14} /> },
+    { label: 'Analytics', href: '/schedule/analytics', icon: <BarChart3 size={14} /> },
+    { label: 'Plugs', href: '/schedule/plugs', icon: <Plug size={14} /> },
+    { label: 'Settings', href: '/schedule/settings', icon: <Settings2 size={14} /> },
+  ];
+
+  return (
+    <div className="app-container">
+      <Sidebar />
+      <div className="main-content">
+        <TopBar />
+        <div className="page-content" style={{ padding: '0', display: 'flex', flexDirection: 'column', height: 'calc(100vh - 56px)' }}>
+          {/* Sub-navigation */}
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: '4px', padding: '8px 16px',
+            borderBottom: '1px solid var(--border-default)', background: 'var(--bg-main)',
+            overflowX: 'auto', flexShrink: 0,
+          }}>
+            {subTabs.map(tab => (
+              <button key={tab.href} onClick={() => router.push(tab.href)} style={{
+                display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px',
+                borderRadius: '8px', border: 'none',
+                background: tab.href === '/schedule/create' ? 'rgba(139, 92, 246, 0.15)' : 'transparent',
+                color: tab.href === '/schedule/create' ? '#A78BFA' : 'var(--text-muted)',
+                fontSize: '12px', fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap',
+              }}>
+                {tab.icon} {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Hidden file inputs */}
+          <input ref={fileInputRef} type="file" accept="image/*,video/*,image/gif" multiple
+            style={{ display: 'none' }} onChange={(e) => handleFileSelect(e, 'image')} />
+          <input ref={videoInputRef} type="file" accept="video/*" multiple
+            style={{ display: 'none' }} onChange={(e) => handleFileSelect(e, 'video')} />
+
+          {/* Editor Layout */}
+          <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+            {/* Left: Editor */}
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', borderRight: '1px solid var(--border-default)', overflow: 'auto' }}>
+              {/* Post Header */}
+              <div style={{
+                padding: '16px 20px', borderBottom: '1px solid var(--border-default)',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <button onClick={() => router.push('/schedule')} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
+                    <ArrowLeft size={18} />
+                  </button>
+                  <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    {editPostId ? 'Edit Post' : 'Create Post'}
+                  </h2>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <select value={repeatFrequency} onChange={(e) => setRepeatFrequency(e.target.value)}
+                    style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: '12px', cursor: 'pointer', outline: 'none' }}>
+                    <option value="none">No Repeat</option>
+                    <option value="daily">Repeat Daily</option>
+                    <option value="weekly">Repeat Weekly</option>
+                    <option value="biweekly">Repeat Bi-Weekly</option>
+                    <option value="monthly">Repeat Monthly</option>
+                  </select>
+                  <input type="date" value={scheduledDate} onChange={(e) => setScheduledDate(e.target.value)}
+                    style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: '12px', outline: 'none' }} />
+                  <input type="time" value={scheduledTime} onChange={(e) => setScheduledTime(e.target.value)}
+                    style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: '12px', outline: 'none' }} />
+                </div>
+              </div>
+
+              {/* Channel Selection */}
+              <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                {channels.map(ch => {
+                  const cfg = PLATFORM_CONFIGS[ch.platformId];
+                  const selected = selectedChannelIds.includes(ch.id);
+                  return (
+                    <button key={ch.id} onClick={() => toggleChannel(ch.id)} style={{
+                      display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 12px',
+                      borderRadius: '20px', border: `1.5px solid ${selected ? cfg.color : 'var(--border-default)'}`,
+                      background: selected ? `${cfg.color}18` : 'transparent',
+                      color: selected ? 'var(--text-primary)' : 'var(--text-muted)',
+                      fontSize: '12px', cursor: 'pointer', transition: 'all 0.15s',
+                    }}>
+                      <PlatformLogo platformId={ch.platformId} size={16} />
+                      <span>{ch.accountName}</span>
+                      {selected && <X size={10} style={{ opacity: 0.5 }} />}
+                    </button>
+                  );
+                })}
+                {channels.length === 0 && (
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    No channels connected. <a href="/schedule" style={{ color: '#8B5CF6' }}>Add one</a>
+                  </span>
+                )}
+              </div>
+
+              {/* Global editing mode */}
+              <div style={{ padding: '8px 20px', borderBottom: '1px solid var(--border-default)', fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(139, 92, 246, 0.05)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <PenSquare size={12} />
+                Global editing mode — changes apply to all selected channels
+              </div>
+
+              {/* Text Formatting Toolbar */}
+              <div style={{ padding: '8px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', gap: '4px', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', gap: '2px', position: 'relative' }}>
+                  <button onClick={() => formatText('bold')} title="Bold" style={{ padding: '6px 8px', borderRadius: '6px', border: 'none', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', transition: 'all 0.1s' }} onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}><Bold size={15} /></button>
+                  <button onClick={() => formatText('underline')} title="Underline" style={{ padding: '6px 8px', borderRadius: '6px', border: 'none', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', transition: 'all 0.1s' }} onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}><Underline size={15} /></button>
+                  <button onClick={() => formatText('italic')} title="Italic" style={{ padding: '6px 8px', borderRadius: '6px', border: 'none', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', transition: 'all 0.1s' }} onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}><Italic size={15} /></button>
+                  <button onClick={() => setShowEmojiPicker(!showEmojiPicker)} title="Emoji" style={{ padding: '6px 8px', borderRadius: '6px', border: 'none', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', transition: 'all 0.1s' }} onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}><Smile size={15} /></button>
+                  {showEmojiPicker && (
+                    <div style={{ position: 'absolute', top: '100%', left: 0, zIndex: 50, background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '8px', padding: '8px', display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '4px', boxShadow: '0 10px 25px rgba(0,0,0,0.5)' }}>
+                      {['🔥','🚀','✨','🎉','👍','❤️','😂','🙌','💡','👇'].map(emoji => (
+                        <button key={emoji} onClick={() => { setPostText(prev => prev + emoji); setShowEmojiPicker(false); textRef.current?.focus(); }} style={{ background: 'transparent', border: 'none', fontSize: '18px', cursor: 'pointer', padding: '4px', borderRadius: '4px' }} onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>{emoji}</button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {/* Character count */}
+                <span style={{ fontSize: '11px', color: charCount > 280 ? '#F59E0B' : 'var(--text-muted)' }}>
+                  {charCount} chars
+                </span>
+              </div>
+
+              {/* Main Text Area */}
+              <div style={{ flex: 1, padding: '20px' }}>
+                <textarea ref={textRef} value={postText} onChange={(e) => setPostText(e.target.value)}
+                  placeholder="What's on your mind? Write your post content here..."
+                  style={{
+                    width: '100%', minHeight: '180px', padding: '0', border: 'none',
+                    background: 'transparent', color: 'var(--text-primary)', fontSize: '14px',
+                    lineHeight: 1.7, resize: 'none', outline: 'none', fontFamily: 'inherit',
+                  }}
+                />
+
+                {/* Media Preview Grid */}
+                {mediaFiles.length > 0 && (
+                  <div style={{
+                    display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))',
+                    gap: '8px', marginTop: '12px', padding: '12px',
+                    borderRadius: '10px', background: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-default)',
+                  }}>
+                    {mediaFiles.map(media => (
+                      <div key={media.id} style={{ position: 'relative', borderRadius: '8px', overflow: 'hidden', aspectRatio: '1', background: '#1a1a2e' }}>
+                        {media.type === 'video' ? (
+                          <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0a1a' }}>
+                            <FileVideo size={28} style={{ color: '#8B5CF6' }} />
+                            <span style={{ position: 'absolute', bottom: '4px', left: '4px', fontSize: '9px', color: 'white', background: 'rgba(0,0,0,0.6)', padding: '2px 4px', borderRadius: '3px' }}>
+                              {media.fileName?.slice(0, 12)}
+                            </span>
+                          </div>
+                        ) : (
+                          <img src={media.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        )}
+                        <button onClick={() => removeMedia(media.id)} style={{
+                          position: 'absolute', top: '4px', right: '4px',
+                          width: '20px', height: '20px', borderRadius: '50%',
+                          background: 'rgba(0,0,0,0.7)', border: 'none',
+                          color: 'white', cursor: 'pointer', display: 'flex',
+                          alignItems: 'center', justifyContent: 'center',
+                        }}>
+                          <X size={10} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Hashtags */}
+                <div style={{ marginTop: '12px' }}>
+                  <input type="text" value={hashtags} onChange={(e) => setHashtags(e.target.value)}
+                    placeholder="#hashtags #socialmedia #marketing"
+                    style={{
+                      width: '100%', padding: '8px 0', border: 'none',
+                      borderTop: '1px solid var(--border-default)',
+                      background: 'transparent', color: '#8B5CF6', fontSize: '13px', outline: 'none',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Media & Action Buttons */}
+              <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border-default)', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                <button onClick={() => fileInputRef.current?.click()} style={{
+                  display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px',
+                  borderRadius: '8px', border: '1px solid var(--border-default)',
+                  background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: '12px', cursor: 'pointer',
+                  transition: 'all 0.15s',
+                }}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#8B5CF6'; e.currentTarget.style.color = '#A78BFA'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-default)'; e.currentTarget.style.color = 'var(--text-secondary)'; }}
+                >
+                  <Upload size={14} /> Insert Media
+                </button>
+                <button onClick={() => videoInputRef.current?.click()} style={{
+                  display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px',
+                  borderRadius: '8px', border: '1px solid var(--border-default)',
+                  background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: '12px', cursor: 'pointer',
+                  transition: 'all 0.15s',
+                }}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#3B82F6'; e.currentTarget.style.color = '#60A5FA'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-default)'; e.currentTarget.style.color = 'var(--text-secondary)'; }}
+                >
+                  <Film size={14} /> Add Video
+                </button>
+                <button onClick={() => setShowAiPanel(!showAiPanel)} style={{
+                  display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px',
+                  borderRadius: '8px', border: `1px solid ${showAiPanel ? '#8B5CF6' : 'rgba(139, 92, 246, 0.3)'}`,
+                  background: showAiPanel ? 'rgba(139, 92, 246, 0.2)' : 'rgba(139, 92, 246, 0.1)',
+                  color: '#A78BFA', fontSize: '12px', cursor: 'pointer', fontWeight: 500,
+                }}>
+                  <Sparkles size={14} /> AI Generate
+                </button>
+              </div>
+
+              {/* AI Panel */}
+              {showAiPanel && (
+                <div style={{
+                  padding: '16px 20px', borderTop: '1px solid rgba(139, 92, 246, 0.2)',
+                  background: 'rgba(139, 92, 246, 0.05)',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+                    <Sparkles size={16} style={{ color: '#A78BFA' }} />
+                    <span style={{ fontSize: '13px', fontWeight: 600, color: '#A78BFA' }}>Marko AI Post Writer</span>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
+                    <input type="text" value={aiPrompt} onChange={(e) => setAiPrompt(e.target.value)}
+                      placeholder="Describe what you want to post about..."
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleAiGenerate(); }}
+                      style={{
+                        flex: 1, padding: '10px 14px', borderRadius: '8px',
+                        border: '1px solid rgba(139, 92, 246, 0.3)', background: 'var(--bg-main)',
+                        color: 'var(--text-primary)', fontSize: '13px', outline: 'none',
+                      }}
+                    />
+                    <button onClick={handleAiGenerate} disabled={aiGenerating || !aiPrompt.trim()}
+                      style={{
+                        padding: '10px 18px', borderRadius: '8px', border: 'none',
+                        background: aiGenerating ? '#555' : '#8B5CF6', color: 'white',
+                        fontSize: '12px', fontWeight: 600, cursor: aiGenerating ? 'wait' : 'pointer',
+                        display: 'flex', alignItems: 'center', gap: '6px',
+                      }}>
+                      {aiGenerating ? <Loader2 size={14} className="animate-spin" style={{ animation: 'spin 1s linear infinite' }} /> : <Wand2 size={14} />}
+                      {aiGenerating ? 'Generating...' : 'Generate'}
+                    </button>
+                  </div>
+                  {/* Quick prompts */}
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: aiSuggestion ? '10px' : '0' }}>
+                    {['Product launch announcement', 'Motivational quote', 'Behind the scenes', 'Industry tip', 'Customer testimonial'].map(prompt => (
+                      <button key={prompt} onClick={() => { setAiPrompt(prompt); }}
+                        style={{
+                          padding: '4px 10px', borderRadius: '12px', border: '1px solid var(--border-default)',
+                          background: 'transparent', color: 'var(--text-muted)', fontSize: '10px',
+                          cursor: 'pointer', whiteSpace: 'nowrap',
+                        }}>
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+                  {aiSuggestion && (
+                    <div style={{
+                      padding: '12px', borderRadius: '8px', background: 'var(--bg-card)',
+                      border: '1px solid var(--border-default)', marginTop: '8px',
+                    }}>
+                      <p style={{ fontSize: '13px', color: 'var(--text-primary)', lineHeight: 1.6, whiteSpace: 'pre-wrap', marginBottom: '10px' }}>
+                        {aiSuggestion}
+                      </p>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button onClick={applyAiSuggestion} style={{
+                          padding: '6px 14px', borderRadius: '6px', border: 'none',
+                          background: '#22C55E', color: 'white', fontSize: '11px', fontWeight: 600,
+                          cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px',
+                        }}>
+                          ✓ Use This
+                        </button>
+                        <button onClick={handleAiGenerate} style={{
+                          padding: '6px 14px', borderRadius: '6px', border: '1px solid var(--border-default)',
+                          background: 'transparent', color: 'var(--text-secondary)', fontSize: '11px',
+                          cursor: 'pointer',
+                        }}>
+                          ↻ Regenerate
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* First Comment Toggle */}
+              <div style={{ padding: '0 20px 12px' }}>
+                <button onClick={() => setShowFirstComment(!showFirstComment)} style={{
+                  display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px',
+                  borderRadius: '6px', border: 'none',
+                  background: showFirstComment ? 'rgba(34, 197, 94, 0.1)' : 'transparent',
+                  color: showFirstComment ? '#22C55E' : 'var(--text-muted)',
+                  fontSize: '12px', cursor: 'pointer',
+                }}>
+                  <MessageSquare size={12} />
+                  {showFirstComment ? 'First comment enabled' : '+ Add first comment'}
+                </button>
+                {showFirstComment && (
+                  <textarea value={firstComment} onChange={(e) => setFirstComment(e.target.value)}
+                    placeholder="Write your first comment..." style={{
+                      width: '100%', marginTop: '8px', padding: '10px', borderRadius: '8px',
+                      border: '1px solid var(--border-default)', background: 'var(--bg-elevated)',
+                      color: 'var(--text-primary)', fontSize: '12px', resize: 'none', height: '60px', outline: 'none',
+                    }}
+                  />
+                )}
+              </div>
+
+              {/* Tags */}
+              <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border-default)', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                <Hash size={14} style={{ color: 'var(--text-muted)' }} />
+                {tags.map((tag, i) => (
+                  <span key={i} style={{
+                    padding: '3px 8px', borderRadius: '4px', background: 'var(--bg-elevated)',
+                    fontSize: '11px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '4px',
+                  }}>
+                    {tag}
+                    <X size={10} style={{ cursor: 'pointer', opacity: 0.5 }} onClick={() => setTags(tags.filter((_, j) => j !== i))} />
+                  </span>
+                ))}
+                <input type="text" value={tagInput} onChange={(e) => setTagInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }}
+                  placeholder="Add tag..." style={{
+                    border: 'none', background: 'transparent', color: 'var(--text-primary)',
+                    fontSize: '11px', outline: 'none', width: '80px',
+                  }}
+                />
+              </div>
+
+              {/* Action Footer */}
+              <div style={{
+                padding: '16px 20px', borderTop: '1px solid var(--border-default)',
+                display: 'flex', gap: '8px', justifyContent: 'flex-end', flexShrink: 0, flexWrap: 'wrap',
+              }}>
+                <button onClick={() => handleSave('draft')} disabled={saving || !postText}
+                  style={{
+                    padding: '10px 20px', borderRadius: '8px', border: '1px solid var(--border-default)',
+                    background: 'var(--bg-elevated)', color: 'var(--text-primary)', fontSize: '13px',
+                    fontWeight: 500, cursor: saving || !postText ? 'not-allowed' : 'pointer',
+                    display: 'flex', alignItems: 'center', gap: '6px', opacity: saving || !postText ? 0.5 : 1,
+                  }}>
+                  <Save size={14} /> Save Draft
+                </button>
+                <button
+                  onClick={() => scheduledDate ? handleSave('scheduled') : handlePublishNow()}
+                  disabled={saving || !postText || selectedChannelIds.length === 0}
+                  style={{
+                    padding: '10px 20px', borderRadius: '8px', border: 'none',
+                    background: (saving || !postText || selectedChannelIds.length === 0) ? '#555' : 'linear-gradient(135deg, #8B5CF6, #6D28D9)',
+                    color: 'white', fontSize: '13px', fontWeight: 600,
+                    cursor: (saving || !postText || selectedChannelIds.length === 0) ? 'not-allowed' : 'pointer',
+                    display: 'flex', alignItems: 'center', gap: '6px',
+                  }}>
+                  <Send size={14} />
+                  {scheduledDate ? 'Schedule Post' : 'Publish Now'}
+                </button>
+              </div>
+            </div>
+
+            {/* Right: Preview Panel */}
+            <div style={{
+              width: '380px', minWidth: '320px', background: 'var(--bg-sidebar)',
+              display: 'flex', flexDirection: 'column', overflow: 'hidden',
+            }} className="schedule-preview-panel">
+              {/* Channel Tabs */}
+              {selectedChannels.length > 0 && (
+                <div style={{ display: 'flex', gap: '2px', padding: '10px 16px', borderBottom: '1px solid var(--border-default)', overflowX: 'auto' }}>
+                  {selectedChannels.map((ch, i) => {
+                    const cfg = PLATFORM_CONFIGS[ch.platformId];
+                    return (
+                      <button key={ch.id} onClick={() => setActivePreviewTab(i)} style={{
+                        padding: '6px 12px', borderRadius: '8px', border: 'none',
+                        background: activePreviewTab === i ? `${cfg.color}22` : 'transparent',
+                        color: activePreviewTab === i ? 'var(--text-primary)' : 'var(--text-muted)',
+                        fontSize: '12px', fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap',
+                        display: 'flex', alignItems: 'center', gap: '6px',
+                      }}>
+                        <PlatformLogo platformId={ch.platformId} size={14} />
+                        {ch.accountName}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Preview/Settings/Edit tabs */}
+              <div style={{ display: 'flex', gap: '2px', padding: '4px 16px', borderBottom: '1px solid var(--border-default)' }}>
+                {(['preview', 'settings', 'edit'] as const).map(mode => (
+                  <button key={mode} onClick={() => setPreviewMode(mode)} style={{
+                    padding: '6px 14px', borderRadius: '6px', border: 'none',
+                    background: previewMode === mode ? '#8B5CF6' : 'transparent',
+                    color: previewMode === mode ? 'white' : 'var(--text-muted)',
+                    fontSize: '11px', fontWeight: 500, cursor: 'pointer', textTransform: 'capitalize',
+                  }}>
+                    {mode}
+                  </button>
+                ))}
+              </div>
+
+              {/* Preview Content */}
+              <div style={{ flex: 1, overflow: 'auto', padding: '16px' }}>
+                {selectedChannels.length === 0 ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-muted)', fontSize: '13px', textAlign: 'center', gap: '8px' }}>
+                    <Eye size={32} style={{ opacity: 0.3 }} />
+                    <p>Select a channel to see post preview</p>
+                  </div>
+                ) : previewMode === 'preview' ? (() => {
+                  const ch = selectedChannels[activePreviewTab] || selectedChannels[0];
+                  const cfg = PLATFORM_CONFIGS[ch?.platformId];
+                  if (!ch) return null;
+                  return (
+                    <div style={{ borderRadius: '12px', border: '1px solid var(--border-default)', background: 'var(--bg-card)', overflow: 'hidden' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 14px', borderBottom: '1px solid var(--border-default)' }}>
+                        <PlatformLogo platformId={ch.platformId} size={36} />
+                        <div>
+                          <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{ch.accountName}</div>
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{ch.accountHandle}</div>
+                        </div>
+                        <div style={{ marginLeft: 'auto', fontSize: '10px', padding: '3px 8px', borderRadius: '4px', background: `${cfg.color}22`, color: cfg.color, fontWeight: 500 }}>
+                          {cfg.name}
+                        </div>
+                      </div>
+                      <div style={{ padding: '14px' }}>
+                        <div style={{ fontSize: '13px', lineHeight: 1.6, color: 'var(--text-primary)', whiteSpace: 'pre-wrap', wordBreak: 'break-word', minHeight: '60px' }}>
+                          {postText || <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Your post content will appear here...</span>}
+                        </div>
+                        {/* Media preview in post */}
+                        {mediaFiles.length > 0 && (
+                          <div style={{ marginTop: '10px', borderRadius: '8px', overflow: 'hidden', maxHeight: '200px' }}>
+                            {mediaFiles[0].type === 'video' ? (
+                              <div style={{ background: '#0a0a1a', padding: '30px', textAlign: 'center' }}>
+                                <FileVideo size={32} style={{ color: '#8B5CF6' }} />
+                                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>{mediaFiles[0].fileName}</div>
+                              </div>
+                            ) : (
+                              <img src={mediaFiles[0].url} alt="" style={{ width: '100%', maxHeight: '200px', objectFit: 'cover' }} />
+                            )}
+                          </div>
+                        )}
+                        {hashtags && <div style={{ marginTop: '8px', color: '#8B5CF6', fontSize: '12px' }}>{hashtags}</div>}
+                      </div>
+                      <div style={{ display: 'flex', gap: '16px', padding: '10px 14px', borderTop: '1px solid var(--border-default)', fontSize: '12px', color: 'var(--text-muted)' }}>
+                        <span>❤️ 0</span><span>💬 0</span><span>🔃 0</span>
+                      </div>
+                    </div>
+                  );
+                })() : previewMode === 'settings' ? (
+                  <div style={{ color: 'var(--text-muted)', fontSize: '12px' }}>
+                    <h4 style={{ color: 'var(--text-primary)', marginBottom: '12px', fontSize: '14px' }}>Post Settings</h4>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      <div>
+                        <label style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Post Delay (minutes between channels)</label>
+                        <input type="number" defaultValue={0} min={0} style={{
+                          width: '100%', padding: '8px 12px', borderRadius: '8px',
+                          border: '1px solid var(--border-default)', background: 'var(--bg-main)',
+                          color: 'var(--text-primary)', fontSize: '12px', outline: 'none',
+                        }} />
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ color: 'var(--text-muted)', fontSize: '12px' }}>
+                    <h4 style={{ color: 'var(--text-primary)', marginBottom: '12px', fontSize: '14px' }}>
+                      Edit only {selectedChannels[activePreviewTab]?.accountName}
+                    </h4>
+                    <textarea placeholder={`Custom text for ${selectedChannels[activePreviewTab]?.accountName}...`}
+                      style={{
+                        width: '100%', minHeight: '120px', padding: '10px', borderRadius: '8px',
+                        border: '1px solid var(--border-default)', background: 'var(--bg-main)',
+                        color: 'var(--text-primary)', fontSize: '13px', resize: 'none', outline: 'none',
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function CreatePostPage() {
+  return (
+    <Suspense fallback={
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--bg-main)' }}>
+        <div style={{ width: '32px', height: '32px', border: '2px solid var(--border-default)', borderTopColor: '#8B5CF6', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+      </div>
+    }>
+      <PostCreatorInner />
+    </Suspense>
+  );
+}

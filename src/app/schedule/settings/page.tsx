@@ -1,0 +1,311 @@
+'use client';
+
+// ============================================================
+// VikDash Scheduling — Settings Page
+// Posting Sets, Signatures, RSS, Post Delays, etc.
+// © VikDash. All rights reserved.
+// ============================================================
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Sidebar from '@/components/Sidebar';
+import TopBar from '@/components/TopBar';
+import {
+  Calendar, PenSquare, BarChart3, Plug, Settings2,
+  Plus, Trash2, X, Check, Layers, FileSignature, Rss,
+  Clock, Repeat, Share2, Webhook, Users
+} from 'lucide-react';
+
+type SettingsTab = 'posting-sets' | 'signatures' | 'rss' | 'delays' | 'webhooks' | 'cross-posting' | 'groups';
+
+export default function SettingsPage() {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<SettingsTab>('posting-sets');
+
+  const subTabs = [
+    { label: 'Calendar', href: '/schedule', icon: <Calendar size={14} /> },
+    { label: 'Create Post', href: '/schedule/create', icon: <PenSquare size={14} /> },
+    { label: 'Analytics', href: '/schedule/analytics', icon: <BarChart3 size={14} /> },
+    { label: 'Plugs', href: '/schedule/plugs', icon: <Plug size={14} /> },
+    { label: 'Settings', href: '/schedule/settings', icon: <Settings2 size={14} /> },
+  ];
+
+  const settingsTabs = [
+    { id: 'posting-sets' as const, label: 'Posting Sets', icon: <Layers size={14} /> },
+    { id: 'signatures' as const, label: 'Signatures', icon: <FileSignature size={14} /> },
+    { id: 'rss' as const, label: 'RSS Auto-Post', icon: <Rss size={14} /> },
+    { id: 'delays' as const, label: 'Post Delays', icon: <Clock size={14} /> },
+    { id: 'cross-posting' as const, label: 'Cross Posting', icon: <Share2 size={14} /> },
+    { id: 'webhooks' as const, label: 'Webhooks', icon: <Webhook size={14} /> },
+    { id: 'groups' as const, label: 'Customer Groups', icon: <Users size={14} /> },
+  ];
+
+  return (
+    <div className="app-container">
+      <Sidebar />
+      <div className="main-content">
+        <TopBar />
+        <div className="page-content">
+          {/* Sub-navigation */}
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: '4px',
+            padding: '8px 0', marginBottom: '16px',
+            borderBottom: '1px solid var(--border-default)', overflowX: 'auto',
+          }}>
+            {subTabs.map(tab => (
+              <button key={tab.href} onClick={() => router.push(tab.href)} style={{
+                display: 'flex', alignItems: 'center', gap: '6px',
+                padding: '8px 14px', borderRadius: '8px', border: 'none',
+                background: tab.href === '/schedule/settings' ? 'rgba(139, 92, 246, 0.15)' : 'transparent',
+                color: tab.href === '/schedule/settings' ? '#A78BFA' : 'var(--text-muted)',
+                fontSize: '12px', fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap',
+              }}>
+                {tab.icon} {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Header */}
+          <div style={{ marginBottom: '24px' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)' }}>Schedule Settings</h1>
+            <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Configure posting rules, signatures, RSS feeds, and more</p>
+          </div>
+
+          {/* Settings Layout */}
+          <div style={{ display: 'flex', gap: '20px', minHeight: '500px' }}>
+            {/* Settings Sidebar */}
+            <div style={{
+              width: '200px', minWidth: '200px',
+              background: 'var(--bg-card)', borderRadius: '12px',
+              border: '1px solid var(--border-default)', padding: '8px',
+            }}>
+              {settingsTabs.map(tab => (
+                <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{
+                  display: 'flex', alignItems: 'center', gap: '8px', width: '100%',
+                  padding: '10px 12px', borderRadius: '8px', border: 'none',
+                  background: activeTab === tab.id ? 'rgba(139, 92, 246, 0.12)' : 'transparent',
+                  color: activeTab === tab.id ? '#A78BFA' : 'var(--text-muted)',
+                  fontSize: '12px', fontWeight: 500, cursor: 'pointer', textAlign: 'left',
+                  transition: 'all 0.15s', marginBottom: '2px',
+                }}>
+                  {tab.icon} {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Settings Content */}
+            <div style={{ flex: 1 }}>
+              {/* Posting Sets */}
+              {activeTab === 'posting-sets' && (
+                <div style={{
+                  background: 'var(--bg-card)', borderRadius: '12px',
+                  border: '1px solid var(--border-default)', padding: '24px',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                    <div>
+                      <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>Posting Sets</h3>
+                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                        Group posts with specific posting schedules
+                      </p>
+                    </div>
+                    <button style={{
+                      display: 'flex', alignItems: 'center', gap: '6px',
+                      padding: '8px 14px', borderRadius: '8px', border: 'none',
+                      background: '#8B5CF6', color: 'white', fontSize: '12px', cursor: 'pointer',
+                    }}>
+                      <Plus size={14} /> Create Set
+                    </button>
+                  </div>
+                  <div style={{
+                    textAlign: 'center', padding: '40px', color: 'var(--text-muted)',
+                    fontSize: '13px', borderRadius: '8px', background: 'var(--bg-elevated)',
+                  }}>
+                    <Layers size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
+                    <p>No posting sets yet. Create one to organize your posting schedule.</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Signatures */}
+              {activeTab === 'signatures' && (
+                <div style={{
+                  background: 'var(--bg-card)', borderRadius: '12px',
+                  border: '1px solid var(--border-default)', padding: '24px',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                    <div>
+                      <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>Signatures</h3>
+                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                        Auto-append text or hashtags to your posts
+                      </p>
+                    </div>
+                    <button style={{
+                      display: 'flex', alignItems: 'center', gap: '6px',
+                      padding: '8px 14px', borderRadius: '8px', border: 'none',
+                      background: '#8B5CF6', color: 'white', fontSize: '12px', cursor: 'pointer',
+                    }}>
+                      <Plus size={14} /> Add Signature
+                    </button>
+                  </div>
+                  <div style={{
+                    textAlign: 'center', padding: '40px', color: 'var(--text-muted)',
+                    fontSize: '13px', borderRadius: '8px', background: 'var(--bg-elevated)',
+                  }}>
+                    <FileSignature size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
+                    <p>No signatures yet. Add one to auto-append text to your posts.</p>
+                  </div>
+                </div>
+              )}
+
+              {/* RSS Auto-Post */}
+              {activeTab === 'rss' && (
+                <div style={{
+                  background: 'var(--bg-card)', borderRadius: '12px',
+                  border: '1px solid var(--border-default)', padding: '24px',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                    <div>
+                      <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>RSS Auto-Post</h3>
+                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                        Automatically create posts from RSS feeds
+                      </p>
+                    </div>
+                    <button style={{
+                      display: 'flex', alignItems: 'center', gap: '6px',
+                      padding: '8px 14px', borderRadius: '8px', border: 'none',
+                      background: '#8B5CF6', color: 'white', fontSize: '12px', cursor: 'pointer',
+                    }}>
+                      <Plus size={14} /> Add Feed
+                    </button>
+                  </div>
+                  <div style={{
+                    textAlign: 'center', padding: '40px', color: 'var(--text-muted)',
+                    fontSize: '13px', borderRadius: '8px', background: 'var(--bg-elevated)',
+                  }}>
+                    <Rss size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
+                    <p>No RSS feeds configured. Add a feed URL to auto-post content.</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Post Delays */}
+              {activeTab === 'delays' && (
+                <div style={{
+                  background: 'var(--bg-card)', borderRadius: '12px',
+                  border: '1px solid var(--border-default)', padding: '24px',
+                }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>Post Delays</h3>
+                  <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '20px' }}>
+                    Set minimum delay between posts per channel to avoid spam detection
+                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <label style={{ fontSize: '13px', color: 'var(--text-secondary)', minWidth: '120px' }}>Default Delay</label>
+                      <input type="number" defaultValue={5} min={0} max={120} style={{
+                        width: '100px', padding: '8px 12px', borderRadius: '8px',
+                        border: '1px solid var(--border-default)', background: 'var(--bg-main)',
+                        color: 'var(--text-primary)', fontSize: '13px', outline: 'none',
+                      }} />
+                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>minutes</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <label style={{ fontSize: '13px', color: 'var(--text-secondary)', minWidth: '120px' }}>Max Posts/Hour</label>
+                      <input type="number" defaultValue={10} min={1} max={100} style={{
+                        width: '100px', padding: '8px 12px', borderRadius: '8px',
+                        border: '1px solid var(--border-default)', background: 'var(--bg-main)',
+                        color: 'var(--text-primary)', fontSize: '13px', outline: 'none',
+                      }} />
+                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>per channel</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Cross Posting */}
+              {activeTab === 'cross-posting' && (
+                <div style={{
+                  background: 'var(--bg-card)', borderRadius: '12px',
+                  border: '1px solid var(--border-default)', padding: '24px',
+                }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>Cross Posting</h3>
+                  <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '20px' }}>
+                    Automatically publish to multiple platforms when posting to one
+                  </p>
+                  <div style={{
+                    textAlign: 'center', padding: '40px', color: 'var(--text-muted)',
+                    fontSize: '13px', borderRadius: '8px', background: 'var(--bg-elevated)',
+                  }}>
+                    <Share2 size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
+                    <p>No cross-posting rules configured. Set up rules to auto-publish across platforms.</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Webhooks */}
+              {activeTab === 'webhooks' && (
+                <div style={{
+                  background: 'var(--bg-card)', borderRadius: '12px',
+                  border: '1px solid var(--border-default)', padding: '24px',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                    <div>
+                      <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>Webhooks</h3>
+                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                        Send HTTP notifications to external services
+                      </p>
+                    </div>
+                    <button style={{
+                      display: 'flex', alignItems: 'center', gap: '6px',
+                      padding: '8px 14px', borderRadius: '8px', border: 'none',
+                      background: '#8B5CF6', color: 'white', fontSize: '12px', cursor: 'pointer',
+                    }}>
+                      <Plus size={14} /> Add Webhook
+                    </button>
+                  </div>
+                  <div style={{
+                    textAlign: 'center', padding: '40px', color: 'var(--text-muted)',
+                    fontSize: '13px', borderRadius: '8px', background: 'var(--bg-elevated)',
+                  }}>
+                    <Webhook size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
+                    <p>No webhooks configured.</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Customer Groups */}
+              {activeTab === 'groups' && (
+                <div style={{
+                  background: 'var(--bg-card)', borderRadius: '12px',
+                  border: '1px solid var(--border-default)', padding: '24px',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                    <div>
+                      <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>Customer Groups</h3>
+                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                        Group your channels for organized management
+                      </p>
+                    </div>
+                    <button style={{
+                      display: 'flex', alignItems: 'center', gap: '6px',
+                      padding: '8px 14px', borderRadius: '8px', border: 'none',
+                      background: '#8B5CF6', color: 'white', fontSize: '12px', cursor: 'pointer',
+                    }}>
+                      <Plus size={14} /> Create Group
+                    </button>
+                  </div>
+                  <div style={{
+                    textAlign: 'center', padding: '40px', color: 'var(--text-muted)',
+                    fontSize: '13px', borderRadius: '8px', background: 'var(--bg-elevated)',
+                  }}>
+                    <Users size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
+                    <p>No customer groups yet.</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

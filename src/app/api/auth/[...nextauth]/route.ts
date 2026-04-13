@@ -1,5 +1,6 @@
 import NextAuth from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
+import FacebookProvider from "next-auth/providers/facebook";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { supabase } from "@/lib/supabase";
 import { cookies, headers } from "next/headers";
@@ -38,6 +39,29 @@ export const authOptions = {
                     response_type: "code",
                 },
             },
+            allowDangerousEmailAccountLinking: true,
+        }),
+        FacebookProvider({
+            clientId: process.env.META_CLIENT_ID as string,
+            clientSecret: process.env.META_CLIENT_SECRET as string,
+            authorization: {
+                params: {
+                    scope: [
+                        "public_profile",
+                        "email",
+                        "pages_show_list",
+                        "pages_read_engagement",
+                        "pages_read_user_content",
+                        "pages_manage_posts",
+                        "instagram_basic",
+                        "instagram_manage_insights",
+                        "instagram_content_publish",
+                    ].join(","),
+                },
+                url: "https://www.facebook.com/v21.0/dialog/oauth",
+            },
+            token: "https://graph.facebook.com/v21.0/oauth/access_token",
+            userinfo: "https://graph.facebook.com/v21.0/me?fields=id,name,email,picture.type(large)",
             allowDangerousEmailAccountLinking: true,
         }),
         CredentialsProvider({
@@ -241,6 +265,8 @@ export const authOptions = {
                     token.googleAccessToken = account.access_token;
                     token.googleRefreshToken = account.refresh_token;
                     token.googleExpiresAt = account.expires_at;
+                } else if (account.provider === 'facebook') {
+                    token.metaAccessToken = account.access_token;
                 } else if (account.provider === 'credentials') {
                     token.vikdashId = user?.vikdashId || user?.id;
                 }
@@ -326,6 +352,8 @@ export const authOptions = {
                 // Quick check: which providers are connected
                 providers: {
                     google: !!token.googleAccessToken,
+                    meta: !!token.metaAccessToken,
+                    facebook: !!token.metaAccessToken,
                     credentials: token.provider === 'credentials'
                 },
                 vikdashId: token.vikdashId

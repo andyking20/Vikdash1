@@ -239,11 +239,18 @@ export async function POST(request: Request) {
             console.log(`[Marko v6] ⚠️ No savedProfiles received from frontend`);
         }
 
-        // 2a. Own brand: Do NOT fallback to OAuth Sources!
-        // As per new requirements, Insights MUST be the single source of truth for owned brands.
-        if (isAskingAboutOwnBrand) {
-            if (!insightsProfilesData || insightsProfilesData.length < 50) {
-                console.log(`[Marko v6] Insights data is thin, but skipping Sources/OAuth fallback per user requirement.`);
+        // 2a. Own brand: USE OAUTH CONNECTED ACCOUNTS AS PRIMARY SOURCE!
+        // As per the latest requirements, if the user has connected their own accounts via OAuth, we must use that live data.
+        // If they are not connected, we fallback to the "manual method" (Insights Profiles).
+        if (isAskingAboutOwnBrand || hasSavedProfiles) {
+            console.log(`[Marko v6] Attempting to fetch live Connected OAuth Accounts data...`);
+            connectedAccountsData = await fetchConnectedAccountsDirect(session, request);
+            
+            if (!connectedAccountsData || connectedAccountsData.includes('has no connected social media accounts')) {
+                console.log(`[Marko v6] User is NOT connected via OAuth. Falling back to manual Insights method.`);
+                connectedAccountsData = ''; // Reset so we rely on insightsProfilesData
+            } else {
+                console.log(`[Marko v6] ✅ Live OAuth data fetched (${connectedAccountsData.length} chars).`);
             }
         }
 
@@ -273,25 +280,36 @@ export async function POST(request: Request) {
         // ── Step 5: Build conversation ──
         let dataSection = '';
 
-        // *** ALWAYS inject Insights data when available (regardless of detection) ***
-        if (insightsProfilesData && insightsProfilesData.length > 50) {
-            console.log(`[Marko v6] ✅ INJECTING Insights data into AI prompt (${insightsProfilesData.length} chars)`);
-            dataSection += `\n\n═══ 📊 USER'S OWN BRAND PROFILES (FROM INSIGHTS SECTION) ═══
-IMPORTANT: The data below is from the user's OWN BRAND profiles that they have manually saved.
+        // *** ALWAYS inject Live Connected Accounts data or manual Insights data when available ***
+        if (connectedAccountsData && connectedAccountsData.length > 50) {
+            console.log(`[Marko v6] ✅ INJECTING Connected OAuth Accounts data into AI prompt`);
+            dataSection += `\n\n═══ 📊 USER'S CONNECTED LIVE OAUTH ACCOUNTS ═══
+IMPORTANT: The data below represents the user's ACTUAL LIVE connected accounts (Meta, Google, etc.).
+- IF the user asks to analyze their own accounts/brand or report, use THIS precise LIVE data.
+- IN THAT CASE: present in markdown tables and use all metrics available.
+- IGNORE manual profiles if this live data answers the question.
+- HOWEVER, IF the user is asking a general question, just answer their actual question normally.
+
+HERE IS THE USER'S LIVE ACCOUNT DATA:
+${connectedAccountsData}`;
+        } else if (insightsProfilesData && insightsProfilesData.length > 50) {
+            console.log(`[Marko v6] ✅ INJECTING manual Insights data into AI prompt (${insightsProfilesData.length} chars)`);
+            dataSection += `\n\n═══ 📊 USER'S OWN BRAND PROFILES (FROM MANUAL INSIGHTS) ═══
+IMPORTANT: The data below is from the user's OWN BRAND profiles that they have manually saved because they haven't connected their accounts officially yet.
 - IF the user asks to analyze their own accounts/brand, immediately generate the report using this data.
 - IN THAT CASE: present in markdown tables and use all metrics available.
-- HOWEVER, IF the user is asking a general question (e.g. "What are the best marketing tools?"), you should IGNORE this data and just answer their actual question normally!
+- HOWEVER, IF the user is asking a general question, you should IGNORE this data and just answer their actual question normally!
 
 HERE IS THE USER'S OWN BRAND DATA:
 ${insightsProfilesData}`;
         } else {
-            console.log(`[Marko v6] ❌ No Insights data to inject (length: ${insightsProfilesData?.length || 0})`);
+            console.log(`[Marko v6] ❌ No Own Brand data to inject`);
         }
 
         // No data at all for own brand query
-        if (isAskingAboutOwnBrand && !externalBrand && (!insightsProfilesData || insightsProfilesData.length < 50)) {
+        if (isAskingAboutOwnBrand && !externalBrand && !connectedAccountsData && (!insightsProfilesData || insightsProfilesData.length < 50)) {
             console.log(`[Marko v6] ❌ NO DATA AT ALL (OWN BRAND) — injecting smart fallback prompt`);
-            dataSection += `\n\n═══ SYSTEM NOTE on DATA ═══\nThe user has NOT connected any profiles in the Insights platform. \nIF their query is explicitly asking for a report/analytics of their accounts, respond exactly with "You haven't connected any accounts in your VikDash Insights platform yet. Please share the link or username of the account you need the analytics report for, and I will analyze it directly."\nHOWEVER, if they are just chatting normally, asking general marketing questions, or talking about other topics, ignore this missing data issue and behave as a helpful, intelligent AI assistant to answer their question fully. Do NOT make up analytics data.`;
+            dataSection += `\n\n═══ SYSTEM NOTE on DATA ═══\nThe user has NOT connected any accounts via the platform OR added any manual profiles. \nIF their query is explicitly asking for a report/analytics of their accounts, respond exactly with "You haven't connected your social media accounts to VikDash yet. Please connect your accounts via the platforms first, or use the manual method to save profiles so I can analyze them."\nHOWEVER, if they are just chatting normally, ignore this and answer their question fully. Do NOT make up analytics data.`;
         }
 
         // No data at all for external brand query

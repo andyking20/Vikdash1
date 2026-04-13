@@ -1,0 +1,297 @@
+'use client';
+
+// ============================================================
+// VikDash Scheduling — Channel Sidebar Component
+// Premium design with real platform logos
+// © VikDash. All rights reserved.
+// ============================================================
+
+import React, { useState } from 'react';
+import { Plus, X, Check, Wifi } from 'lucide-react';
+import PlatformLogo from '@/components/scheduling/PlatformLogo';
+import type { Channel, PlatformId } from '@/types/scheduling';
+import { PLATFORM_CONFIGS, ACTIVE_PLATFORMS, COMING_SOON_PLATFORMS } from '@/types/scheduling';
+
+interface ChannelSidebarProps {
+  channels: Channel[];
+  onAddChannel: (platformId: PlatformId, name: string, handle: string) => void;
+  onRemoveChannel: (id: string) => void;
+  onCreatePost: () => void;
+  selectedChannelIds: string[];
+  onToggleChannel: (id: string) => void;
+}
+
+export default function ChannelSidebar({
+  channels, onAddChannel, onRemoveChannel, onCreatePost, selectedChannelIds, onToggleChannel,
+}: ChannelSidebarProps) {
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [addStep, setAddStep] = useState<'select' | 'details'>('select');
+  const [selectedPlatform, setSelectedPlatform] = useState<PlatformId | null>(null);
+  const [accountName, setAccountName] = useState('');
+  const [accountHandle, setAccountHandle] = useState('');
+
+  const handleAddChannel = () => {
+    if (selectedPlatform && accountName) {
+      onAddChannel(selectedPlatform, accountName, accountHandle || `@${accountName.toLowerCase().replace(/\s+/g, '')}`);
+      setShowAddModal(false);
+      setAddStep('select');
+      setSelectedPlatform(null);
+      setAccountName('');
+      setAccountHandle('');
+    }
+  };
+
+  return (
+    <>
+      <div style={{
+        width: '240px',
+        minWidth: '240px',
+        background: 'var(--bg-sidebar)',
+        borderRight: '1px solid var(--border-default)',
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        overflow: 'hidden',
+      }}>
+        {/* Header */}
+        <div style={{ padding: '16px', borderBottom: '1px solid var(--border-default)' }}>
+          <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
+            Channels
+          </h3>
+          <p style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+            {channels.length} connected
+          </p>
+        </div>
+
+        {/* Channel List */}
+        <div style={{ flex: 1, overflow: 'auto', padding: '8px' }}>
+          {channels.map(channel => {
+            const config = PLATFORM_CONFIGS[channel.platformId];
+            const isSelected = selectedChannelIds.includes(channel.id);
+
+            return (
+              <div
+                key={channel.id}
+                onClick={() => onToggleChannel(channel.id)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  background: isSelected ? `${config.color}15` : 'transparent',
+                  border: `1px solid ${isSelected ? `${config.color}40` : 'transparent'}`,
+                  marginBottom: '4px',
+                  transition: 'all 0.15s',
+                }}
+                onMouseEnter={(e) => { if (!isSelected) e.currentTarget.style.background = 'var(--bg-hover)'; }}
+                onMouseLeave={(e) => { if (!isSelected) e.currentTarget.style.background = 'transparent'; }}
+              >
+                <PlatformLogo platformId={channel.platformId} size={28} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{
+                    fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)',
+                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                  }}>
+                    {channel.accountName}
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                    {config.name}
+                  </div>
+                </div>
+                <div style={{
+                  width: '8px', height: '8px', borderRadius: '50%',
+                  background: channel.isActive ? '#22C55E' : '#EF4444',
+                  flexShrink: 0,
+                }} />
+              </div>
+            );
+          })}
+
+          {channels.length === 0 && (
+            <div style={{ padding: '20px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+              No channels connected yet. Add your first channel to start scheduling!
+            </div>
+          )}
+        </div>
+
+        {/* Action Buttons */}
+        <div style={{ padding: '12px', borderTop: '1px solid var(--border-default)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <button onClick={() => setShowAddModal(true)} style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+            padding: '10px', borderRadius: '8px', border: '1px solid var(--border-default)',
+            background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: '12px',
+            fontWeight: 500, cursor: 'pointer', transition: 'all 0.15s',
+          }}>
+            <Wifi size={14} /> Add Channel
+          </button>
+          <button onClick={onCreatePost} style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+            padding: '10px', borderRadius: '8px', border: 'none',
+            background: '#8B5CF6', color: 'white', fontSize: '12px',
+            fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s',
+          }}>
+            <Plus size={14} /> Create New Post
+          </button>
+        </div>
+      </div>
+
+      {/* ── Add Channel Modal ── */}
+      {showAddModal && (
+        <div onClick={() => setShowAddModal(false)} style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)',
+          zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px',
+        }}>
+          <div onClick={(e) => e.stopPropagation()} style={{
+            width: '100%', maxWidth: '520px', maxHeight: '80vh', overflow: 'auto',
+            background: 'var(--bg-card)', borderRadius: '16px',
+            border: '1px solid var(--border-default)', boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
+          }}>
+            {/* Modal Header */}
+            <div style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              padding: '20px 24px', borderBottom: '1px solid var(--border-default)',
+            }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                {addStep === 'select' ? 'Select Platform' : `Connect ${PLATFORM_CONFIGS[selectedPlatform!]?.name}`}
+              </h3>
+              <button onClick={() => setShowAddModal(false)} style={{
+                background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer',
+              }}>
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Step 1: Select Platform */}
+            {addStep === 'select' && (
+              <div style={{ padding: '20px 24px' }}>
+                <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '16px' }}>
+                  Choose a platform to connect your account
+                </p>
+
+                <div style={{ marginBottom: '20px' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    Active Platforms
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                    {ACTIVE_PLATFORMS.map(pid => {
+                      const cfg = PLATFORM_CONFIGS[pid];
+                      return (
+                        <button
+                          key={pid}
+                          onClick={() => { setSelectedPlatform(pid); setAddStep('details'); }}
+                          style={{
+                            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px',
+                            padding: '16px 8px', borderRadius: '12px',
+                            border: '1px solid var(--border-default)',
+                            background: 'var(--bg-elevated)', cursor: 'pointer',
+                            transition: 'all 0.2s', color: 'var(--text-primary)',
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.borderColor = cfg.color;
+                            e.currentTarget.style.background = `${cfg.color}11`;
+                            e.currentTarget.style.transform = 'translateY(-2px)';
+                            e.currentTarget.style.boxShadow = `0 4px 12px ${cfg.color}22`;
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.borderColor = 'var(--border-default)';
+                            e.currentTarget.style.background = 'var(--bg-elevated)';
+                            e.currentTarget.style.transform = 'translateY(0)';
+                            e.currentTarget.style.boxShadow = 'none';
+                          }}
+                        >
+                          <PlatformLogo platformId={pid} size={36} />
+                          <span style={{ fontSize: '12px', fontWeight: 500 }}>{cfg.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    Coming Soon
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+                    {COMING_SOON_PLATFORMS.map(pid => {
+                      const cfg = PLATFORM_CONFIGS[pid];
+                      return (
+                        <div key={pid} style={{
+                          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px',
+                          padding: '12px 6px', borderRadius: '10px',
+                          border: '1px solid var(--border-default)',
+                          background: 'var(--bg-elevated)', opacity: 0.4, cursor: 'not-allowed',
+                        }}>
+                          <PlatformLogo platformId={pid} size={24} />
+                          <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{cfg.name}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Step 2: Account Details */}
+            {addStep === 'details' && selectedPlatform && (
+              <div style={{ padding: '20px 24px' }}>
+                <div style={{
+                  display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px',
+                  padding: '14px', borderRadius: '12px',
+                  background: `${PLATFORM_CONFIGS[selectedPlatform].color}0D`,
+                  border: `1px solid ${PLATFORM_CONFIGS[selectedPlatform].color}33`,
+                }}>
+                  <PlatformLogo platformId={selectedPlatform} size={40} />
+                  <div>
+                    <div style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                      {PLATFORM_CONFIGS[selectedPlatform].name}
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                      Enter your account details to connect
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', textAlign: 'center', padding: '10px 0' }}>
+                  <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                     You are about to securely connect your {PLATFORM_CONFIGS[selectedPlatform].name} account.<br/><br/>
+                     VikDash will request permission to authenticate and automatically schedule content on your behalf. We will never post without your explicit calendar scheduling.
+                  </p>
+                </div>
+
+                <div style={{ display: 'flex', gap: '8px', marginTop: '20px' }}>
+                  <button onClick={() => { setAddStep('select'); setSelectedPlatform(null); }} style={{
+                    flex: 1, padding: '10px', borderRadius: '8px',
+                    border: '1px solid var(--border-default)', background: 'var(--bg-elevated)',
+                    color: 'var(--text-primary)', fontSize: '13px', cursor: 'pointer',
+                  }}>
+                    Back
+                  </button>
+                  <button onClick={() => {
+                      let routeMap: Record<string, string> = {
+                          'instagram': 'meta',
+                          'facebook': 'meta',
+                          'threads': 'meta',
+                          'youtube': 'youtube',
+                          'tiktok': 'tiktok',
+                          'x': 'twitter',
+                      };
+                      window.location.href = '/api/scheduling/oauth/' + (routeMap[selectedPlatform] || selectedPlatform);
+                  }} style={{
+                    flex: 1, padding: '10px', borderRadius: '8px', border: 'none',
+                    background: PLATFORM_CONFIGS[selectedPlatform].color, color: 'white',
+                    fontSize: '13px', fontWeight: 600, cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+                  }}>
+                    <Check size={14} /> Connect via OAuth
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

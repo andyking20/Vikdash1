@@ -1,0 +1,132 @@
+{
+  "channels": [
+    {
+      "userId": "user@vikdash.com",
+      "platformId": "youtube",
+      "accountName": "hjjhh",
+      "accountHandle": "tujj",
+      "isActive": true,
+      "metadata": {},
+      "id": "1775887790268_dqa0i47g4",
+      "connectedAt": "2026-04-11T06:09:50.268Z"
+    },
+    {
+      "userId": "user@vikdash.com",
+      "platformId": "instagram",
+      "accountName": "x",
+      "accountHandle": "x",
+      "isActive": true,
+      "metadata": {},
+      "id": "1775889690204_ikbyx8fyc",
+      "connectedAt": "2026-04-11T06:41:30.204Z"
+    }
+  ],
+  "posts": [
+    {
+      "userId": "user@vikdash.com",
+      "title": "",
+      "content": {
+        "text": "tgtf",
+        "media": [],
+        "hashtags": [],
+        "mentions": []
+      },
+      "platformOverrides": [],
+      "channelIds": [
+        "1775887790268_dqa0i47g4"
+      ],
+      "status": "scheduled",
+      "scheduledAt": "2026-04-04T20:30:00.000Z",
+      "tags": [],
+      "id": "1775973991402_00tggc7h4",
+      "createdAt": "2026-04-12T06:06:31.402Z",
+      "updatedAt": "2026-04-12T06:06:31.402Z"
+    },
+    {
+      "userId": "user@vikdash.com",
+      "title": "",
+      "content": {
+        "text": "68o6uio8o",
+        "media": [],
+        "hashtags": [],
+        "mentions": []
+      },
+      "platformOverrides": [],
+      "channelIds": [
+        "1775887790268_dqa0i47g4"
+      ],
+      "status": "scheduled",
+      "tags": [],
+      "id": "1775974212535_jbbygs7x4",
+      "createdAt": "2026-04-12T06:10:12.535Z",
+      "updatedAt": "2026-04-12T06:10:12.535Z"
+    },
+    {
+      "userId": "user@vikdash.com",
+      "title": "",
+      "content": {
+        "text": " op;oopo;op",
+        "media": [],
+        "hashtags": [],
+        "mentions": []
+      },
+      "platformOverrides": [],
+      "channelIds": [
+        "1775887790268_dqa0i47g4"
+      ],
+      "status": "scheduled",
+      "scheduledAt": "2026-04-05T19:30:00.000Z",
+      "tags": [],
+      "id": "1775974221606_yhqs0t6lo",
+      "createdAt": "2026-04-12T06:10:21.606Z",
+      "updatedAt": "2026-04-12T06:10:21.606Z"
+    },
+    {
+      "userId": "user@vikdash.com",
+      "title": "",
+      "content": {
+        "text": " l kl;k;l;kl;l;l",
+        "media": [],
+        "hashtags": [],
+        "mentions": []
+      },
+      "platformOverrides": [],
+      "channelIds": [
+        "1775887790268_dqa0i47g4"
+      ],
+      "status": "draft",
+      "tags": [],
+      "id": "1775974242083_ygx5zw2ou",
+      "createdAt": "2026-04-12T06:10:42.083Z",
+      "updatedAt": "2026-04-12T06:10:42.083Z"
+    },
+    {
+      "userId": "user@vikdash.com",
+      "title": "",
+      "content": {
+        "text": "ljlklllk",
+        "media": [],
+        "hashtags": [],
+        "mentions": [],
+        "firstComment": "kkklkl ;kl;;;l;;"
+      },
+      "platformOverrides": [],
+      "channelIds": [
+        "1775887790268_dqa0i47g4"
+      ],
+      "status": "scheduled",
+      "scheduledAt": "2026-04-06T18:30:00.000Z",
+      "tags": [],
+      "id": "1775974271605_iw9p2nk9t",
+      "createdAt": "2026-04-12T06:11:11.605Z",
+      "updatedAt": "2026-04-12T06:11:11.605Z"
+    }
+  ],
+  "postingSets": [],
+  "signatures": [],
+  "rssFeeds": [],
+  "plugs": [],
+  "webhooks": [],
+  "customerGroups": [],
+  "tags": []
+}
