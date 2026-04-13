@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
 import Sidebar from '@/components/Sidebar';
@@ -65,7 +65,7 @@ export default function SourcesPage() {
 
     // We treat some sources as 'connected' inherently if the user logged in with the corresponding provider
     const isGoogleSource = (id: string) => ['google-ads', 'ga4', 'google-sheets', 'youtube'].includes(id);
-    const isMetaSource = (id: string) => ['facebook-ads', 'facebook-lead', 'facebook-pages', 'instagram'].includes(id);
+    const isMetaSource = (id: string) => ['facebook-ads', 'facebook-lead', 'facebook-pages', 'instagram', 'threads'].includes(id);
 
     const isSourceConnected = (id: string) => {
         if (sessionAny?.provider === 'google' && isGoogleSource(id)) return true;
@@ -93,6 +93,7 @@ export default function SourcesPage() {
                 { id: 'tiktok', name: 'TikTok', connected: isSourceConnected('tiktok'), badge: isSourceConnected('tiktok') ? 'Connected' : undefined },
                 { id: 'facebook-pages', name: 'Facebook Pages', connected: isSourceConnected('facebook-pages'), badge: isSourceConnected('facebook-pages') ? 'Connected' : undefined },
                 { id: 'twitter', name: 'X (Twitter)', connected: isSourceConnected('twitter'), badge: isSourceConnected('twitter') ? 'Connected' : undefined },
+                { id: 'threads', name: 'Threads', connected: isSourceConnected('threads'), badge: isSourceConnected('threads') ? 'Connected' : undefined },
             ],
         },
     ];
@@ -129,9 +130,9 @@ export default function SourcesPage() {
             return;
         }
 
-        // If the source is part of the Meta ecosystem
+        // If the source is part of the Meta ecosystem — use the scheduling OAuth route
         if (isMetaSource(connectingSource.id)) {
-            signIn('facebook', { callbackUrl: '/sources' });
+            window.location.href = `/api/scheduling/oauth/meta?redirect=${encodeURIComponent('/sources')}`;
             return;
         }
 

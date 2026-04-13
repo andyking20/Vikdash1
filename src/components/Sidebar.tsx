@@ -42,8 +42,8 @@ const Sidebar: React.FC = () => {
         { icon: <SpacesIcon />, label: 'Workplaces', href: '/spaces', badge: 'New' },
         { icon: <ReportsIcon />, label: 'Reports', href: '/reports' },
         { icon: <AnalyzerIcon />, label: 'Public Analyzer', href: '/public/analyzer', badge: 'Free' },
-        { icon: <MarkoIcon />, label: 'Marko AI', href: '/marko', badge: 'AI' }
-        // { icon: <ScheduleIcon />, label: 'Schedule', href: '/schedule', badge: 'New' }
+        { icon: <MarkoIcon />, label: 'Marko AI', href: '/marko', badge: 'AI' },
+        { icon: <ScheduleIcon />, label: 'Scheduler', href: '/schedule', badge: 'New' }
     ];
 
     const adsItems: NavItem[] = [
@@ -103,7 +103,7 @@ const Sidebar: React.FC = () => {
                             <Link
                                 key={item.href}
                                 href={item.href}
-                                className={`nav-link ${pathname === item.href ? 'glass-nav-active' : ''}`}
+                                className={`nav-link ${pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href)) ? 'glass-nav-active' : ''}`}
                                 style={{
                                     display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', borderRadius: '12px', marginBottom: '4px',
                                     background: pathname === item.href ? 'inherit' : 'transparent',

@@ -5,10 +5,14 @@ export async function GET(
     { params }: { params: Promise<{ platform: string }> }
 ) {
     const { platform } = await params;
+    const dest = request.nextUrl.searchParams.get('redirect') || '/schedule/settings';
     
     // In production, you would generate a random state string and store it in a cookie/session
     // to prevent CSRF attacks. Here we just use a dummy 'vikdash_state' for the tutorial.
-    const state = 'vikdash_state_' + Math.random().toString(36).substring(7);
+    let state = 'vikdash_state_' + Math.random().toString(36).substring(7);
+    
+    // Encode our destination into the state for routing after completion
+    state += `__dest_${Buffer.from(dest).toString('base64')}`;
 
     let redirectUrl = '';
 

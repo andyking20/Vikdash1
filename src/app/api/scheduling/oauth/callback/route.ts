@@ -19,7 +19,9 @@ export async function GET(request: NextRequest) {
         return new NextResponse(renderHTML(
             '❌ OAuth Authorization Failed',
             `Error: ${error}. ${errorDescription || 'Please try again.'}`,
-            'error'
+            'error',
+            undefined,
+            '/schedule/settings'
         ), { headers: { 'Content-Type': 'text/html' } });
     }
 
@@ -27,13 +29,24 @@ export async function GET(request: NextRequest) {
         return new NextResponse(renderHTML(
             '❌ No Authorization Code',
             'No authorization code returned from provider. Please try connecting again.',
-            'error'
+            'error',
+            undefined,
+            '/schedule/settings'
         ), { headers: { 'Content-Type': 'text/html' } });
     }
 
     // Detect platform from state parameter
     const platform = detectPlatform(state || '');
-    console.log(`[OAuth Callback] Received code for platform: ${platform}, state: ${state}`);
+    
+    // Parse redirect destination from state (encoded as __dest_base64)
+    let redirectDest = '/schedule/settings';
+    if (state && state.includes('__dest_')) {
+        try {
+            const destPart = state.split('__dest_')[1];
+            redirectDest = Buffer.from(destPart, 'base64').toString('utf-8') || '/schedule/settings';
+        } catch { /* fallback */ }
+    }
+    console.log(`[OAuth Callback] Received code for platform: ${platform}, redirect: ${redirectDest}`);
 
     // Get the logged-in user's email for saving the token
     let userEmail = '';
@@ -129,7 +142,8 @@ export async function GET(request: NextRequest) {
             `✅ ${platformLabel} Connected Successfully!`,
             `Your ${platformLabel} account has been securely linked to VikDash. Analytics, insights, and scheduling are now active for this account.`,
             'success',
-            tokenData.access_token ? tokenData.access_token.substring(0, 15) + '...' : 'secured'
+            tokenData.access_token ? tokenData.access_token.substring(0, 15) + '...' : 'secured',
+            redirectDest
         ), { headers: { 'Content-Type': 'text/html' } });
 
     } catch (err: any) {
@@ -137,7 +151,9 @@ export async function GET(request: NextRequest) {
         return new NextResponse(renderHTML(
             '❌ Token Exchange Failed',
             `Could not complete the connection: ${err.message}. Please try again.`,
-            'error'
+            'error',
+            undefined,
+            redirectDest
         ), { headers: { 'Content-Type': 'text/html' } });
     }
 }
@@ -234,7 +250,8 @@ async function exchangeTikTokToken(code: string, request: NextRequest): Promise<
 // ═══════════════════════════════════════════
 // HTML Renderer
 // ═══════════════════════════════════════════
-function renderHTML(title: string, message: string, status: 'success' | 'error', tokenPreview?: string): string {
+function renderHTML(title: string, message: string, status: 'success' | 'error', tokenPreview?: string, redirectTo?: string): string {
+    const redirectPath = redirectTo || '/schedule/settings';
     const color = status === 'success' ? '#00E676' : '#ff5252';
     const icon = status === 'success' ? '✅' : '❌';
     
@@ -298,7 +315,7 @@ function renderHTML(title: string, message: string, status: 'success' | 'error',
             window.opener.postMessage({ type: 'vikdash-oauth-${status}', platform: 'meta' }, '*');
         }
         setTimeout(() => {
-            window.location.href = '/schedule/settings';
+            window.location.href = '${redirectPath}';
         }, 4000);
     </script>
 </body>

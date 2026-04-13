@@ -277,7 +277,7 @@ export default function ChannelSidebar({
                           'tiktok': 'tiktok',
                           'x': 'twitter',
                       };
-                      window.location.href = '/api/scheduling/oauth/' + (routeMap[selectedPlatform] || selectedPlatform);
+                      window.location.href = '/api/scheduling/oauth/' + (routeMap[selectedPlatform] || selectedPlatform) + '?redirect=' + encodeURIComponent('/schedule');
                   }} style={{
                     flex: 1, padding: '10px', borderRadius: '8px', border: 'none',
                     background: PLATFORM_CONFIGS[selectedPlatform].color, color: 'white',
