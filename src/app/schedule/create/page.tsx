@@ -361,40 +361,47 @@ function PostCreatorInner() {
                 </div>
               </div>
 
-              {/* Channel Selection */}
-              <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
-                {channels.map(ch => {
-                  const cfg = PLATFORM_CONFIGS[ch.platformId];
-                  const selected = selectedChannelIds.includes(ch.id);
-                  return (
-                    <button key={ch.id} onClick={() => toggleChannel(ch.id)} style={{
-                      display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 12px',
-                      borderRadius: '20px', border: `1.5px solid ${selected ? cfg.color : 'var(--border-default)'}`,
-                      background: selected ? `${cfg.color}18` : 'transparent',
-                      color: selected ? 'var(--text-primary)' : 'var(--text-muted)',
-                      fontSize: '12px', cursor: 'pointer', transition: 'all 0.15s',
-                    }}>
-                      <PlatformLogo platformId={ch.platformId} size={16} />
-                      <span>{ch.accountName}</span>
-                      {selected && <X size={10} style={{ opacity: 0.5 }} />}
-                    </button>
-                  );
-                })}
-                {channels.length === 0 && (
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    No channels connected. <a href="/schedule" style={{ color: '#8B5CF6' }}>Add one</a>
-                  </span>
-                )}
-              </div>
-
-              {/* Global editing mode */}
-              <div style={{ padding: '8px 20px', borderBottom: '1px solid var(--border-default)', fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(139, 92, 246, 0.05)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <PenSquare size={12} />
-                Global editing mode — changes apply to all selected channels
+              {/* Channel Selection & Routing */}
+              <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)', background: 'var(--bg-main)' }}>
+                <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  Select Channels
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                  {channels.map(ch => {
+                    const cfg = PLATFORM_CONFIGS[ch.platformId];
+                    const selected = selectedChannelIds.includes(ch.id);
+                    return (
+                      <button key={ch.id} onClick={() => toggleChannel(ch.id)} style={{
+                        display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 14px',
+                        borderRadius: '12px', border: `1px solid ${selected ? cfg.color : 'var(--border-default)'}`,
+                        background: selected ? `${cfg.color}15` : 'var(--bg-elevated)',
+                        color: selected ? 'var(--text-primary)' : 'var(--text-secondary)',
+                        fontSize: '13px', fontWeight: 500, cursor: 'pointer', transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                        boxShadow: selected ? `0 0 0 1px ${cfg.color}30` : 'none'
+                      }}>
+                        {ch.avatarUrl ? (
+                          <img src={ch.avatarUrl} style={{ width: 18, height: 18, borderRadius: '4px' }} alt="" />
+                        ) : (
+                          <PlatformLogo platformId={ch.platformId} size={18} />
+                        )}
+                        <span>{ch.accountName}</span>
+                        {selected && <div style={{ width: 6, height: 6, borderRadius: '50%', background: cfg.color, marginLeft: 4 }} />}
+                      </button>
+                    );
+                  })}
+                  <button onClick={() => router.push('/schedule')} style={{
+                    display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 14px',
+                    borderRadius: '12px', border: '1px dashed var(--border-default)',
+                    background: 'transparent', color: '#8B5CF6',
+                    fontSize: '13px', fontWeight: 500, cursor: 'pointer', transition: 'all 0.2s'
+                  }} onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(139, 92, 246, 0.05)'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
+                    <Plus size={14} /> Add Channel
+                  </button>
+                </div>
               </div>
 
               {/* Text Formatting Toolbar */}
-              <div style={{ padding: '8px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', gap: '4px', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ padding: '8px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', gap: '4px', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg-main)' }}>
                 <div style={{ display: 'flex', gap: '2px', position: 'relative' }}>
                   <button onClick={() => formatText('bold')} title="Bold" style={{ padding: '6px 8px', borderRadius: '6px', border: 'none', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', transition: 'all 0.1s' }} onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}><Bold size={15} /></button>
                   <button onClick={() => formatText('underline')} title="Underline" style={{ padding: '6px 8px', borderRadius: '6px', border: 'none', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', transition: 'all 0.1s' }} onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}><Underline size={15} /></button>
@@ -408,10 +415,23 @@ function PostCreatorInner() {
                     </div>
                   )}
                 </div>
-                {/* Character count */}
-                <span style={{ fontSize: '11px', color: charCount > 280 ? '#F59E0B' : 'var(--text-muted)' }}>
-                  {charCount} chars
-                </span>
+                {/* Dynamic Character count */}
+                {(() => {
+                  let limit = 2200; // default IG limit
+                  const activeCh = getSelectedChannels()[0]; // use the primary selected for the warning
+                  if (activeCh) {
+                    if (activeCh.platformId === 'x') limit = 280;
+                    else if (activeCh.platformId === 'threads') limit = 500;
+                    else if (activeCh.platformId === 'facebook') limit = 63206;
+                    else if (activeCh.platformId === 'linkedin') limit = 3000;
+                  }
+                  const isOver = charCount > limit;
+                  return (
+                    <span style={{ fontSize: '11px', fontWeight: 500, color: isOver ? '#EF4444' : charCount > limit * 0.9 ? '#F59E0B' : 'var(--text-muted)' }}>
+                      {charCount} / {limit}
+                    </span>
+                  );
+                })()}
               </div>
 
               {/* Main Text Area */}
@@ -705,39 +725,78 @@ function PostCreatorInner() {
                   const cfg = PLATFORM_CONFIGS[ch?.platformId];
                   if (!ch) return null;
                   return (
-                    <div style={{ borderRadius: '12px', border: '1px solid var(--border-default)', background: 'var(--bg-card)', overflow: 'hidden' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 14px', borderBottom: '1px solid var(--border-default)' }}>
-                        <PlatformLogo platformId={ch.platformId} size={36} />
-                        <div>
-                          <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{ch.accountName}</div>
-                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{ch.accountHandle}</div>
+                    <div style={{ borderRadius: '16px', border: '1px solid var(--border-default)', background: 'var(--bg-card)', overflow: 'hidden', boxShadow: '0 8px 30px rgba(0,0,0,0.3)', position: 'relative' }}>
+                      
+                      {/* Top Bar */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 14px', borderBottom: ch.platformId !== 'instagram' || mediaFiles[0]?.type !== 'video' ? '1px solid var(--border-default)' : 'none', position: ch.platformId === 'instagram' && mediaFiles[0]?.type === 'video' ? 'absolute' : 'relative', top: 0, left: 0, right: 0, zIndex: 10, background: ch.platformId === 'instagram' && mediaFiles[0]?.type === 'video' ? 'linear-gradient(to bottom, rgba(0,0,0,0.6) 0%, transparent 100%)' : 'transparent' }}>
+                        {ch.avatarUrl ? (
+                          <img src={ch.avatarUrl} style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover' }} alt="" />
+                        ) : (
+                          <PlatformLogo platformId={ch.platformId} size={32} />
+                        )}
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: '13px', fontWeight: 600, color: ch.platformId === 'instagram' && mediaFiles[0]?.type === 'video' ? 'white' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ch.accountName}</div>
+                          {ch.platformId !== 'instagram' && <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{ch.accountHandle}</div>}
                         </div>
-                        <div style={{ marginLeft: 'auto', fontSize: '10px', padding: '3px 8px', borderRadius: '4px', background: `${cfg.color}22`, color: cfg.color, fontWeight: 500 }}>
-                          {cfg.name}
-                        </div>
-                      </div>
-                      <div style={{ padding: '14px' }}>
-                        <div style={{ fontSize: '13px', lineHeight: 1.6, color: 'var(--text-primary)', whiteSpace: 'pre-wrap', wordBreak: 'break-word', minHeight: '60px' }}>
-                          {postText || <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Your post content will appear here...</span>}
-                        </div>
-                        {/* Media preview in post */}
-                        {mediaFiles.length > 0 && (
-                          <div style={{ marginTop: '10px', borderRadius: '8px', overflow: 'hidden', maxHeight: '200px' }}>
-                            {mediaFiles[0].type === 'video' ? (
-                              <div style={{ background: '#0a0a1a', padding: '30px', textAlign: 'center' }}>
-                                <FileVideo size={32} style={{ color: '#8B5CF6' }} />
-                                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>{mediaFiles[0].fileName}</div>
-                              </div>
-                            ) : (
-                              <img src={mediaFiles[0].url} alt="" style={{ width: '100%', maxHeight: '200px', objectFit: 'cover' }} />
-                            )}
+                        {ch.platformId !== 'instagram' && mediaFiles[0]?.type !== 'video' && (
+                          <div style={{ fontSize: '10px', padding: '3px 8px', borderRadius: '4px', background: `${cfg.color}22`, color: cfg.color, fontWeight: 500 }}>
+                            {cfg.name}
                           </div>
                         )}
-                        {hashtags && <div style={{ marginTop: '8px', color: '#8B5CF6', fontSize: '12px' }}>{hashtags}</div>}
                       </div>
-                      <div style={{ display: 'flex', gap: '16px', padding: '10px 14px', borderTop: '1px solid var(--border-default)', fontSize: '12px', color: 'var(--text-muted)' }}>
-                        <span>❤️ 0</span><span>💬 0</span><span>🔃 0</span>
-                      </div>
+
+                      {/* Main Post Media & Text */}
+                      {ch.platformId === 'instagram' && mediaFiles[0]?.type === 'video' ? (
+                        // REEL MOCKUP
+                        <div style={{ position: 'relative', width: '100%', aspectRatio: '9/16', background: '#0a0a1a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <FileVideo size={48} style={{ color: '#8B5CF6', opacity: 0.5 }} />
+                          {/* Caption overlaid at bottom */}
+                          <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '60px 16px 20px', background: 'linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 100%)', zIndex: 10 }}>
+                            <div style={{ fontSize: '13px', fontWeight: 600, color: 'white', marginBottom: '6px' }}>{ch.accountHandle || ch.accountName}</div>
+                            <div style={{ fontSize: '13px', lineHeight: 1.4, color: 'rgba(255,255,255,0.9)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                              {postText || 'Caption will appear here...'}
+                            </div>
+                            {hashtags && <div style={{ marginTop: '4px', color: 'white', fontWeight: 600, fontSize: '12px' }}>{hashtags.split(' ')[0]} ...</div>}
+                          </div>
+                           {/* Fake IG Sidebar actions */}
+                          <div style={{ position: 'absolute', right: '12px', bottom: '20px', display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'center', zIndex: 11 }}>
+                            <div style={{ color: 'white', textAlign: 'center' }}><span style={{ fontSize: '20px' }}>♡</span><div style={{ fontSize: '10px' }}>Like</div></div>
+                            <div style={{ color: 'white', textAlign: 'center' }}><MessageSquare size={20} /><div style={{ fontSize: '10px', marginTop:'4px' }}>0</div></div>
+                            <div style={{ color: 'white', textAlign: 'center' }}><span style={{ fontSize: '20px' }}>↗</span><div style={{ fontSize: '10px' }}>Share</div></div>
+                          </div>
+                        </div>
+                      ) : (
+                        // STANDARD POST MOCKUP (FB / LI / X)
+                        <div>
+                          <div style={{ padding: '14px' }}>
+                            <div style={{ fontSize: '14px', lineHeight: 1.6, color: 'var(--text-primary)', whiteSpace: 'pre-wrap', wordBreak: 'break-word', minHeight: mediaFiles.length > 0 ? 'auto' : '60px' }}>
+                              {postText || <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Your post content will appear here...</span>}
+                            </div>
+                            {hashtags && <div style={{ marginTop: '8px', color: ch.platformId === 'x' ? '#1DA1F2' : ch.platformId === 'linkedin' ? '#0A66C2' : '#8B5CF6', fontSize: '13px' }}>{hashtags}</div>}
+                          </div>
+                          
+                          {/* Media preview */}
+                          {mediaFiles.length > 0 && (
+                            <div style={{ borderTop: '1px solid var(--border-default)', borderBottom: '1px solid var(--border-default)', overflow: 'hidden', background: '#0a0a1a' }}>
+                              {mediaFiles[0].type === 'video' ? (
+                                <div style={{ aspectRatio: '16/9', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                                  <FileVideo size={40} style={{ color: '#8B5CF6' }} />
+                                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px' }}>{mediaFiles[0].fileName}</div>
+                                </div>
+                              ) : (
+                                <img src={mediaFiles[0].url} alt="" style={{ width: '100%', maxHeight: '400px', objectFit: 'contain', background: '#000' }} />
+                              )}
+                            </div>
+                          )}
+
+                          {/* Fake Engagement Bar */}
+                          <div style={{ display: 'flex', justifyContent: 'space-around', padding: '12px', borderTop: '1px solid var(--border-default)', fontSize: '13px', color: 'var(--text-muted)', background: 'var(--bg-main)' }}>
+                            <button style={{ background: 'none', border: 'none', color: 'inherit', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}><span>♡</span> Like</button>
+                            <button style={{ background: 'none', border: 'none', color: 'inherit', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}><MessageSquare size={13} /> Comment</button>
+                            <button style={{ background: 'none', border: 'none', color: 'inherit', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}><span>🔃</span> Share</button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })() : previewMode === 'settings' ? (
