@@ -1,96 +1,60 @@
-// ============================================================
-// VikDash Scheduling — Local JSON Database
-// File-based storage with in-memory caching
-// © VikDash. All rights reserved.
-// ============================================================
+import { createClient } from '@supabase/supabase-js';
+import type { Channel, Post, PlatformId, PostStatus, Plug, PostingSet } from '@/types/scheduling';
 
-import * as fs from 'fs';
-import * as path from 'path';
-import type {
-  SchedulingDB, Channel, Post, PostingSet, Signature,
-  RSSFeed, Plug, Webhook, CustomerGroup, PostStatus
-} from '@/types/scheduling';
-
-const DB_PATH = path.join(process.cwd(), '.vikdash_scheduling.json');
-
-const DEFAULT_DB: SchedulingDB = {
-  channels: [],
-  posts: [],
-  postingSets: [],
-  signatures: [],
-  rssFeeds: [],
-  plugs: [],
-  webhooks: [],
-  customerGroups: [],
-  tags: [],
-};
-
-// In-memory cache
-let dbCache: SchedulingDB | null = null;
-
-function readDb(): SchedulingDB {
-  if (dbCache) return dbCache;
-  try {
-    if (fs.existsSync(DB_PATH)) {
-      const raw = fs.readFileSync(DB_PATH, 'utf-8');
-      dbCache = { ...DEFAULT_DB, ...JSON.parse(raw) };
-      return dbCache!;
-    }
-  } catch (e) {
-    console.error('[SchedulingDB] Read error:', e);
-  }
-  dbCache = { ...DEFAULT_DB };
-  return dbCache;
+if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  console.warn('Supabase env vars missing.');
 }
 
-function writeDb(data: SchedulingDB): void {
-  dbCache = data;
-  try {
-    fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2), 'utf-8');
-  } catch (e) {
-    console.error('[SchedulingDB] Write error:', e);
-  }
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://mock.supabase.co';
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'mock';
+export const supabase = createClient(supabaseUrl, supabaseKey);
+
+// ============================================
+// CHANNELS
+// ============================================
+
+export async function getChannels(userId: string): Promise<Channel[]> {
+  const { data, error } = await supabase
+    .from('scheduling_channels')
+    .select('*')
+    .eq('user_id', userId);
+  
+  if (error || !data) return [];
+  
+  return data.map(d => ({
+    id: d.id,
+    userId: d.user_id,
+    platformId: d.platform_id as PlatformId,
+    accountName: d.account_name,
+    accountHandle: d.account_handle,
+    avatarUrl: d.avatar_url,
+    accessToken: d.access_token,
+    refreshToken: d.refresh_token,
+    metadata: d.metadata,
+    isActive: d.is_active,
+    connectedAt: d.connected_at
+  }));
 }
 
-function generateId(): string {
-  return `${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
-}
-
-// ── Channel CRUD ──
-
-export function getChannels(userId: string): Channel[] {
-  const db = readDb();
-  return db.channels.filter(c => c.userId === userId);
-}
-
-export function getChannelById(id: string): Channel | undefined {
-  const db = readDb();
-  return db.channels.find(c => c.id === id);
-}
-
-export function addChannel(channel: Omit<Channel, 'id' | 'connectedAt'>): Channel {
-  const db = readDb();
-  const newChannel: Channel = {
-    ...channel,
-    id: generateId(),
-    connectedAt: new Date().toISOString(),
+export async function addChannel(channel: Omit<Channel, 'id' | 'connectedAt' | 'isActive'>): Promise<Channel> {
+  const newChannel = {
+    id: `ch_${Date.now()}_${Math.random().toString(36).substring(2,9)}`,
+    user_id: channel.userId,
+    platform_id: channel.platformId,
+    account_name: channel.accountName,
+    account_handle: channel.accountHandle,
+    avatar_url: channel.avatarUrl,
+    access_token: channel.accessToken,
+    refresh_token: channel.refreshToken,
+    metadata: channel.metadata || {},
+    is_active: true,
+    connected_at: new Date().toISOString()
   };
-  db.channels.push(newChannel);
-  writeDb(db);
-  return newChannel;
-}
 
-export function updateChannel(id: string, updates: Partial<Channel>): Channel | null {
-  const db = readDb();
-  const idx = db.channels.findIndex(c => c.id === id);
-  if (idx === -1) return null;
-  db.channels[idx] = { ...db.channels[idx], ...updates };
-  writeDb(db);
-  return db.channels[idx];
-}
-
-export function deleteChannel(id: string): boolean {
-  const db = readDb();
+  await supabase.from('scheduling_channels').insert([newChannel]);
+  
+  return {
+    ...channel,
     id: newChannel.id,
     isActive: true,
     connectedAt: newChannel.connected_at
@@ -98,7 +62,6 @@ export function deleteChannel(id: string): boolean {
 }
 
 export async function updateChannel(id: string, updates: Partial<Channel>): Promise<Channel | undefined> {
-  // Mapping camelCase to snake_case for Supabase
   const snaked: any = {};
   if (updates.isActive !== undefined) snaked.is_active = updates.isActive;
   if (updates.accessToken !== undefined) snaked.access_token = updates.accessToken;
@@ -200,248 +163,96 @@ export async function createPost(post: Omit<Post, 'id' | 'createdAt' | 'updatedA
   
   return {
     ...post,
-      title: post.title || post.content.text.slice(0, 50) + '...',
-      start: post.scheduledAt || post.createdAt,
-      end: undefined,
-      channelIds: post.channelIds,
-      platforms,
-      status: post.status,
-      preview: post.content.text.slice(0, 100),
-    };
-  });
-}
-
-// ── PostingSet CRUD ──
-
-export function getPostingSets(userId: string): PostingSet[] {
-  const db = readDb();
-  return db.postingSets.filter(ps => ps.userId === userId);
-}
-
-export function createPostingSet(set: Omit<PostingSet, 'id' | 'createdAt'>): PostingSet {
-  const db = readDb();
-  const newSet: PostingSet = {
-    ...set,
-    id: generateId(),
-    createdAt: new Date().toISOString(),
+    id: newPost.id,
+    createdAt: newPost.created_at,
+    updatedAt: newPost.updated_at
   };
-  db.postingSets.push(newSet);
-  writeDb(db);
-  return newSet;
 }
 
-export function deletePostingSet(id: string): boolean {
-  const db = readDb();
-  const before = db.postingSets.length;
-  db.postingSets = db.postingSets.filter(ps => ps.id !== id);
-  if (db.postingSets.length < before) {
-    writeDb(db);
-    return true;
+export async function updatePost(id: string, updates: Partial<Post>): Promise<Post | undefined> {
+  const snaked: any = {};
+  if (updates.status !== undefined) snaked.status = updates.status;
+  if (updates.scheduledAt !== undefined) snaked.scheduled_at = updates.scheduledAt;
+  if (updates.errorMessage !== undefined) snaked.error_message = updates.errorMessage;
+  if (updates.content) {
+    if (updates.content.text !== undefined) snaked.content_text = updates.content.text;
+    if (updates.content.media !== undefined) snaked.content_media = updates.content.media;
   }
-  return false;
+  
+  await supabase.from('scheduled_posts').update(snaked).eq('id', id);
+  return getPostById(id);
 }
 
-// ── Signature CRUD ──
-
-export function getSignatures(userId: string): Signature[] {
-  const db = readDb();
-  return db.signatures.filter(s => s.userId === userId);
+export async function deletePost(id: string): Promise<boolean> {
+  const { error } = await supabase.from('scheduled_posts').delete().eq('id', id);
+  return !error;
 }
 
-export function createSignature(sig: Omit<Signature, 'id' | 'createdAt'>): Signature {
-  const db = readDb();
-  const newSig: Signature = {
-    ...sig,
-    id: generateId(),
-    createdAt: new Date().toISOString(),
-  };
-  db.signatures.push(newSig);
-  writeDb(db);
-  return newSig;
-}
-
-export function deleteSignature(id: string): boolean {
-  const db = readDb();
-  const before = db.signatures.length;
-  db.signatures = db.signatures.filter(s => s.id !== id);
-  if (db.signatures.length < before) {
-    writeDb(db);
-    return true;
-  }
-  return false;
-}
-
-// ── Plugs CRUD ──
-
-export function getPlugs(userId: string): Plug[] {
-  const db = readDb();
-  return db.plugs.filter(p => p.userId === userId);
-}
-
-export function createPlug(plug: Omit<Plug, 'id' | 'createdAt' | 'executionCount'>): Plug {
-  const db = readDb();
-  const newPlug: Plug = {
-    ...plug,
-    id: generateId(),
-    executionCount: 0,
-    createdAt: new Date().toISOString(),
-  };
-  db.plugs.push(newPlug);
-  writeDb(db);
-  return newPlug;
-}
-
-export function updatePlug(id: string, updates: Partial<Plug>): Plug | null {
-  const db = readDb();
-  const idx = db.plugs.findIndex(p => p.id === id);
-  if (idx === -1) return null;
-  db.plugs[idx] = { ...db.plugs[idx], ...updates };
-  writeDb(db);
-  return db.plugs[idx];
-}
-
-export function deletePlug(id: string): boolean {
-  const db = readDb();
-  const before = db.plugs.length;
-  db.plugs = db.plugs.filter(p => p.id !== id);
-  if (db.plugs.length < before) {
-    writeDb(db);
-    return true;
-  }
-  return false;
-}
-
-// ── RSS CRUD ──
-
-export function getRSSFeeds(userId: string): RSSFeed[] {
-  const db = readDb();
-  return db.rssFeeds.filter(r => r.userId === userId);
-}
-
-export function createRSSFeed(feed: Omit<RSSFeed, 'id' | 'createdAt'>): RSSFeed {
-  const db = readDb();
-  const newFeed: RSSFeed = {
-    ...feed,
-    id: generateId(),
-    createdAt: new Date().toISOString(),
-  };
-  db.rssFeeds.push(newFeed);
-  writeDb(db);
-  return newFeed;
-}
-
-export function deleteRSSFeed(id: string): boolean {
-  const db = readDb();
-  const before = db.rssFeeds.length;
-  db.rssFeeds = db.rssFeeds.filter(r => r.id !== id);
-  if (db.rssFeeds.length < before) {
-    writeDb(db);
-    return true;
-  }
-  return false;
-}
-
-// ── Webhooks CRUD ──
-
-export function getWebhooks(userId: string): Webhook[] {
-  const db = readDb();
-  return db.webhooks.filter(w => w.userId === userId);
-}
-
-export function createWebhook(webhook: Omit<Webhook, 'id' | 'createdAt' | 'failureCount'>): Webhook {
-  const db = readDb();
-  const newWebhook: Webhook = {
-    ...webhook,
-    id: generateId(),
-    failureCount: 0,
-    createdAt: new Date().toISOString(),
-  };
-  db.webhooks.push(newWebhook);
-  writeDb(db);
-  return newWebhook;
-}
-
-export function deleteWebhook(id: string): boolean {
-  const db = readDb();
-  const before = db.webhooks.length;
-  db.webhooks = db.webhooks.filter(w => w.id !== id);
-  if (db.webhooks.length < before) {
-    writeDb(db);
-    return true;
-  }
-  return false;
-}
-
-// ── Customer Groups CRUD ──
-
-export function getCustomerGroups(userId: string): CustomerGroup[] {
-  const db = readDb();
-  return db.customerGroups.filter(g => g.userId === userId);
-}
-
-export function createCustomerGroup(group: Omit<CustomerGroup, 'id' | 'createdAt'>): CustomerGroup {
-  const db = readDb();
-  const newGroup: CustomerGroup = {
-    ...group,
-    id: generateId(),
-    createdAt: new Date().toISOString(),
-  };
-  db.customerGroups.push(newGroup);
-  writeDb(db);
-  return newGroup;
-}
-
-export function deleteCustomerGroup(id: string): boolean {
-  const db = readDb();
-  const before = db.customerGroups.length;
-  db.customerGroups = db.customerGroups.filter(g => g.id !== id);
-  if (db.customerGroups.length < before) {
-    writeDb(db);
-    return true;
-  }
-  return false;
-}
-
-// ── Tags ──
-
-export function getTags(userId: string): string[] {
-  const db = readDb();
-  // Collect unique tags from user's posts
-  const postTags = db.posts
-    .filter(p => p.userId === userId)
-    .flatMap(p => p.tags);
-  return [...new Set([...db.tags, ...postTags])];
-}
-
-// ── Stats ──
-
-export function getSchedulingStats(userId: string) {
-  const db = readDb();
-  const userPosts = db.posts.filter(p => p.userId === userId);
-  const userChannels = db.channels.filter(c => c.userId === userId);
-
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-
-  const postsThisMonth = userPosts.filter(p => p.createdAt >= startOfMonth).length;
-  const scheduledPosts = userPosts.filter(p => p.status === 'scheduled').length;
-  const publishedPosts = userPosts.filter(p => p.status === 'published').length;
-  const draftPosts = userPosts.filter(p => p.status === 'draft').length;
-
+export async function getPostById(id: string): Promise<Post | undefined> {
+  const { data } = await supabase.from('scheduled_posts').select('*').eq('id', id).single();
+  if (!data) return undefined;
   return {
-    totalChannels: userChannels.length,
-    activeChannels: userChannels.filter(c => c.isActive).length,
-    totalPosts: userPosts.length,
-    postsThisMonth,
-    scheduledPosts,
-    publishedPosts,
-    draftPosts,
-    failedPosts: userPosts.filter(p => p.status === 'failed').length,
+    id: data.id,
+    userId: data.user_id,
+    title: data.title,
+    content: {
+      text: data.content_text,
+      media: data.content_media || [],
+      hashtags: data.content_hashtags || [],
+      mentions: data.content_mentions || [],
+      firstComment: data.content_first_comment
+    },
+    channelIds: data.channel_ids || [],
+    status: data.status,
+    scheduledAt: data.scheduled_at,
+    tags: data.tags || [],
+    errorMessage: data.error_message,
+    publishedUrls: data.published_urls,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at
   };
 }
 
-// ── DB Reset (for testing) ──
-export function resetSchedulingDb(): void {
-  dbCache = null;
-  writeDb({ ...DEFAULT_DB });
+// ============================================
+// CALENDAR & STATS
+// ============================================
+
+export async function getCalendarEvents(userId: string, from: string, to: string) {
+  const posts = await getPosts(userId, { from, to });
+  return posts.map(p => ({
+    id: `event_${p.id}`,
+    postId: p.id,
+    title: p.title || (p.content && p.content.text ? p.content.text.substring(0, 30) + '...' : 'Media Post'),
+    start: p.scheduledAt || p.createdAt,
+    status: p.status,
+    channelIds: p.channelIds,
+  }));
+}
+
+export async function getSchedulingStats(userId: string) {
+  const { count: totalPosts } = await supabase.from('scheduled_posts').select('*', { count: 'exact', head: true }).eq('user_id', userId);
+  const { count: publishedCount } = await supabase.from('scheduled_posts').select('*', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'published');
+  const { count: scheduledCount } = await supabase.from('scheduled_posts').select('*', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'scheduled');
+  
+  return {
+    totalPostsCount: totalPosts || 0,
+    publishedCount: publishedCount || 0,
+    scheduledCount: scheduledCount || 0,
+    failedCount: 0,
+    activePlugs: 0
+  };
+}
+
+// Stub exports needed by previous UI that haven't been migrated
+export function getPlugs(userId: string): Plug[] {
+  return [];
+}
+export function getPostingSets(userId: string): PostingSet[] {
+  return [];
+}
+export function createPlug(plug: any): any {
+  return plug;
+}
+export function createPostingSet(set: any): any {
+  return set;
 }
