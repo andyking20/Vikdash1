@@ -132,7 +132,29 @@ export async function GET(request: NextRequest) {
         }
 
         // ═══════════════════════════════════════════
-        // Success page — auto redirect to settings
+        // Fetch connected user profile info
+        // ═══════════════════════════════════════════
+        let userName = '';
+        let userPicture = '';
+        let userId = '';
+        
+        if (platform === 'meta' || platform === 'facebook' || platform === 'instagram') {
+            try {
+                const profileRes = await fetch(`https://graph.facebook.com/v21.0/me?fields=id,name,picture.type(large)&access_token=${tokenData.access_token}`);
+                if (profileRes.ok) {
+                    const profile = await profileRes.json();
+                    userName = profile.name || '';
+                    userId = profile.id || '';
+                    userPicture = profile.picture?.data?.url || '';
+                    console.log(`[OAuth Callback] ✅ Got profile: ${userName} (ID: ${userId})`);
+                }
+            } catch (profileErr) {
+                console.error('[OAuth Callback] Profile fetch failed (non-critical):', profileErr);
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        // Success page — auto register channel + redirect
         // ═══════════════════════════════════════════
         const platformLabel = platform === 'meta' || platform === 'facebook' ? 'Meta (Facebook/Instagram)' :
                               platform === 'youtube' ? 'YouTube' :
@@ -143,7 +165,8 @@ export async function GET(request: NextRequest) {
             `Your ${platformLabel} account has been securely linked to VikDash. Analytics, insights, and scheduling are now active for this account.`,
             'success',
             tokenData.access_token ? tokenData.access_token.substring(0, 15) + '...' : 'secured',
-            redirectDest
+            redirectDest,
+            { userName, userPicture, userId, platform: platform === 'meta' ? 'facebook' : platform }
         ), { headers: { 'Content-Type': 'text/html' } });
 
     } catch (err: any) {
@@ -250,10 +273,15 @@ async function exchangeTikTokToken(code: string, request: NextRequest): Promise<
 // ═══════════════════════════════════════════
 // HTML Renderer
 // ═══════════════════════════════════════════
-function renderHTML(title: string, message: string, status: 'success' | 'error', tokenPreview?: string, redirectTo?: string): string {
+function renderHTML(
+    title: string, message: string, status: 'success' | 'error', 
+    tokenPreview?: string, redirectTo?: string,
+    userProfile?: { userName: string; userPicture: string; userId: string; platform: string }
+): string {
     const redirectPath = redirectTo || '/schedule/settings';
     const color = status === 'success' ? '#00E676' : '#ff5252';
     const icon = status === 'success' ? '✅' : '❌';
+    const profileJSON = userProfile ? JSON.stringify(userProfile) : 'null';
     
     return `<!DOCTYPE html>
 <html>
@@ -307,17 +335,72 @@ function renderHTML(title: string, message: string, status: 'success' | 'error',
         <h2>${title}</h2>
         <p>${message}</p>
         ${tokenPreview ? `<div class="token-preview">🔐 Token: ${tokenPreview}</div>` : ''}
-        <p class="redirect-note"><span class="spinner"></span>Redirecting to VikDash in 4 seconds...</p>
+        <p class="redirect-note"><span class="spinner"></span>Redirecting to VikDash in 3 seconds...</p>
     </div>
     <script>
+        // Auto-save connected account to localStorage
+        (function() {
+            var profile = ${profileJSON};
+            if (profile && profile.userName) {
+                try {
+                    // Save to vikdash_connected_sources (for Sources page)
+                    var sources = JSON.parse(localStorage.getItem('vikdash_connected_sources') || '[]');
+                    var platformMap = {
+                        'facebook': ['facebook-pages', 'instagram', 'threads'],
+                        'instagram': ['instagram'],
+                        'youtube': ['youtube'],
+                        'tiktok': ['tiktok']
+                    };
+                    var platforms = platformMap[profile.platform] || [profile.platform];
+                    platforms.forEach(function(p) {
+                        if (sources.indexOf(p) === -1) sources.push(p);
+                    });
+                    localStorage.setItem('vikdash_connected_sources', JSON.stringify(sources));
+                    
+                    // Save profile for channel display
+                    var channels = JSON.parse(localStorage.getItem('vikdash_meta_channels') || '[]');
+                    var idx = -1;
+                    for (var i = 0; i < channels.length; i++) {
+                        if (channels[i].userId === profile.userId) { idx = i; break; }
+                    }
+                    var ch = {
+                        userId: profile.userId,
+                        userName: profile.userName,
+                        userPicture: profile.userPicture,
+                        platform: profile.platform,
+                        connectedAt: new Date().toISOString()
+                    };
+                    if (idx >= 0) channels[idx] = ch;
+                    else channels.push(ch);
+                    localStorage.setItem('vikdash_meta_channels', JSON.stringify(channels));
+                    
+                    // Auto-register as scheduling channel via API
+                    fetch('/api/scheduling/channels', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            platformId: profile.platform,
+                            accountName: profile.userName,
+                            accountHandle: '@' + profile.userName.toLowerCase().replace(/\\s+/g, ''),
+                            avatarUrl: profile.userPicture,
+                            metadata: { facebookUserId: profile.userId }
+                        })
+                    }).catch(function(e) { console.error('Channel register failed:', e); });
+                    
+                    console.log('[VikDash] Auto-registered:', profile.userName);
+                } catch(e) { console.error('[VikDash] Save failed:', e); }
+            }
+        })();
+        
         // Notify parent/opener window if exists
         if (window.opener) {
-            window.opener.postMessage({ type: 'vikdash-oauth-${status}', platform: 'meta' }, '*');
+            window.opener.postMessage({ type: 'vikdash-oauth-${status}', platform: '${userProfile?.platform || 'meta'}' }, '*');
         }
-        setTimeout(() => {
+        setTimeout(function() {
             window.location.href = '${redirectPath}';
-        }, 4000);
+        }, 3000);
     </script>
 </body>
 </html>`;
 }
+
