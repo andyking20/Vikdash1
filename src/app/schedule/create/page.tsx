@@ -380,7 +380,7 @@ function PostCreatorInner() {
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
                   {channels.map(ch => {
-                    const cfg = PLATFORM_CONFIGS[ch.platformId];
+                    const cfg = PLATFORM_CONFIGS[ch.platformId] || { name: ch.platformId || 'Unknown', color: '#888', icon: '' };
                     const selected = selectedChannelIds.includes(ch.id);
                     return (
                       <button key={ch.id} onClick={() => toggleChannel(ch.id)} style={{
@@ -694,7 +694,7 @@ function PostCreatorInner() {
               {selectedChannels.length > 0 && (
                 <div style={{ display: 'flex', gap: '2px', padding: '10px 16px', borderBottom: '1px solid var(--border-default)', overflowX: 'auto' }}>
                   {selectedChannels.map((ch, i) => {
-                    const cfg = PLATFORM_CONFIGS[ch.platformId];
+                    const cfg = PLATFORM_CONFIGS[ch.platformId] || { name: ch.platformId || 'Unknown', color: '#888', icon: '' };
                     return (
                       <button key={ch.id} onClick={() => setActivePreviewTab(i)} style={{
                         padding: '6px 12px', borderRadius: '8px', border: 'none',
@@ -734,7 +734,7 @@ function PostCreatorInner() {
                   </div>
                 ) : previewMode === 'preview' ? (() => {
                   const ch = selectedChannels[activePreviewTab] || selectedChannels[0];
-                  const cfg = PLATFORM_CONFIGS[ch?.platformId];
+                  const cfg = PLATFORM_CONFIGS[ch?.platformId] || { name: ch?.platformId || 'Unknown', color: '#888', icon: '' };
                   if (!ch) return null;
                   return (
                     <div style={{ borderRadius: '16px', border: '1px solid var(--border-default)', background: 'var(--bg-card)', overflow: 'hidden', boxShadow: '0 8px 30px rgba(0,0,0,0.3)', position: 'relative' }}>

@@ -66,7 +66,7 @@ export default function ChannelSidebar({
         {/* Channel List */}
         <div style={{ flex: 1, overflow: 'auto', padding: '8px' }}>
           {channels.map(channel => {
-            const config = PLATFORM_CONFIGS[channel.platformId];
+            const config = PLATFORM_CONFIGS[channel.platformId] || { name: channel.platformId || 'Unknown', color: '#888', icon: '' };
             const isSelected = selectedChannelIds.includes(channel.id);
 
             return (
