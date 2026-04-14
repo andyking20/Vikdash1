@@ -18,7 +18,8 @@ async function publishToFacebook(
   accessToken: string,
   text: string,
   mediaUrls: string[],
-  pageId?: string
+  pageId?: string,
+  scheduledPublishTime?: string
 ): Promise<{ success: boolean; message: string; postId?: string; postUrl?: string }> {
   try {
     // Step 1: Get the user's pages
@@ -39,26 +40,33 @@ async function publishToFacebook(
       }
     }
 
-    // Step 2: Post with or without media
+    // Step 2: Prepare base payload
+    const basePayload: any = { access_token: pageToken };
+    
+    // NATIVE SCHEDULING: If a future time is provided, tell FB to hold it
+    if (scheduledPublishTime) {
+      const scheduledUnix = Math.floor(new Date(scheduledPublishTime).getTime() / 1000);
+      basePayload.published = false;
+      basePayload.scheduled_publish_time = scheduledUnix;
+    }
+
+    // Step 3: Post with or without media
     if (mediaUrls.length > 0 && mediaUrls[0]) {
       // Photo post
+      const photoPayload = { ...basePayload, url: mediaUrls[0], caption: text };
       const photoRes = await fetch(
         `https://graph.facebook.com/v21.0/${targetPageId}/photos`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            url: mediaUrls[0],
-            caption: text,
-            access_token: pageToken,
-          }),
+          body: JSON.stringify(photoPayload),
         }
       );
       const photoData = await photoRes.json();
       if (photoData.id) {
         return {
           success: true,
-          message: `Published photo to Facebook`,
+          message: scheduledPublishTime ? `Scheduled photo natively on Facebook servers` : `Published photo to Facebook`,
           postId: photoData.id,
           postUrl: `https://facebook.com/${photoData.id}`,
         };
@@ -66,22 +74,20 @@ async function publishToFacebook(
       return { success: false, message: `Facebook photo upload failed: ${JSON.stringify(photoData)}` };
     } else {
       // Text-only post
+      const textPayload = { ...basePayload, message: text };
       const postRes = await fetch(
         `https://graph.facebook.com/v21.0/${targetPageId}/feed`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: text,
-            access_token: pageToken,
-          }),
+          body: JSON.stringify(textPayload),
         }
       );
       const postData = await postRes.json();
       if (postData.id) {
         return {
           success: true,
-          message: `Published to Facebook`,
+          message: scheduledPublishTime ? `Scheduled post natively on Facebook servers` : `Published to Facebook`,
           postId: postData.id,
           postUrl: `https://facebook.com/${postData.id}`,
         };
@@ -264,13 +270,14 @@ export async function publishToChannel(
   accessToken: string,
   text: string,
   mediaUrls: string[],
-  mediaType: 'image' | 'video' | 'carousel' = 'image'
+  mediaType: 'image' | 'video' | 'carousel' = 'image',
+  scheduledPublishTime?: string
 ): Promise<{ success: boolean; message: string; postId?: string; postUrl?: string }> {
   console.log(`[Publisher] Publishing to ${platformId}...`);
 
   switch (platformId) {
     case 'facebook':
-      return publishToFacebook(accessToken, text, mediaUrls);
+      return publishToFacebook(accessToken, text, mediaUrls, undefined, scheduledPublishTime);
     case 'instagram':
       return publishToInstagram(accessToken, text, mediaUrls, mediaType);
     case 'threads':
