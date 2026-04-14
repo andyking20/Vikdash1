@@ -1,6 +1,6 @@
-import { NextResponse, NextRequest } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { auth } from '@/app/api/auth/[...nextauth]/route';
+import { addChannel, getChannels } from '@/lib/scheduling-db';
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://mock.supabase.co',
@@ -155,6 +155,39 @@ export async function GET(request: NextRequest) {
                 }
             } catch (profileErr) {
                 console.error('[OAuth Callback] Profile fetch failed (non-critical):', profileErr);
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        // Auto-Register Channels in Backend
+        // ═══════════════════════════════════════════
+        if (userEmail) {
+            let platformsToRegister = (platform === 'meta' || platform === 'facebook') 
+                                    ? ['facebook', 'instagram', 'threads'] 
+                                    : [platform];
+            
+            try {
+                const existingChannels = await getChannels(userEmail);
+                for (const pid of platformsToRegister) {
+                    const suffix = (pid === 'instagram') ? ' (IG)' : (pid === 'threads') ? ' (Threads)' : ' Page';
+                    const accountName = userName ? userName + suffix : pid;
+                    
+                    const existing = existingChannels.find((c: any) => c.platformId === pid && c.userId === userEmail);
+                    if (!existing) {
+                        await addChannel({
+                            userId: userEmail,
+                            platformId: pid as any,
+                            accountName: accountName,
+                            accountHandle: userName ? `@${userName.toLowerCase().replace(/\s+/g, '')}` : undefined,
+                            avatarUrl: userPicture || undefined,
+                            accessToken: tokenData.access_token || undefined,
+                            metadata: { providerUserId: userId }
+                        });
+                        console.log(`[OAuth Callback] ✅ Backend channel registered for ${pid}`);
+                    }
+                }
+            } catch (e) {
+                console.error('[OAuth Callback] Backend channel register failed:', e);
             }
         }
 

@@ -116,6 +116,24 @@ export default function ChannelSidebar({
                     {config.name}
                   </div>
                 </div>
+                {/* Disconnect Button */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (confirm(`Disconnect ${config.name} channel?`)) {
+                      onRemoveChannel(channel.id);
+                    }
+                  }}
+                  style={{
+                    background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer',
+                    padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'color 0.15s'
+                  }}
+                  title="Disconnect Channel"
+                  onMouseEnter={(e) => e.currentTarget.style.color = '#EF4444'}
+                  onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}
+                >
+                  <X size={14} />
+                </button>
                 <div style={{
                   width: '8px', height: '8px', borderRadius: '50%',
                   background: channel.isActive ? '#22C55E' : '#EF4444',
@@ -293,7 +311,7 @@ export default function ChannelSidebar({
                           'tiktok': 'tiktok',
                           'x': 'twitter',
                       };
-                      window.location.href = '/api/scheduling/oauth/' + (routeMap[selectedPlatform] || selectedPlatform) + '?redirect=' + encodeURIComponent('/schedule');
+                      window.location.href = '/api/scheduling/oauth/' + (routeMap[selectedPlatform] || selectedPlatform) + '?redirect=' + encodeURIComponent('/schedule') + '&requested_platform=' + selectedPlatform;
                   }} style={{
                     flex: 1, padding: '10px', borderRadius: '8px', border: 'none',
                     background: PLATFORM_CONFIGS[selectedPlatform].color, color: 'white',
