@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 
 // Use same client as the rest of the app, ensuring environment variables are loaded
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://mock.supabase.co';
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'mock';
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 export type UserDb = {
