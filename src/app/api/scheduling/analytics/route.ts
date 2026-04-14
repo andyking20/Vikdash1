@@ -7,18 +7,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPosts, getChannels } from '@/lib/scheduling-db';
 
-async function getUserEmail(req: NextRequest): Promise<string | null> {
-  const sessionToken =
-    req.cookies.get('next-auth.session-token')?.value ||
-    req.cookies.get('__Secure-next-auth.session-token')?.value ||
-    req.cookies.get('authjs.session-token')?.value ||
-    req.cookies.get('__Secure-authjs.session-token')?.value;
-  if (!sessionToken) return null;
-  return 'user@vikdash.com';
-}
+import { getUserEmailFromRequest } from '@/lib/session-utils';
 
 export async function GET(req: NextRequest) {
-  const email = await getUserEmail(req);
+  const email = await getUserEmailFromRequest(req);
   if (!email) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
