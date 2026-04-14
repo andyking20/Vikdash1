@@ -7,6 +7,11 @@ export async function GET(
     const { platform } = await params;
     const dest = request.nextUrl.searchParams.get('redirect') || '/schedule/settings';
     
+    // Determine the exact current domain to prevent redirect_uri_mismatch on Vercel preview/production urls
+    const protocol = request.headers.get('x-forwarded-proto') || 'http';
+    const host = request.headers.get('host') || 'localhost:3000';
+    const baseUrl = process.env.NEXT_PUBLIC_URL_OVERRIDE || `${protocol}://${host}`;
+    
     // In production, you would generate a random state string and store it in a cookie/session
     // to prevent CSRF attacks. Here we just use a dummy 'vikdash_state' for the tutorial.
     let state = 'vikdash_state_' + Math.random().toString(36).substring(7);
@@ -27,19 +32,19 @@ export async function GET(
             'https://www.googleapis.com/auth/userinfo.profile',
         ].join(' ');
 
-        redirectUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${GOOGLE_CLIENT_ID}&redirect_uri=${encodeURIComponent(process.env.NEXTAUTH_URL + '/api/scheduling/oauth/callback')}&response_type=code&scope=${encodeURIComponent(scopes)}&state=${state}&access_type=offline&prompt=consent`;
+        redirectUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${GOOGLE_CLIENT_ID}&redirect_uri=${encodeURIComponent(baseUrl + '/api/scheduling/oauth/callback')}&response_type=code&scope=${encodeURIComponent(scopes)}&state=${state}&access_type=offline&prompt=consent`;
 
     } else if (platform === 'tiktok') {
         const TIKTOK_CLIENT_KEY = process.env.TIKTOK_CLIENT_KEY;
         // TikTok strictly requires HTTPS for redirect URLs. For local testing, we might temporarily use http://localhost:3000 if not enforced, 
         // but TikTok usually blocks it. We use the production URL by default if localhost fails.
-        const callbackUri = process.env.NEXT_PUBLIC_URL_OVERRIDE || `${process.env.NEXTAUTH_URL}/api/scheduling/oauth/callback`;
+        const callbackUri = process.env.NEXT_PUBLIC_URL_OVERRIDE || `${baseUrl}/api/scheduling/oauth/callback`;
         
         redirectUrl = `https://www.tiktok.com/v2/auth/authorize/?client_key=${TIKTOK_CLIENT_KEY}&response_type=code&scope=user.info.basic,video.publish,video.upload&redirect_uri=${encodeURIComponent(callbackUri)}&state=${state}`;
 
     } else if (platform === 'meta') {
         const META_CLIENT_ID = process.env.META_CLIENT_ID;
-        const callbackUri = `${process.env.NEXTAUTH_URL}/api/scheduling/oauth/callback`;
+        const callbackUri = `${baseUrl}/api/scheduling/oauth/callback`;
         
         // ── Social Media Scheduler Permissions ──
         // Facebook Pages: schedule/publish posts, manage comments, read insights
@@ -64,7 +69,7 @@ export async function GET(
 
     } else if (platform === 'twitter') {
         const TWITTER_CLIENT_ID = process.env.TWITTER_CLIENT_ID;
-        const callbackUri = `${process.env.NEXTAUTH_URL}/api/scheduling/oauth/callback`;
+        const callbackUri = `${baseUrl}/api/scheduling/oauth/callback`;
         
         // PKCE and Scopes for Twitter scheduling
         const scopes = 'tweet.read tweet.write users.read offline.access';

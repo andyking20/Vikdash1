@@ -38,6 +38,11 @@ export async function GET(request: NextRequest) {
     // Detect platform from state parameter
     const platform = detectPlatform(state || '');
     
+    // Also extract the EXACT requested platform without normalization
+    let exactRequestedPlatform = platform;
+    const exactMatch = (state || '').match(/__platform_(\w+)/);
+    if (exactMatch) exactRequestedPlatform = exactMatch[1];
+    
     // Parse redirect destination from state (encoded as __dest_base64)
     let redirectDest = '/schedule/settings';
     if (state && state.includes('__dest_')) {
@@ -166,7 +171,7 @@ export async function GET(request: NextRequest) {
             'success',
             tokenData.access_token ? tokenData.access_token.substring(0, 15) + '...' : 'secured',
             redirectDest,
-            { userName, userPicture, userId, platform: platform === 'meta' ? 'facebook' : platform },
+            { userName, userPicture, userId, platform: exactRequestedPlatform },
             tokenData.access_token || ''
         ), { headers: { 'Content-Type': 'text/html' } });
 
@@ -205,7 +210,10 @@ function detectPlatform(state: string): string {
 // Meta Token Exchange
 // ═══════════════════════════════════════════
 async function exchangeMetaToken(code: string, request: NextRequest): Promise<any> {
-    const callbackUri = `${process.env.NEXTAUTH_URL}/api/scheduling/oauth/callback`;
+    const protocol = request.headers.get('x-forwarded-proto') || 'http';
+    const host = request.headers.get('host') || 'localhost:3000';
+    const baseUrl = process.env.NEXT_PUBLIC_URL_OVERRIDE || `${protocol}://${host}`;
+    const callbackUri = `${baseUrl}/api/scheduling/oauth/callback`;
     
     const tokenUrl = `https://graph.facebook.com/v21.0/oauth/access_token`;
     const params = new URLSearchParams({
@@ -231,7 +239,10 @@ async function exchangeMetaToken(code: string, request: NextRequest): Promise<an
 // Google/YouTube Token Exchange
 // ═══════════════════════════════════════════
 async function exchangeGoogleToken(code: string, request: NextRequest): Promise<any> {
-    const callbackUri = `${process.env.NEXTAUTH_URL}/api/scheduling/oauth/callback`;
+    const protocol = request.headers.get('x-forwarded-proto') || 'http';
+    const host = request.headers.get('host') || 'localhost:3000';
+    const baseUrl = process.env.NEXT_PUBLIC_URL_OVERRIDE || `${protocol}://${host}`;
+    const callbackUri = `${baseUrl}/api/scheduling/oauth/callback`;
     
     const res = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',
@@ -257,6 +268,10 @@ async function exchangeGoogleToken(code: string, request: NextRequest): Promise<
 // TikTok Token Exchange
 // ═══════════════════════════════════════════
 async function exchangeTikTokToken(code: string, request: NextRequest): Promise<any> {
+    const protocol = request.headers.get('x-forwarded-proto') || 'http';
+    const host = request.headers.get('host') || 'localhost:3000';
+    const baseUrl = process.env.NEXT_PUBLIC_URL_OVERRIDE || `${protocol}://${host}`;
+    
     const res = await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -265,7 +280,7 @@ async function exchangeTikTokToken(code: string, request: NextRequest): Promise<
             client_secret: process.env.TIKTOK_CLIENT_SECRET || '',
             code: code,
             grant_type: 'authorization_code',
-            redirect_uri: `${process.env.NEXTAUTH_URL}/api/scheduling/oauth/callback`,
+            redirect_uri: `${baseUrl}/api/scheduling/oauth/callback`,
         }),
     });
 
