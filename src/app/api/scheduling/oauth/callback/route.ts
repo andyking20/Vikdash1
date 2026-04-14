@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
     
     // Also extract the EXACT requested platform without normalization
     let exactRequestedPlatform = platform;
-    const exactMatch = (state || '').match(/__platform_(\w+)/);
+    const exactMatch = (state || '').match(/__platform_([a-zA-Z0-9]+)/);
     if (exactMatch) exactRequestedPlatform = exactMatch[1];
     
     // Parse redirect destination from state (encoded as __dest_base64)
@@ -163,14 +163,14 @@ export async function GET(request: NextRequest) {
         // Auto-Register Channels in Backend
         // ═══════════════════════════════════════════
         if (userEmail) {
-            let platformsToRegister = (platform === 'meta' || platform === 'facebook') 
-                                    ? ['facebook', 'instagram', 'threads'] 
-                                    : [platform];
+            let platformsToRegister = [exactRequestedPlatform || platform];
+            // Normalize meta to facebook if exact is missing
+            if (platformsToRegister[0] === 'meta') platformsToRegister = ['facebook'];
             
             try {
                 const existingChannels = await getChannels(userEmail);
                 for (const pid of platformsToRegister) {
-                    const suffix = (pid === 'instagram') ? ' (IG)' : (pid === 'threads') ? ' (Threads)' : ' Page';
+                    const suffix = '';
                     const accountName = userName ? userName + suffix : pid;
                     
                     const existing = existingChannels.find((c: any) => c.platformId === pid && c.userId === userEmail && c.accountName === accountName);
@@ -226,7 +226,7 @@ export async function GET(request: NextRequest) {
 // ═══════════════════════════════════════════
 function detectPlatform(state: string): string {
     // Parse platform from state parameter: vikdash_state_XXXXX__platform_meta__dest_base64
-    const platformMatch = state.match(/__platform_(\w+)/);
+    const platformMatch = state.match(/__platform_([a-zA-Z0-9]+)/);
     if (platformMatch) {
         const p = platformMatch[1];
         // Normalize platform names
