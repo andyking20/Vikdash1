@@ -7,19 +7,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getChannels, addChannel, updateChannel, deleteChannel, getChannelById } from '@/lib/scheduling-db';
 import type { PlatformId } from '@/types/scheduling';
+import { getUserEmailFromRequest } from '@/lib/session-utils';
 
-async function getUserEmail(req: NextRequest): Promise<string | null> {
-  const sessionToken =
-    req.cookies.get('next-auth.session-token')?.value ||
-    req.cookies.get('__Secure-next-auth.session-token')?.value ||
-    req.cookies.get('authjs.session-token')?.value ||
-    req.cookies.get('__Secure-authjs.session-token')?.value;
-  if (!sessionToken) return null;
-  return 'user@vikdash.com';
-}
 
 export async function GET(req: NextRequest) {
-  const email = await getUserEmail(req);
+  const email = await getUserEmailFromRequest(req);
   if (!email) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -29,7 +21,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const email = await getUserEmail(req);
+  const email = await getUserEmailFromRequest(req);
   if (!email) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -61,7 +53,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const email = await getUserEmail(req);
+  const email = await getUserEmailFromRequest(req);
   if (!email) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -87,7 +79,7 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const email = await getUserEmail(req);
+  const email = await getUserEmailFromRequest(req);
   if (!email) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

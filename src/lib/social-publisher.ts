@@ -1,0 +1,281 @@
+// ============================================================
+// VikDash — Real Social Media Publisher
+// Publishes posts to Instagram, Facebook, Threads via Graph API
+// © VikDash. All rights reserved.
+// ============================================================
+
+export interface PublishResult {
+  channelId: string;
+  platform: string;
+  success: boolean;
+  message: string;
+  postUrl?: string;
+  platformPostId?: string;
+}
+
+// ─── Meta Graph API: Publish to Facebook Page ───
+async function publishToFacebook(
+  accessToken: string,
+  text: string,
+  mediaUrls: string[],
+  pageId?: string
+): Promise<{ success: boolean; message: string; postId?: string; postUrl?: string }> {
+  try {
+    // Step 1: Get the user's pages
+    let targetPageId = pageId;
+    let pageToken = accessToken;
+
+    if (!targetPageId) {
+      const pagesRes = await fetch(
+        `https://graph.facebook.com/v21.0/me/accounts?access_token=${accessToken}`
+      );
+      const pagesData = await pagesRes.json();
+      if (pagesData.data && pagesData.data.length > 0) {
+        targetPageId = pagesData.data[0].id;
+        pageToken = pagesData.data[0].access_token || accessToken;
+      } else {
+        // Post to personal feed if no pages
+        targetPageId = 'me';
+      }
+    }
+
+    // Step 2: Post with or without media
+    if (mediaUrls.length > 0 && mediaUrls[0]) {
+      // Photo post
+      const photoRes = await fetch(
+        `https://graph.facebook.com/v21.0/${targetPageId}/photos`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: mediaUrls[0],
+            caption: text,
+            access_token: pageToken,
+          }),
+        }
+      );
+      const photoData = await photoRes.json();
+      if (photoData.id) {
+        return {
+          success: true,
+          message: `Published photo to Facebook`,
+          postId: photoData.id,
+          postUrl: `https://facebook.com/${photoData.id}`,
+        };
+      }
+      return { success: false, message: `Facebook photo upload failed: ${JSON.stringify(photoData)}` };
+    } else {
+      // Text-only post
+      const postRes = await fetch(
+        `https://graph.facebook.com/v21.0/${targetPageId}/feed`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            access_token: pageToken,
+          }),
+        }
+      );
+      const postData = await postRes.json();
+      if (postData.id) {
+        return {
+          success: true,
+          message: `Published to Facebook`,
+          postId: postData.id,
+          postUrl: `https://facebook.com/${postData.id}`,
+        };
+      }
+      return { success: false, message: `Facebook post failed: ${JSON.stringify(postData)}` };
+    }
+  } catch (err: any) {
+    return { success: false, message: `Facebook error: ${err.message}` };
+  }
+}
+
+// ─── Meta Graph API: Publish to Instagram ───
+async function publishToInstagram(
+  accessToken: string,
+  text: string,
+  mediaUrls: string[],
+  mediaType: 'image' | 'video' | 'carousel' = 'image'
+): Promise<{ success: boolean; message: string; postId?: string; postUrl?: string }> {
+  try {
+    // Step 1: Get Instagram Business Account ID
+    const pagesRes = await fetch(
+      `https://graph.facebook.com/v21.0/me/accounts?fields=instagram_business_account&access_token=${accessToken}`
+    );
+    const pagesData = await pagesRes.json();
+    
+    let igAccountId: string | null = null;
+    if (pagesData.data) {
+      for (const page of pagesData.data) {
+        if (page.instagram_business_account?.id) {
+          igAccountId = page.instagram_business_account.id;
+          break;
+        }
+      }
+    }
+
+    if (!igAccountId) {
+      return { success: false, message: 'No Instagram Business Account found. Make sure your Instagram is linked to a Facebook Page as a Business/Creator account.' };
+    }
+
+    if (!mediaUrls[0]) {
+      return { success: false, message: 'Instagram requires at least one image or video to post.' };
+    }
+
+    // Step 2: Create media container
+    const isVideo = mediaType === 'video' || mediaUrls[0]?.match(/\.(mp4|mov|avi|webm)(\?|$)/i);
+    
+    const containerPayload: any = {
+      access_token: accessToken,
+      caption: text,
+    };
+
+    if (isVideo) {
+      containerPayload.media_type = 'REELS';
+      containerPayload.video_url = mediaUrls[0];
+    } else {
+      containerPayload.image_url = mediaUrls[0];
+    }
+
+    const containerRes = await fetch(
+      `https://graph.facebook.com/v21.0/${igAccountId}/media`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(containerPayload),
+      }
+    );
+    const containerData = await containerRes.json();
+
+    if (!containerData.id) {
+      return { success: false, message: `Instagram container creation failed: ${JSON.stringify(containerData)}` };
+    }
+
+    // Step 3: For video, wait for processing
+    if (isVideo) {
+      let status = 'IN_PROGRESS';
+      let attempts = 0;
+      while (status === 'IN_PROGRESS' && attempts < 30) {
+        await new Promise(r => setTimeout(r, 3000));
+        const statusRes = await fetch(
+          `https://graph.facebook.com/v21.0/${containerData.id}?fields=status_code&access_token=${accessToken}`
+        );
+        const statusData = await statusRes.json();
+        status = statusData.status_code || 'FINISHED';
+        attempts++;
+      }
+    }
+
+    // Step 4: Publish the container
+    const publishRes = await fetch(
+      `https://graph.facebook.com/v21.0/${igAccountId}/media_publish`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          creation_id: containerData.id,
+          access_token: accessToken,
+        }),
+      }
+    );
+    const publishData = await publishRes.json();
+
+    if (publishData.id) {
+      return {
+        success: true,
+        message: `Published ${isVideo ? 'Reel' : 'photo'} to Instagram`,
+        postId: publishData.id,
+        postUrl: `https://instagram.com/p/${publishData.id}`,
+      };
+    }
+    return { success: false, message: `Instagram publish failed: ${JSON.stringify(publishData)}` };
+  } catch (err: any) {
+    return { success: false, message: `Instagram error: ${err.message}` };
+  }
+}
+
+// ─── Threads Publishing (via Meta Threads API) ───
+async function publishToThreads(
+  accessToken: string,
+  text: string,
+  mediaUrls: string[]
+): Promise<{ success: boolean; message: string; postId?: string }> {
+  try {
+    // Get Threads user ID
+    const meRes = await fetch(`https://graph.threads.net/v1.0/me?access_token=${accessToken}`);
+    const meData = await meRes.json();
+    const threadsUserId = meData.id;
+
+    if (!threadsUserId) {
+      return { success: false, message: 'Could not retrieve Threads user ID.' };
+    }
+
+    // Create container
+    const containerPayload: any = {
+      text,
+      media_type: mediaUrls[0] ? 'IMAGE' : 'TEXT',
+      access_token: accessToken,
+    };
+    if (mediaUrls[0]) containerPayload.image_url = mediaUrls[0];
+
+    const containerRes = await fetch(
+      `https://graph.threads.net/v1.0/${threadsUserId}/threads`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(containerPayload),
+      }
+    );
+    const containerData = await containerRes.json();
+
+    if (!containerData.id) {
+      return { success: false, message: `Threads container failed: ${JSON.stringify(containerData)}` };
+    }
+
+    // Publish
+    const publishRes = await fetch(
+      `https://graph.threads.net/v1.0/${threadsUserId}/threads_publish`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          creation_id: containerData.id,
+          access_token: accessToken,
+        }),
+      }
+    );
+    const publishData = await publishRes.json();
+
+    if (publishData.id) {
+      return { success: true, message: 'Published to Threads', postId: publishData.id };
+    }
+    return { success: false, message: `Threads publish failed: ${JSON.stringify(publishData)}` };
+  } catch (err: any) {
+    return { success: false, message: `Threads error: ${err.message}` };
+  }
+}
+
+// ─── Main Publisher Dispatcher ───
+export async function publishToChannel(
+  platformId: string,
+  accessToken: string,
+  text: string,
+  mediaUrls: string[],
+  mediaType: 'image' | 'video' | 'carousel' = 'image'
+): Promise<{ success: boolean; message: string; postId?: string; postUrl?: string }> {
+  console.log(`[Publisher] Publishing to ${platformId}...`);
+
+  switch (platformId) {
+    case 'facebook':
+      return publishToFacebook(accessToken, text, mediaUrls);
+    case 'instagram':
+      return publishToInstagram(accessToken, text, mediaUrls, mediaType);
+    case 'threads':
+      return publishToThreads(accessToken, text, mediaUrls);
+    default:
+      return { success: false, message: `Platform ${platformId} publishing not yet supported.` };
+  }
+}

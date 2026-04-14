@@ -11,6 +11,9 @@ export async function GET(
     // to prevent CSRF attacks. Here we just use a dummy 'vikdash_state' for the tutorial.
     let state = 'vikdash_state_' + Math.random().toString(36).substring(7);
     
+    // Encode the platform name into state so callback can detect which OAuth flow this is
+    state += `__platform_${platform}`;
+    
     // Encode our destination into the state for routing after completion
     state += `__dest_${Buffer.from(dest).toString('base64')}`;
 

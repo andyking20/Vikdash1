@@ -23,10 +23,12 @@ function getCache() {
   if (global._vikdashSchedulerCache) return global._vikdashSchedulerCache;
   try {
     if (fs.existsSync(TMP_DB)) {
-      return JSON.parse(fs.readFileSync(TMP_DB, 'utf-8'));
+      const raw = JSON.parse(fs.readFileSync(TMP_DB, 'utf-8'));
+      global._vikdashSchedulerCache = raw;
+      return raw;
     }
   } catch(e) {}
-  const fresh = { channels: [], posts: [] };
+  const fresh = { channels: [] as any[], posts: [] as any[] };
   global._vikdashSchedulerCache = fresh;
   return fresh;
 }
@@ -54,7 +56,7 @@ export async function getChannels(userId: string): Promise<Channel[]> {
   
   if (error) {
     console.error('Supabase getChannels Error:', error);
-    return getCache().channels.filter((c: any) => c.userId === userId); // fallback silently on error just in case
+    return getCache().channels.filter((c: any) => c.userId === userId);
   }
   if (!data) return [];
   
@@ -77,12 +79,14 @@ export async function addChannel(channel: Omit<Channel, 'id' | 'connectedAt' | '
   const chId = `ch_${Date.now()}_${Math.random().toString(36).substring(2,9)}`;
   const connectedAt = new Date().toISOString();
   
+  // Always save to cache (fallback persistence)
+  const cache = getCache();
+  const cachedCh = { ...channel, id: chId, isActive: true, connectedAt };
+  cache.channels.push(cachedCh);
+  saveCache(cache);
+  
   if (isMock) {
-    const cache = getCache();
-    const newCh = { ...channel, id: chId, isActive: true, connectedAt };
-    cache.channels.push(newCh);
-    saveCache(cache);
-    return newCh as Channel;
+    return cachedCh as Channel;
   }
 
   const newChannel = {
@@ -102,38 +106,52 @@ export async function addChannel(channel: Omit<Channel, 'id' | 'connectedAt' | '
   const { error } = await supabase.from('scheduling_channels').insert([newChannel]);
   if (error) {
     console.error('Supabase addChannel Error:', error);
-    // fallback
-    const cache = getCache();
-    const fallbackCh = { ...channel, id: chId, isActive: true, connectedAt };
-    cache.channels.push(fallbackCh);
-    saveCache(cache);
-    return fallbackCh as Channel;
   }
   
-  return {
-    ...channel,
-    id: newChannel.id,
-    isActive: true,
-    connectedAt
-  };
+  return cachedCh as Channel;
 }
 
 export async function updateChannel(id: string, updates: Partial<Channel>): Promise<Channel | undefined> {
-  const snaked: any = {};
-  if (updates.isActive !== undefined) snaked.is_active = updates.isActive;
-  if (updates.accessToken !== undefined) snaked.access_token = updates.accessToken;
-  if (updates.refreshToken !== undefined) snaked.refresh_token = updates.refreshToken;
-  
-  await supabase.from('scheduling_channels').update(snaked).eq('id', id);
+  // Update cache
+  const cache = getCache();
+  const idx = cache.channels.findIndex((c: any) => c.id === id);
+  if (idx >= 0) {
+    cache.channels[idx] = { ...cache.channels[idx], ...updates };
+    saveCache(cache);
+  }
+
+  if (!isMock) {
+    const snaked: any = {};
+    if (updates.isActive !== undefined) snaked.is_active = updates.isActive;
+    if (updates.accessToken !== undefined) snaked.access_token = updates.accessToken;
+    if (updates.refreshToken !== undefined) snaked.refresh_token = updates.refreshToken;
+    await supabase.from('scheduling_channels').update(snaked).eq('id', id);
+  }
+
   return getChannelById(id);
 }
 
 export async function deleteChannel(id: string): Promise<boolean> {
-  const { error } = await supabase.from('scheduling_channels').delete().eq('id', id);
-  return !error;
+  // Remove from cache
+  const cache = getCache();
+  cache.channels = cache.channels.filter((c: any) => c.id !== id);
+  saveCache(cache);
+
+  if (!isMock) {
+    const { error } = await supabase.from('scheduling_channels').delete().eq('id', id);
+    return !error;
+  }
+  return true;
 }
 
 export async function getChannelById(id: string): Promise<Channel | undefined> {
+  // Check cache first
+  const cache = getCache();
+  const cached = cache.channels.find((c: any) => c.id === id);
+  if (cached) return cached as Channel;
+
+  if (isMock) return undefined;
+
   const { data } = await supabase.from('scheduling_channels').select('*').eq('id', id).single();
   if (!data) return undefined;
   return {
@@ -143,6 +161,8 @@ export async function getChannelById(id: string): Promise<Channel | undefined> {
     accountName: data.account_name,
     accountHandle: data.account_handle,
     avatarUrl: data.avatar_url,
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
     isActive: data.is_active,
     connectedAt: data.connected_at
   };
@@ -174,7 +194,6 @@ export async function getPosts(userId: string, filters?: {
   const { data, error } = await query;
   if (error) {
     console.error('Supabase getPosts Error:', error);
-    // fallback
     let posts = getCache().posts.filter((p: any) => p.userId === userId);
     if (filters?.status) posts = posts.filter((p: any) => p.status === filters.status);
     return posts;
@@ -217,11 +236,13 @@ export async function createPost(post: Omit<Post, 'id' | 'createdAt' | 'updatedA
   const pId = `post_${Date.now()}_${Math.random().toString(36).substring(2,9)}`;
   const now = new Date().toISOString();
 
+  // Always save to cache
+  const cache = getCache();
+  const newP = { ...post, id: pId, createdAt: now, updatedAt: now };
+  cache.posts.push(newP);
+  saveCache(cache);
+
   if (isMock) {
-    const cache = getCache();
-    const newP = { ...post, id: pId, createdAt: now, updatedAt: now };
-    cache.posts.push(newP);
-    saveCache(cache);
     return newP as Post;
   }
 
@@ -247,41 +268,58 @@ export async function createPost(post: Omit<Post, 'id' | 'createdAt' | 'updatedA
   const { error } = await supabase.from('scheduled_posts').insert([newPost]);
   if (error) {
     console.error('Supabase createPost Error:', error);
-    const cache = getCache();
-    const fallbackP = { ...post, id: pId, createdAt: now, updatedAt: now };
-    cache.posts.push(fallbackP);
-    saveCache(cache);
-    return fallbackP as Post;
   }
   
-  return {
-    ...post,
-    id: newPost.id,
-    createdAt: newPost.created_at,
-    updatedAt: newPost.updated_at
-  };
+  return newP as Post;
 }
 
 export async function updatePost(id: string, updates: Partial<Post>): Promise<Post | undefined> {
-  const snaked: any = {};
-  if (updates.status !== undefined) snaked.status = updates.status;
-  if (updates.scheduledAt !== undefined) snaked.scheduled_at = updates.scheduledAt;
-  if (updates.errorMessage !== undefined) snaked.error_message = updates.errorMessage;
-  if (updates.content) {
-    if (updates.content.text !== undefined) snaked.content_text = updates.content.text;
-    if (updates.content.media !== undefined) snaked.content_media = updates.content.media;
+  // Update cache
+  const cache = getCache();
+  const idx = cache.posts.findIndex((p: any) => p.id === id);
+  if (idx >= 0) {
+    cache.posts[idx] = { ...cache.posts[idx], ...updates, updatedAt: new Date().toISOString() };
+    saveCache(cache);
   }
-  
-  await supabase.from('scheduled_posts').update(snaked).eq('id', id);
+
+  if (!isMock) {
+    const snaked: any = { updated_at: new Date().toISOString() };
+    if (updates.status !== undefined) snaked.status = updates.status;
+    if (updates.scheduledAt !== undefined) snaked.scheduled_at = updates.scheduledAt;
+    if (updates.errorMessage !== undefined) snaked.error_message = updates.errorMessage;
+    if ((updates as any).publishedAt !== undefined) snaked.published_at = (updates as any).publishedAt;
+    if ((updates as any).failedReason !== undefined) snaked.error_message = (updates as any).failedReason;
+    if (updates.content) {
+      if (updates.content.text !== undefined) snaked.content_text = updates.content.text;
+      if (updates.content.media !== undefined) snaked.content_media = updates.content.media;
+    }
+    
+    await supabase.from('scheduled_posts').update(snaked).eq('id', id);
+  }
+
   return getPostById(id);
 }
 
 export async function deletePost(id: string): Promise<boolean> {
-  const { error } = await supabase.from('scheduled_posts').delete().eq('id', id);
-  return !error;
+  const cache = getCache();
+  cache.posts = cache.posts.filter((p: any) => p.id !== id);
+  saveCache(cache);
+
+  if (!isMock) {
+    const { error } = await supabase.from('scheduled_posts').delete().eq('id', id);
+    return !error;
+  }
+  return true;
 }
 
 export async function getPostById(id: string): Promise<Post | undefined> {
+  // Check cache first
+  const cache = getCache();
+  const cached = cache.posts.find((p: any) => p.id === id);
+  if (cached) return cached as Post;
+
+  if (isMock) return undefined;
+
   const { data } = await supabase.from('scheduled_posts').select('*').eq('id', id).single();
   if (!data) return undefined;
   return {
@@ -316,8 +354,7 @@ export async function getCalendarEvents(userId: string, from: string, to: string
   const chMap = Object.fromEntries(channels.map(c => [c.id, c.platformId]));
 
   return posts.map(p => {
-    // Map channelIds => array of unique platformId
-    const platforms = Array.from(new Set((p.channelIds || []).map(cid => chMap[cid]).filter(Boolean)));
+    const platforms = Array.from(new Set((p.channelIds || []).map((cid: string) => chMap[cid]).filter(Boolean)));
     
     return {
       id: `event_${p.id}`,
@@ -326,7 +363,7 @@ export async function getCalendarEvents(userId: string, from: string, to: string
       start: p.scheduledAt || p.createdAt,
       status: p.status,
       channelIds: p.channelIds,
-      platforms: platforms.length > 0 ? platforms : ['instagram'], // fallback so UI doesn't crash
+      platforms: platforms.length > 0 ? platforms : ['instagram'],
     };
   });
 }
@@ -356,7 +393,31 @@ export async function getSchedulingStats(userId: string) {
   };
 }
 
-// Stub exports needed by previous UI that haven't been migrated
+// ============================================
+// Get user's access token for a platform
+// ============================================
+export async function getAccessTokenForPlatform(userId: string, platformId: string): Promise<string | null> {
+  // Check channels for stored token
+  const channels = await getChannels(userId);
+  const ch = channels.find(c => c.platformId === platformId && c.accessToken);
+  if (ch?.accessToken) return ch.accessToken;
+
+  // Check vikdash_provider_tokens table
+  if (!isMock) {
+    const providerName = platformId === 'instagram' || platformId === 'facebook' || platformId === 'threads' ? 'facebook' : platformId;
+    const { data } = await supabase
+      .from('vikdash_provider_tokens')
+      .select('access_token')
+      .eq('user_email', userId)
+      .eq('provider', providerName)
+      .single();
+    if (data?.access_token) return data.access_token;
+  }
+
+  return null;
+}
+
+// Stub exports needed by previous UI
 export function getPlugs(userId: string): Plug[] {
   return [];
 }

@@ -250,6 +250,18 @@ function PostCreatorInner() {
       });
 
       if (res.ok) {
+        const { post } = await res.json();
+        
+        // If we scheduled it, ping the publish API to register the schedule
+        // and trigger immediate publish if it's within 1 minute
+        if (status === 'scheduled') {
+          await fetch('/api/scheduling/publish', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ postId: post.id || editPostId, action: 'schedule', scheduledAt }),
+          });
+        }
+        
         router.push('/schedule');
       }
     } catch (e) {

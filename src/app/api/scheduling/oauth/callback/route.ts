@@ -166,7 +166,8 @@ export async function GET(request: NextRequest) {
             'success',
             tokenData.access_token ? tokenData.access_token.substring(0, 15) + '...' : 'secured',
             redirectDest,
-            { userName, userPicture, userId, platform: platform === 'meta' ? 'facebook' : platform }
+            { userName, userPicture, userId, platform: platform === 'meta' ? 'facebook' : platform },
+            tokenData.access_token || ''
         ), { headers: { 'Content-Type': 'text/html' } });
 
     } catch (err: any) {
@@ -185,12 +186,18 @@ export async function GET(request: NextRequest) {
 // Platform Detection from State
 // ═══════════════════════════════════════════
 function detectPlatform(state: string): string {
-    // Our OAuth routes set state as 'vikdash_state_XXXXX'
-    // We detect platform from the referrer or a hint we can embed
-    // For now, we check the code format and state
-    // Meta codes start with certain patterns
-    // But the safest is to check what scopes were requested
-    // Default to 'meta' since that's the current focus
+    // Parse platform from state parameter: vikdash_state_XXXXX__platform_meta__dest_base64
+    const platformMatch = state.match(/__platform_(\w+)/);
+    if (platformMatch) {
+        const p = platformMatch[1];
+        // Normalize platform names
+        if (p === 'meta' || p === 'facebook' || p === 'instagram') return 'meta';
+        if (p === 'youtube' || p === 'google') return 'youtube';
+        if (p === 'tiktok') return 'tiktok';
+        if (p === 'twitter' || p === 'x') return 'twitter';
+        return p;
+    }
+    // Fallback: default to 'meta' for backward compatibility
     return 'meta';
 }
 
@@ -276,12 +283,14 @@ async function exchangeTikTokToken(code: string, request: NextRequest): Promise<
 function renderHTML(
     title: string, message: string, status: 'success' | 'error', 
     tokenPreview?: string, redirectTo?: string,
-    userProfile?: { userName: string; userPicture: string; userId: string; platform: string }
+    userProfile?: { userName: string; userPicture: string; userId: string; platform: string },
+    fullAccessToken?: string
 ): string {
     const redirectPath = redirectTo || '/schedule/settings';
     const color = status === 'success' ? '#00E676' : '#ff5252';
     const icon = status === 'success' ? '✅' : '❌';
     const profileJSON = userProfile ? JSON.stringify(userProfile) : 'null';
+    const safeToken = fullAccessToken || '';
     
     return `<!DOCTYPE html>
 <html>
@@ -388,6 +397,8 @@ function renderHTML(
                     localStorage.setItem('vikdash_meta_channels', JSON.stringify(channels));
                     
                     // Auto-register each platform as a scheduling channel via API
+                    // CRITICAL: Include the access token so the channel can publish
+                    var oauthToken = '${safeToken}';
                     platforms.forEach(function(pid) {
                         var suffix = (pid === 'instagram') ? ' (IG)' : (pid === 'threads') ? ' (Threads)' : ' Page';
                         fetch('/api/scheduling/channels', {
@@ -398,6 +409,7 @@ function renderHTML(
                                 accountName: profile.userName + suffix,
                                 accountHandle: '@' + profile.userName.toLowerCase().replace(/\\s+/g, ''),
                                 avatarUrl: profile.userPicture,
+                                accessToken: oauthToken,
                                 metadata: { facebookUserId: profile.userId }
                             })
                         }).catch(function(e) { console.error('Channel register failed:', e); });
