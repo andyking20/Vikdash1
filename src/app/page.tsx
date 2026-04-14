@@ -303,6 +303,7 @@ export default function Home() {
             <h4 style={{ marginBottom: '16px', color: 'var(--text-secondary)' }}>Legal & Support</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px' }}>
               <Link href="/privacy-policy" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Privacy Policy</Link>
+              <Link href="/data-deletion" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Data Deletion</Link>
               <Link href="/terms-of-service" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Terms of Service</Link>
               <Link href="/refund-policy" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Refund Policy</Link>
               <Link href="/cancellation-policy" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Cancellation Policy</Link>

@@ -70,9 +70,11 @@ export default function PrivacyPolicyPage() {
                 </section>
 
                 <section style={{ marginBottom: '32px' }}>
-                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>7. Your Privacy Rights</h2>
+                    <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px', color: 'var(--accent-primary)' }}>7. Your Privacy Rights & Data Deletion</h2>
                     <p style={{ color: 'var(--text-secondary)' }}>
-                        Depending on your location (e.g., GDPR in Europe, CCPA in California), you may have the right to request access to the personal information we collect from you, change that information, or delete it in some circumstances. To request to review, update, or delete your personal information, please submit a request to our support email.
+                        Depending on your location (e.g., GDPR in Europe, CCPA in California), you may have the right to request access to the personal information we collect from you, change that information, or delete it in some circumstances.
+                        <br /><br />
+                        <strong>Platform Disconnection & Data Removal:</strong> If you wish to revoke access or delete your data associated with third-party platforms (like Meta, Instagram, Threads, Facebook, YouTube, or TikTok), please review our comprehensive <Link href="/data-deletion" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>Data Deletion Policy</Link> for step-by-step instructions.
                     </p>
                 </section>
 

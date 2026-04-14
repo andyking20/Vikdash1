@@ -1,29 +1,46 @@
-﻿import React from 'react';
+import React from 'react';
 
 export default function DataDeletion() {
     return (
-        <div style={{ maxWidth: '800px', margin: '0 auto', padding: '60px 20px', lineHeight: '1.6', color: 'var(--text-primary)', textAlign: 'center' }}>
-            <h1 style={{ fontSize: '32px', marginBottom: '20px', fontWeight: 'bold' }}>Data Deletion Request</h1>
+        <div style={{ maxWidth: '800px', margin: '0 auto', padding: '60px 20px', lineHeight: '1.6', color: 'var(--text-primary)', textAlign: 'left' }}>
+            <h1 style={{ fontSize: '36px', marginBottom: '10px', fontWeight: 'bold' }}>Data Deletion Policy</h1>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '40px', fontSize: '18px' }}>
+                Instructions for removing your data and platform connections from VikDash.
+            </p>
 
-            <div style={{ background: 'var(--bg-elevated)', padding: '40px', borderRadius: '16px', border: '1px solid var(--border-default)', marginTop: '40px' }}>
-                <div style={{ fontSize: '48px', marginBottom: '20px' }}>🗑️</div>
-                <h2 style={{ fontSize: '24px', marginBottom: '16px' }}>How to delete your data</h2>
-                <p style={{ color: 'var(--text-secondary)', marginBottom: '24px', fontSize: '16px' }}>
-                    Users may request complete deletion of their data by emailing us directly.
+            <div style={{ background: 'var(--bg-elevated)', padding: '40px', borderRadius: '16px', border: '1px solid var(--border-default)', marginBottom: '30px' }}>
+                <h2 style={{ fontSize: '24px', marginBottom: '16px', color: '#1877F2' }}>Meta Platform Deletion (Facebook, Instagram, Threads)</h2>
+                <p style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>
+                    VikDash uses the official Graph API to connect your Meta platforms. If you wish to revoke our access and actively delete your connection data regarding Facebook Pages, Instagram Accounts, or Threads, you can remove the VikDash app entirely from your Meta security settings:
                 </p>
-
-                <div style={{ padding: '20px', background: 'rgba(0,0,0,0.2)', borderRadius: '8px', display: 'inline-block', marginBottom: '24px' }}>
-                    <a href="mailto:support@vikdash.com" style={{ fontSize: '20px', color: 'var(--accent-primary)', fontWeight: 'bold', textDecoration: 'none' }}>
-                        support@vikdash.com
-                    </a>
-                </div>
-
-                <p style={{ color: 'var(--text-muted)' }}>
-                    We will process and complete all deletion requests within <strong>7 business days</strong>.
+                <ol style={{ paddingLeft: '20px', color: 'var(--text-secondary)', marginBottom: '24px', lineHeight: '1.8' }}>
+                    <li>Go to your Facebook profile's <strong>Settings & Privacy</strong>.</li>
+                    <li>Click <strong>Settings</strong>.</li>
+                    <li>On the left sidebar, navigate to <strong>Apps and Websites</strong>.</li>
+                    <li>Search for <strong>"VikDash"</strong> in the active apps list.</li>
+                    <li>Click <strong>Remove</strong> and confirm.</li>
+                </ol>
+                <p style={{ color: 'var(--text-secondary)' }}>
+                    Doing this will permanently disconnect VikDash from your Meta platforms and automatically trigger a webhook to purge your authentication tokens from our database within 24 hours.
                 </p>
             </div>
 
-            <div style={{ marginTop: '40px' }}>
+            <div style={{ background: 'var(--bg-elevated)', padding: '40px', borderRadius: '16px', border: '1px solid var(--border-default)' }}>
+                <h2 style={{ fontSize: '24px', marginBottom: '16px' }}>Complete Account Deletion</h2>
+                <p style={{ color: 'var(--text-secondary)', marginBottom: '20px' }}>
+                    If you want to permanently erase your entire VikDash account, analytics history, scheduled backlog, and all linked profile associations across all platforms, email our compliance team.
+                </p>
+                <div style={{ padding: '20px', background: 'rgba(0,0,0,0.2)', borderRadius: '8px', display: 'inline-block', marginBottom: '20px' }}>
+                    <a href="mailto:support@vikdash.com" style={{ fontSize: '18px', color: 'var(--accent-primary)', fontWeight: 'bold', textDecoration: 'none' }}>
+                        support@vikdash.com
+                    </a>
+                </div>
+                <p style={{ color: 'var(--text-muted)' }}>
+                    Subject line: "Account Deletion Request". We process all complete data removal requests within <strong>7 business days</strong>.
+                </p>
+            </div>
+
+            <div style={{ marginTop: '40px', textAlign: 'center' }}>
                 <a href="/privacy" style={{ color: 'var(--text-muted)', textDecoration: 'underline' }}>Back to Privacy Policy</a>
             </div>
         </div>
