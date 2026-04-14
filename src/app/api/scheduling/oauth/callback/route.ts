@@ -1,3 +1,4 @@
+import { NextResponse, NextRequest } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { auth } from '@/app/api/auth/[...nextauth]/route';
 import { addChannel, getChannels } from '@/lib/scheduling-db';
