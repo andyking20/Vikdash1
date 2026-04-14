@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
     Home, LayoutDashboard, Building2, FileText, Search, Bot,
-    Activity, LineChart, Database, Send, Zap, Menu, ChevronDown, CalendarDays
+    Activity, LineChart, Database, Send, Zap, Menu, ChevronDown, CalendarDays, Trash2
 } from 'lucide-react';
 import { useMobileMenu } from '@/components/MobileMenuProvider';
 
@@ -58,7 +58,8 @@ const Sidebar: React.FC = () => {
 
     const subItems: NavItem[] = [
         { icon: <GrowthPlanIcon />, label: 'Subscriptions', href: '/growth-plan' },
-        { icon: <HomeIcon />, label: 'Profile', href: '/settings' }
+        { icon: <HomeIcon />, label: 'Profile', href: '/settings' },
+        { icon: <Trash2 size={20} />, label: 'Data Deletion', href: '/data-deletion' }
     ];
 
     return (
