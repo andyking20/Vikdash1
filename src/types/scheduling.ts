@@ -472,13 +472,13 @@ export const PLATFORM_CONFIGS: Record<PlatformId, PlatformConfig> = {
 
 // Active platforms (have developer accounts)
 export const ACTIVE_PLATFORMS: PlatformId[] = [
-  'instagram', 'youtube', 'tiktok', 'facebook', 'twitter', 'threads',
+  'instagram', 'youtube', 'tiktok', 'facebook', 'threads',
 ];
 
 // Coming soon platforms (show in UI but greyed out)
 // Removed: google_business, dribbble, hashnode, kick, skool, devto, slack, reddit, whop
 export const COMING_SOON_PLATFORMS: PlatformId[] = [
-  'linkedin', 'discord', 'pinterest', 'twitch',
+  'twitter', 'linkedin', 'discord', 'pinterest', 'twitch',
 ];
 
 // ── Platform Logo React component helper ──

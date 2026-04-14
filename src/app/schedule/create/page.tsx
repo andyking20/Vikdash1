@@ -376,7 +376,7 @@ function PostCreatorInner() {
               {/* Channel Selection & Routing */}
               <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)', background: 'var(--bg-main)' }}>
                 <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  Select Channels
+                  Select Platforms
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
                   {channels.map(ch => {
@@ -407,7 +407,7 @@ function PostCreatorInner() {
                     background: 'transparent', color: '#8B5CF6',
                     fontSize: '13px', fontWeight: 500, cursor: 'pointer', transition: 'all 0.2s'
                   }} onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(139, 92, 246, 0.05)'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
-                    <Plus size={14} /> Add Channel
+                    <Plus size={14} /> Add Platform
                   </button>
                 </div>
               </div>

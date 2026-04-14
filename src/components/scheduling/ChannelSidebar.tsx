@@ -56,7 +56,7 @@ export default function ChannelSidebar({
         {/* Header */}
         <div style={{ padding: '16px', borderBottom: '1px solid var(--border-default)' }}>
           <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-            Channels
+            Platforms
           </h3>
           <p style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
             {channels.length} connected
@@ -145,7 +145,7 @@ export default function ChannelSidebar({
 
           {channels.length === 0 && (
             <div style={{ padding: '20px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
-              No channels connected yet. Add your first channel to start scheduling!
+              No platforms connected yet. Add your first platform to start scheduling!
             </div>
           )}
         </div>
@@ -158,7 +158,7 @@ export default function ChannelSidebar({
             background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: '12px',
             fontWeight: 500, cursor: 'pointer', transition: 'all 0.15s',
           }}>
-            <Wifi size={14} /> Add Channel
+            <Wifi size={14} /> Add Platform
           </button>
           <button onClick={onCreatePost} style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
@@ -208,7 +208,7 @@ export default function ChannelSidebar({
                   <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                     Active Platforms
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
                     {ACTIVE_PLATFORMS.map(pid => {
                       const cfg = PLATFORM_CONFIGS[pid];
                       return (
@@ -216,8 +216,8 @@ export default function ChannelSidebar({
                           key={pid}
                           onClick={() => { setSelectedPlatform(pid); setAddStep('details'); }}
                           style={{
-                            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px',
-                            padding: '16px 8px', borderRadius: '12px',
+                            display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: '12px',
+                            padding: '12px 14px', borderRadius: '8px',
                             border: '1px solid var(--border-default)',
                             background: 'var(--bg-elevated)', cursor: 'pointer',
                             transition: 'all 0.2s', color: 'var(--text-primary)',
@@ -225,18 +225,14 @@ export default function ChannelSidebar({
                           onMouseEnter={(e) => {
                             e.currentTarget.style.borderColor = cfg.color;
                             e.currentTarget.style.background = `${cfg.color}11`;
-                            e.currentTarget.style.transform = 'translateY(-2px)';
-                            e.currentTarget.style.boxShadow = `0 4px 12px ${cfg.color}22`;
                           }}
                           onMouseLeave={(e) => {
                             e.currentTarget.style.borderColor = 'var(--border-default)';
                             e.currentTarget.style.background = 'var(--bg-elevated)';
-                            e.currentTarget.style.transform = 'translateY(0)';
-                            e.currentTarget.style.boxShadow = 'none';
                           }}
                         >
-                          <PlatformLogo platformId={pid} size={36} />
-                          <span style={{ fontSize: '12px', fontWeight: 500 }}>{cfg.name}</span>
+                          <PlatformLogo platformId={pid} size={24} />
+                          <span style={{ fontSize: '13px', fontWeight: 500 }}>{cfg.name}</span>
                         </button>
                       );
                     })}
@@ -247,18 +243,18 @@ export default function ChannelSidebar({
                   <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                     Coming Soon
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
                     {COMING_SOON_PLATFORMS.map(pid => {
                       const cfg = PLATFORM_CONFIGS[pid];
                       return (
                         <div key={pid} style={{
-                          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px',
-                          padding: '12px 6px', borderRadius: '10px',
+                          display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: '8px',
+                          padding: '10px 12px', borderRadius: '8px',
                           border: '1px solid var(--border-default)',
                           background: 'var(--bg-elevated)', opacity: 0.4, cursor: 'not-allowed',
                         }}>
-                          <PlatformLogo platformId={pid} size={24} />
-                          <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{cfg.name}</span>
+                          <PlatformLogo platformId={pid} size={20} />
+                          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{cfg.name}</span>
                         </div>
                       );
                     })}

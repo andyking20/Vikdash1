@@ -173,7 +173,7 @@ export async function GET(request: NextRequest) {
                     const suffix = (pid === 'instagram') ? ' (IG)' : (pid === 'threads') ? ' (Threads)' : ' Page';
                     const accountName = userName ? userName + suffix : pid;
                     
-                    const existing = existingChannels.find((c: any) => c.platformId === pid && c.userId === userEmail);
+                    const existing = existingChannels.find((c: any) => c.platformId === pid && c.userId === userEmail && c.accountName === accountName);
                     if (!existing) {
                         await addChannel({
                             userId: userEmail,

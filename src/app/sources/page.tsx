@@ -80,12 +80,6 @@ export default function SourcesPage() {
             ],
         },
         {
-            name: 'ANALYTICS',
-            sources: [
-                { id: 'ga4', name: 'Google Analytics 4', connected: isSourceConnected('ga4'), badge: isSourceConnected('ga4') ? 'Connected' : undefined },
-            ],
-        },
-        {
             name: 'SOCIAL MEDIA',
             sources: [
                 { id: 'instagram', name: 'Instagram Business', connected: isSourceConnected('instagram'), badge: isSourceConnected('instagram') ? 'Connected' : undefined },
@@ -93,7 +87,6 @@ export default function SourcesPage() {
                 { id: 'tiktok', name: 'TikTok', connected: isSourceConnected('tiktok'), badge: isSourceConnected('tiktok') ? 'Connected' : undefined },
                 { id: 'facebook-pages', name: 'Facebook Pages', connected: isSourceConnected('facebook-pages'), badge: isSourceConnected('facebook-pages') ? 'Connected' : undefined },
                 { id: 'twitter', name: 'X (Twitter)', connected: isSourceConnected('twitter'), badge: isSourceConnected('twitter') ? 'Connected' : undefined },
-                { id: 'threads', name: 'Threads', connected: isSourceConnected('threads'), badge: isSourceConnected('threads') ? 'Connected' : undefined },
             ],
         },
     ];

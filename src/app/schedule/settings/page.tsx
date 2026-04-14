@@ -13,14 +13,26 @@ import TopBar from '@/components/TopBar';
 import {
   Calendar, PenSquare, BarChart3, Plug, Settings2,
   Plus, Trash2, X, Check, Layers, FileSignature, Rss,
-  Clock, Repeat, Share2, Webhook, Users
+  Clock, Repeat, Share2, Webhook, Users, Wifi
 } from 'lucide-react';
+import PlatformLogo from '@/components/scheduling/PlatformLogo';
+import { PLATFORM_CONFIGS, Channel } from '@/types/scheduling';
 
-type SettingsTab = 'posting-sets' | 'signatures' | 'rss' | 'delays' | 'webhooks' | 'cross-posting' | 'groups';
+type SettingsTab = 'platforms' | 'posting-sets' | 'signatures' | 'rss' | 'delays' | 'webhooks' | 'cross-posting' | 'groups';
 
 export default function SettingsPage() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<SettingsTab>('posting-sets');
+  const [activeTab, setActiveTab] = useState<SettingsTab>('platforms');
+  const [channels, setChannels] = React.useState<Channel[]>([]);
+
+  React.useEffect(() => {
+    fetch('/api/scheduling/channels').then(r => r.json()).then(d => setChannels(d.channels || []));
+  }, []);
+
+  const disconnectChannel = async (id: string) => {
+    await fetch('/api/scheduling/channels?id=' + id, { method: 'DELETE' });
+    setChannels(prev => prev.filter(c => c.id !== id));
+  };
 
   const subTabs = [
     { label: 'Calendar', href: '/schedule', icon: <Calendar size={14} /> },
@@ -31,6 +43,7 @@ export default function SettingsPage() {
   ];
 
   const settingsTabs = [
+    { id: 'platforms' as const, label: 'Connected Platforms', icon: <Wifi size={14} /> },
     { id: 'posting-sets' as const, label: 'Posting Sets', icon: <Layers size={14} /> },
     { id: 'signatures' as const, label: 'Signatures', icon: <FileSignature size={14} /> },
     { id: 'rss' as const, label: 'RSS Auto-Post', icon: <Rss size={14} /> },
@@ -95,6 +108,53 @@ export default function SettingsPage() {
 
             {/* Settings Content */}
             <div style={{ flex: 1 }}>
+              {/* Connected Platforms */}
+              {activeTab === 'platforms' && (
+                <div style={{
+                  background: 'var(--bg-card)', borderRadius: '12px',
+                  border: '1px solid var(--border-default)', padding: '24px',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                    <div>
+                      <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>Connected Platforms</h3>
+                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                        Manage your connected social platforms and accounts
+                      </p>
+                    </div>
+                  </div>
+                  {channels.length === 0 ? (
+                    <div style={{
+                      textAlign: 'center', padding: '40px', color: 'var(--text-muted)',
+                      fontSize: '13px', borderRadius: '8px', background: 'var(--bg-elevated)',
+                    }}>
+                      <Wifi size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
+                      <p>No platforms connected. Use the sidebar to add a platform.</p>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      {channels.map(ch => {
+                        const config = PLATFORM_CONFIGS[ch.platformId] || {};
+                        return (
+                          <div key={ch.id} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '16px', background: 'var(--bg-elevated)', borderRadius: '10px', border: '1px solid var(--border-default)' }}>
+                            <div style={{ width: '40px', height: '40px', borderRadius: '8px', overflow: 'hidden', flexShrink: 0, position: 'relative' }}>
+                              {ch.avatarUrl ? <img src={ch.avatarUrl} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt={ch.accountName} /> : <PlatformLogo platformId={ch.platformId} size={40} />}
+                              {ch.avatarUrl && <div style={{ position: 'absolute', bottom: -2, right: -2, background: config.color, padding: '2px', borderRadius: '4px' }}><PlatformLogo platformId={ch.platformId} size={12} /></div>}
+                            </div>
+                            <div style={{ flex: 1 }}>
+                              <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>{ch.accountName}</div>
+                              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{config.name}</div>
+                            </div>
+                            <button onClick={() => { if(confirm(`Disconnect ${ch.accountName}?`)) disconnectChannel(ch.id); }} style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid #EF4444', background: 'transparent', color: '#EF4444', fontSize: '12px', fontWeight: 500, cursor: 'pointer', transition: 'all 0.15s' }} onMouseEnter={(e) => { e.currentTarget.style.background = '#EF444415'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
+                              Disconnect
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Posting Sets */}
               {activeTab === 'posting-sets' && (
                 <div style={{
