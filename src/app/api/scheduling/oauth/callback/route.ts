@@ -36,8 +36,14 @@ export async function GET(request: NextRequest) {
         ), { headers: { 'Content-Type': 'text/html' } });
     }
 
-    // Detect platform from state parameter
-    const platform = detectPlatform(state || '');
+    // Detect platform from state parameter or scope
+    const scope = searchParams.get('scope');
+    let platform = detectPlatform(state || '');
+    
+    // Safely fallback if state was dropped but scope contains Google/YouTube
+    if (platform === 'meta' && scope && scope.includes('googleapis.com')) {
+        platform = 'youtube';
+    }
     
     // Also extract the EXACT requested platform without normalization
     let exactRequestedPlatform = platform;
