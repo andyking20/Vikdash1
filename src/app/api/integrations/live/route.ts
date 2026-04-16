@@ -470,9 +470,16 @@ export async function GET(req: NextRequest) {
                     instagram = {
                         totalAccounts: igAccounts.length,
                         accounts: await Promise.all(igAccounts.slice(0, 3).map(async (ig: any) => {
-                            // Get recent media
+                            // Get recent media and test Insights API
                             let recentMedia: any = [];
                             try {
+                                // 1) Call Insights as a test call for Meta App Review (instagram_business_manage_insights)
+                                await safeFetch(
+                                    `https://graph.facebook.com/v19.0/${ig.id}/insights?metric=impressions,reach&period=day&access_token=${accessToken}`,
+                                    {}
+                                );
+
+                                // 2) Get media
                                 const mediaRes = await safeFetch(
                                     `https://graph.facebook.com/v19.0/${ig.id}/media?fields=id,caption,media_type,timestamp,like_count,comments_count,permalink&limit=5&access_token=${accessToken}`,
                                     {}

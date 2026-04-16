@@ -72,6 +72,16 @@ export async function POST(req: NextRequest) {
       delayMinutes: delayMinutes || undefined,
     });
 
+    // If scheduled for "now" or past time, trigger an instant cron execution
+    if (post.status === 'scheduled' && post.scheduledAt) {
+      const scheduledTime = new Date(post.scheduledAt).getTime();
+      // If scheduled time is within the next 2 minutes or in the past
+      if (scheduledTime <= Date.now() + 2 * 60 * 1000) {
+        // Fire and forget an instant ping so they don't have to wait 5 minutes
+        fetch(`${req.nextUrl.origin}/api/scheduling/cron`, { method: 'GET' }).catch(console.error);
+      }
+    }
+
     return NextResponse.json({ post }, { status: 201 });
   } catch (e: any) {
     return NextResponse.json({ error: e.message || 'Failed to create post' }, { status: 500 });
