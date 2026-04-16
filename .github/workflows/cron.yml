@@ -1,0 +1,15 @@
+name: VikDash Scheduling Cron
+
+on:
+  schedule:
+    # Runs every 5 minutes (GitHub Actions minimum reliable interval)
+    - cron: '*/5 * * * *'
+  workflow_dispatch: # Allows manual trigger from GitHub UI
+
+jobs:
+  ping_cron:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping VikDash Cron Endpoint
+        run: |
+          curl -X GET "https://vikdash.com/api/scheduling/cron"
