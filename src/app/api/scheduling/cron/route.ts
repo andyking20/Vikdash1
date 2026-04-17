@@ -79,12 +79,16 @@ export async function GET(req: NextRequest) {
           continue;
         }
 
+        const tiktokMetadata = (post.repeat_config as any)?.tiktokMetadata;
+
         const result = await publishToChannel(
           channel.platformId,
           accessToken,
           fullText,
           mediaUrls,
-          mediaType as any
+          mediaType as any,
+          undefined,
+          tiktokMetadata
         );
 
         channelResults.push({

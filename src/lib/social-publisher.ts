@@ -35,8 +35,7 @@ async function publishToFacebook(
         targetPageId = pagesData.data[0].id;
         pageToken = pagesData.data[0].access_token || accessToken;
       } else {
-        // Post to personal feed if no pages
-        targetPageId = 'me';
+        return { success: false, message: 'No Facebook Page found. Publishing requires a linked Facebook Page, as posting to personal profiles is not supported by Meta.' };
       }
     }
 
@@ -50,28 +49,53 @@ async function publishToFacebook(
       basePayload.scheduled_publish_time = scheduledUnix;
     }
 
+    const isVideo = mediaUrls[0] && (mediaUrls[0].match(/\.(mp4|mov|avi|webm)(\?|$)/i));
+
     // Step 3: Post with or without media
     if (mediaUrls.length > 0 && mediaUrls[0]) {
-      // Photo post
-      const photoPayload = { ...basePayload, url: mediaUrls[0], caption: text };
-      const photoRes = await fetch(
-        `https://graph.facebook.com/v21.0/${targetPageId}/photos`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(photoPayload),
+      if (isVideo) {
+        // Video post (Reel)
+        const videoPayload = { ...basePayload, file_url: mediaUrls[0], description: text };
+        const videoRes = await fetch(
+          `https://graph.facebook.com/v21.0/${targetPageId}/videos`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(videoPayload),
+          }
+        );
+        const videoData = await videoRes.json();
+        if (videoData.id) {
+          return {
+            success: true,
+            message: scheduledPublishTime ? `Scheduled video natively on Facebook servers` : `Published video to Facebook`,
+            postId: videoData.id,
+            postUrl: `https://facebook.com/${videoData.id}`,
+          };
         }
-      );
-      const photoData = await photoRes.json();
-      if (photoData.id) {
-        return {
-          success: true,
-          message: scheduledPublishTime ? `Scheduled photo natively on Facebook servers` : `Published photo to Facebook`,
-          postId: photoData.id,
-          postUrl: `https://facebook.com/${photoData.id}`,
-        };
+        return { success: false, message: `Facebook video upload failed: ${JSON.stringify(videoData)}` };
+      } else {
+        // Photo post
+        const photoPayload = { ...basePayload, url: mediaUrls[0], caption: text };
+        const photoRes = await fetch(
+          `https://graph.facebook.com/v21.0/${targetPageId}/photos`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(photoPayload),
+          }
+        );
+        const photoData = await photoRes.json();
+        if (photoData.id) {
+          return {
+            success: true,
+            message: scheduledPublishTime ? `Scheduled photo natively on Facebook servers` : `Published photo to Facebook`,
+            postId: photoData.id,
+            postUrl: `https://facebook.com/${photoData.id}`,
+          };
+        }
+        return { success: false, message: `Facebook photo upload failed: ${JSON.stringify(photoData)}` };
       }
-      return { success: false, message: `Facebook photo upload failed: ${JSON.stringify(photoData)}` };
     } else {
       // Text-only post
       const textPayload = { ...basePayload, message: text };
@@ -219,13 +243,21 @@ async function publishToThreads(
       return { success: false, message: 'Could not retrieve Threads user ID.' };
     }
 
+    const isVideo = mediaUrls[0] && (mediaUrls[0].match(/\.(mp4|mov|avi|webm)(\?|$)/i));
+
     // Create container
     const containerPayload: any = {
       text,
-      media_type: mediaUrls[0] ? 'IMAGE' : 'TEXT',
+      media_type: mediaUrls[0] ? (isVideo ? 'VIDEO' : 'IMAGE') : 'TEXT',
       access_token: accessToken,
     };
-    if (mediaUrls[0]) containerPayload.image_url = mediaUrls[0];
+    if (mediaUrls[0]) {
+      if (isVideo) {
+        containerPayload.video_url = mediaUrls[0];
+      } else {
+        containerPayload.image_url = mediaUrls[0];
+      }
+    }
 
     const containerRes = await fetch(
       `https://graph.threads.net/v1.0/${threadsUserId}/threads`,
@@ -269,20 +301,21 @@ async function publishToTikTok(
   accessToken: string,
   text: string,
   mediaUrls: string[],
-  mediaType: 'image' | 'video' | 'carousel' = 'image'
+  mediaType: 'image' | 'video' | 'carousel' = 'image',
+  tiktokMetadata?: any
 ): Promise<{ success: boolean; message: string; postId?: string; postUrl?: string }> {
   try {
     if (mediaType !== 'video' || !mediaUrls[0]) {
       return { success: false, message: 'TikTok only supports video uploads. Please attach a video.' };
     }
 
-    const payload = {
+    const payload: any = {
       post_info: {
         title: text,
-        privacy_level: 'PUBLIC_TO_EVERYONE',
-        disable_duet: false,
-        disable_comment: false,
-        disable_stitch: false,
+        privacy_level: tiktokMetadata?.privacy_level || 'PUBLIC_TO_EVERYONE',
+        disable_duet: tiktokMetadata?.allow_duet === false || !tiktokMetadata?.allow_duet,
+        disable_comment: tiktokMetadata?.allow_comment === false || !tiktokMetadata?.allow_comment,
+        disable_stitch: tiktokMetadata?.allow_stitch === false || !tiktokMetadata?.allow_stitch,
         video_cover_timestamp_ms: 1000
       },
       source_info: {
@@ -290,6 +323,11 @@ async function publishToTikTok(
         video_url: mediaUrls[0]
       }
     };
+    
+    if (tiktokMetadata?.brand_content || tiktokMetadata?.your_brand) {
+      payload.post_info.brand_content_toggle = true;
+      payload.post_info.brand_organic_toggle = !!tiktokMetadata?.your_brand;
+    }
 
     const res = await fetch('https://open.tiktokapis.com/v2/post/publish/video/init/', {
       method: 'POST',
@@ -359,7 +397,8 @@ export async function publishToChannel(
   text: string,
   mediaUrls: string[],
   mediaType: 'image' | 'video' | 'carousel' = 'image',
-  scheduledPublishTime?: string
+  scheduledPublishTime?: string,
+  tiktokMetadata?: any
 ): Promise<{ success: boolean; message: string; postId?: string; postUrl?: string }> {
   console.log(`[Publisher] Publishing to ${platformId}...`);
 
@@ -371,10 +410,10 @@ export async function publishToChannel(
     case 'threads':
       return publishToThreads(accessToken, text, mediaUrls);
     case 'tiktok':
-      return publishToTikTok(accessToken, text, mediaUrls, mediaType);
+      return publishToTikTok(accessToken, text, mediaUrls, mediaType, tiktokMetadata);
     case 'youtube':
       return publishToYouTube(accessToken, text, mediaUrls, mediaType);
     default:
       return { success: false, message: `Platform ${platformId} publishing not yet supported.` };
   }
-}
+} 
