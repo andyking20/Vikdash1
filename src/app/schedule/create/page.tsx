@@ -594,6 +594,16 @@ function PostCreatorInner() {
                   </div>
                 )}
 
+                {/* Hashtags */}
+                <div style={{ marginTop: '12px' }}>
+                  <input type="text" value={hashtags} onChange={(e) => setHashtags(e.target.value)}
+                    placeholder="#hashtags #socialmedia #marketing"
+                    style={{
+                      width: '100%', padding: '8px 0', border: 'none',
+                      borderTop: '1px solid var(--border-default)',
+                      background: 'transparent', color: '#8B5CF6', fontSize: '13px', outline: 'none',
+                    }}
+                  />
                 </div>
               </div>
 
