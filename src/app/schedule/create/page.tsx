@@ -19,6 +19,11 @@ import {
 } from 'lucide-react';
 import type { Channel, PlatformId, Post, MediaAttachment } from '@/types/scheduling';
 import { PLATFORM_CONFIGS } from '@/types/scheduling';
+import { createClient } from '@supabase/supabase-js';
+
+const supaUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const supaKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+const supaClient = supaUrl && supaKey ? createClient(supaUrl, supaKey) : null;
 
 function PostCreatorInner() {
   const router = useRouter();
@@ -167,28 +172,57 @@ function PostCreatorInner() {
   };
 
   // ── Media Upload Handler ──
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: 'image' | 'video') => {
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>, type: 'image' | 'video') => {
     const files = e.target.files;
     if (!files) return;
 
-    Array.from(files).forEach(file => {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const url = ev.target?.result as string;
+    if (!supaClient) {
+      setValidationError("Storage is not configured. Cannot upload media.");
+      return;
+    }
+
+    setUploadingMedia(true);
+    setValidationError(null);
+    try {
+      for (const file of Array.from(files)) {
+        if (file.size > 50 * 1024 * 1024) {
+          setValidationError(`File ${file.name} exceeds 50MB limit.`);
+          continue;
+        }
+
+        const fileExt = file.name.split('.').pop();
+        const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
+        const filePath = `uploads/${fileName}`;
+
+        const { data, error } = await supaClient.storage.from('vikdash-media').upload(filePath, file);
+
+        if (error) {
+          console.error("Storage upload error:", error);
+          setValidationError(`Failed to upload ${file.name}.`);
+          continue;
+        }
+
+        const { data: publicData } = supaClient.storage.from('vikdash-media').getPublicUrl(filePath);
+        const url = publicData.publicUrl;
+
         const mediaItem: MediaAttachment = {
-          id: `media_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+          id: `media_${fileName}`,
           type: file.type.startsWith('video/') ? 'video' : (file.type === 'image/gif' ? 'gif' : 'image'),
           url,
           fileName: file.name,
           fileSize: file.size,
         };
         setMediaFiles(prev => [...prev, mediaItem]);
-      };
-      reader.readAsDataURL(file);
-    });
-
-    // Reset input
-    e.target.value = '';
+      }
+    } catch (err) {
+      console.error("Error uploading file", err);
+      setValidationError("An error occurred during file upload.");
+    } finally {
+      setUploadingMedia(false);
+      e.target.value = '';
+    }
   };
 
   const removeMedia = (id: string) => {
@@ -325,6 +359,10 @@ function PostCreatorInner() {
         }
         
         router.push('/schedule');
+      } else {
+        const errObj = await res.json().catch(() => ({}));
+        console.error('API Error:', errObj);
+        setValidationError(errObj.error || `Server error ${res.status}: Failed to save post. Please ensure videos are under 4MB or try again.`);
       }
     } catch (e) {
       console.error('Save failed:', e);
