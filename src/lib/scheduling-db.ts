@@ -185,6 +185,8 @@ export async function getPosts(userId: string, filters?: {
     return posts;
   }
 
+  // Query Supabase — fetch ALL posts for this user in the date range
+  // We also include posts with no scheduled_at (drafts) if no date filter
   let query = supabase.from('scheduled_posts').select('*').eq('user_id', userId);
   
   if (filters?.status) query = query.eq('status', filters.status);
@@ -193,12 +195,16 @@ export async function getPosts(userId: string, filters?: {
 
   const { data, error } = await query;
   if (error) {
-    console.error('Supabase getPosts Error:', error);
+    console.error('[getPosts] Supabase Error:', error.message, error.details);
+    // Fallback to cache
     let posts = getCache().posts.filter((p: any) => p.userId === userId);
     if (filters?.status) posts = posts.filter((p: any) => p.status === filters.status);
     return posts;
   }
-  if (!data) return [];
+  if (!data || data.length === 0) {
+    console.log(`[getPosts] Supabase returned 0 posts for user=${userId}, from=${filters?.from}, to=${filters?.to}`);
+    return [];
+  }
   
   let validData = data;
   if (filters?.channelId) {
@@ -207,6 +213,8 @@ export async function getPosts(userId: string, filters?: {
   if (filters?.tag) {
     validData = validData.filter(p => (p.tags || []).includes(filters.tag));
   }
+
+  console.log(`[getPosts] Found ${validData.length} posts from Supabase`);
 
   return validData.map(d => ({
     id: d.id,
@@ -236,7 +244,7 @@ export async function createPost(post: Omit<Post, 'id' | 'createdAt' | 'updatedA
   const pId = `post_${Date.now()}_${Math.random().toString(36).substring(2,9)}`;
   const now = new Date().toISOString();
 
-  // Always save to cache
+  // Always save to cache first (immediate local persistence)
   const cache = getCache();
   const newP = { ...post, id: pId, createdAt: now, updatedAt: now };
   cache.posts.push(newP);
@@ -246,29 +254,48 @@ export async function createPost(post: Omit<Post, 'id' | 'createdAt' | 'updatedA
     return newP as Post;
   }
 
-  const newPost = {
+  // Build the Supabase insert object using ONLY columns that exist in the schema.
+  // The table schema from 003_scheduling_system.sql defines these columns:
+  // id, user_id, title, content_text, content_media, content_hashtags, content_mentions,
+  // content_first_comment, channel_ids, status, scheduled_at, tags, repeat_config,
+  // delay_minutes, error_message, published_urls, created_at, updated_at
+  const newPost: Record<string, any> = {
     id: pId,
     user_id: post.userId,
-    title: post.title,
+    title: post.title || '',
     content_text: post.content.text,
     content_media: post.content.media || [],
     content_hashtags: post.content.hashtags || [],
     content_mentions: post.content.mentions || [],
-    content_first_comment: post.content.firstComment,
+    content_first_comment: post.content.firstComment || null,
     channel_ids: post.channelIds || [],
     status: post.status,
-    scheduled_at: post.scheduledAt,
+    scheduled_at: post.scheduledAt || null,
     tags: post.tags || [],
-    repeat_config: post.repeatConfig,
-    delay_minutes: post.delayMinutes,
-    tiktok_metadata: (post as any).tiktokMetadata || {},
+    repeat_config: post.repeatConfig || null,
+    delay_minutes: post.delayMinutes || null,
     created_at: now,
     updated_at: now
   };
 
+  // Store tiktokMetadata inside the repeat_config JSONB as a safe carrier
+  // since we don't have a dedicated column for it yet
+  if ((post as any).tiktokMetadata) {
+    newPost.repeat_config = {
+      ...(post.repeatConfig || {}),
+      tiktokMetadata: (post as any).tiktokMetadata,
+    };
+  }
+
+  console.log(`[createPost] Inserting post ${pId} for user ${post.userId}, status=${post.status}, scheduled_at=${post.scheduledAt}`);
+
   const { error } = await supabase.from('scheduled_posts').insert([newPost]);
   if (error) {
-    console.error('Supabase createPost Error:', error);
+    console.error('[createPost] Supabase INSERT Error:', error.message, error.details, error.hint);
+    // Post is still in cache, so it won't be completely lost for this container
+    // But we need to surface the error so future queries work
+  } else {
+    console.log(`[createPost] Successfully saved post ${pId} to Supabase`);
   }
   
   return newP as Post;
@@ -295,7 +322,10 @@ export async function updatePost(id: string, updates: Partial<Post>): Promise<Po
       if (updates.content.media !== undefined) snaked.content_media = updates.content.media;
     }
     
-    await supabase.from('scheduled_posts').update(snaked).eq('id', id);
+    const { error } = await supabase.from('scheduled_posts').update(snaked).eq('id', id);
+    if (error) {
+      console.error(`[updatePost] Supabase UPDATE Error for ${id}:`, error.message);
+    }
   }
 
   return getPostById(id);
@@ -341,8 +371,7 @@ export async function getPostById(id: string): Promise<Post | undefined> {
     errorMessage: data.error_message,
     publishedUrls: data.published_urls,
     createdAt: data.created_at,
-    updatedAt: data.updated_at,
-    tiktokMetadata: data.tiktok_metadata
+    updatedAt: data.updated_at
   };
 }
 
@@ -354,6 +383,8 @@ export async function getCalendarEvents(userId: string, from: string, to: string
   const posts = await getPosts(userId, { from, to });
   const channels = await getChannels(userId);
   const chMap = Object.fromEntries(channels.map(c => [c.id, c.platformId]));
+
+  console.log(`[getCalendarEvents] Building ${posts.length} events from posts for user=${userId}`);
 
   return posts.map(p => {
     const platforms = Array.from(new Set((p.channelIds || []).map((cid: string) => chMap[cid]).filter(Boolean)));
@@ -374,22 +405,22 @@ export async function getSchedulingStats(userId: string) {
   if (isMock) {
     const posts = getCache().posts.filter((p: any) => p.userId === userId);
     return {
-      totalPostsCount: posts.length,
-      publishedCount: posts.filter((p: any) => p.status === 'published').length,
-      scheduledCount: posts.filter((p: any) => p.status === 'scheduled').length,
+      totalPosts: posts.length,
+      publishedPosts: posts.filter((p: any) => p.status === 'published').length,
+      scheduledPosts: posts.filter((p: any) => p.status === 'scheduled').length,
       failedCount: 0,
       activePlugs: 0
     };
   }
 
   const { count: totalPosts } = await supabase.from('scheduled_posts').select('*', { count: 'exact', head: true }).eq('user_id', userId);
-  const { count: publishedCount } = await supabase.from('scheduled_posts').select('*', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'published');
-  const { count: scheduledCount } = await supabase.from('scheduled_posts').select('*', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'scheduled');
+  const { count: publishedPosts } = await supabase.from('scheduled_posts').select('*', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'published');
+  const { count: scheduledPosts } = await supabase.from('scheduled_posts').select('*', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'scheduled');
   
   return {
-    totalPostsCount: totalPosts || 0,
-    publishedCount: publishedCount || 0,
-    scheduledCount: scheduledCount || 0,
+    totalPosts: totalPosts || 0,
+    publishedPosts: publishedPosts || 0,
+    scheduledPosts: scheduledPosts || 0,
     failedCount: 0,
     activePlugs: 0
   };

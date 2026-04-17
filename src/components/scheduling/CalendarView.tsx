@@ -147,17 +147,20 @@ export default function CalendarView({
     onDateChange(d);
   };
 
+  // Use local date strings for comparison to avoid UTC timezone shift
+  const toLocalDateStr = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
   const getEventsForDateHour = (date: Date, hour: number) => {
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = toLocalDateStr(date);
     return events.filter(e => {
       const eventDate = new Date(e.start);
-      return eventDate.toISOString().split('T')[0] === dateStr && eventDate.getHours() === hour;
+      return toLocalDateStr(eventDate) === dateStr && eventDate.getHours() === hour;
     });
   };
 
   const getEventsForDate = (date: Date) => {
-    const dateStr = date.toISOString().split('T')[0];
-    return events.filter(e => new Date(e.start).toISOString().split('T')[0] === dateStr);
+    const dateStr = toLocalDateStr(date);
+    return events.filter(e => toLocalDateStr(new Date(e.start)) === dateStr);
   };
 
   const formatDateRange = () => {
