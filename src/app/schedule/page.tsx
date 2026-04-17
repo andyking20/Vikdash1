@@ -36,7 +36,11 @@ export default function SchedulePage() {
       const res = await fetch('/api/scheduling/channels');
       if (res.ok) {
         const data = await res.json();
-        setChannels(data.channels || []);
+        // Filter out corrupted base64 channel names
+        const cleanChannels = (data.channels || []).filter((ch: any) => 
+            ch.platformId && !ch.platformId.includes('_') && !ch.accountName?.includes('meta_')
+        );
+        setChannels(cleanChannels);
       }
     } catch (e) {
       console.error('Failed to fetch channels:', e);
@@ -280,8 +284,8 @@ export default function SchedulePage() {
                         <div>
                             <div style={{ marginBottom: '20px' }}>
                                 <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>CONTENT</div>
-                                <p style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--text-primary)', whiteSpace: 'pre-wrap' }}>{selectedPost.content.text}</p>
-                                {selectedPost.content.media?.length > 0 && (
+                                <p style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--text-primary)', whiteSpace: 'pre-wrap' }}>{selectedPost.content?.text || '(Empty text)'}</p>
+                                {selectedPost.content?.media?.length > 0 && (
                                     <div style={{ marginTop: '12px', borderRadius: '8px', overflow: 'hidden' }}>
                                         {selectedPost.content.media[0].type === 'video' ? (
                                             <video src={selectedPost.content.media[0].url} controls style={{ width: '100%', maxHeight: '200px', background: '#000' }} />
@@ -301,7 +305,7 @@ export default function SchedulePage() {
                                         </div>
                                         <div>
                                             <div style={{ fontSize: '13px', fontWeight: 600 }}>Created</div>
-                                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{new Date(selectedPost.createdAt).toLocaleString()}</div>
+                                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{selectedPost.createdAt ? new Date(selectedPost.createdAt).toLocaleString() : 'N/A'}</div>
                                         </div>
                                     </div>
                                     {selectedPost.scheduledAt && (
@@ -311,7 +315,7 @@ export default function SchedulePage() {
                                             </div>
                                             <div>
                                                 <div style={{ fontSize: '13px', fontWeight: 600 }}>Scheduled for</div>
-                                                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{new Date(selectedPost.scheduledAt).toLocaleString()}</div>
+                                                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{selectedPost.scheduledAt ? new Date(selectedPost.scheduledAt).toLocaleString() : 'N/A'}</div>
                                             </div>
                                         </div>
                                     )}

@@ -15,7 +15,7 @@ import {
   Bold, Italic, Underline, Smile, Image as ImageIcon, Wand2, Film,
   Clock, Plus, X, Save, Send, Hash, ChevronDown, Eye, Settings2,
   PenSquare, MessageSquare, ArrowLeft, Calendar, BarChart3, Plug,
-  Upload, FileVideo, Sparkles, Loader2
+  Upload, FileVideo, Sparkles, Loader2, Play
 } from 'lucide-react';
 import type { Channel, PlatformId, Post, MediaAttachment } from '@/types/scheduling';
 import { PLATFORM_CONFIGS } from '@/types/scheduling';
@@ -93,9 +93,12 @@ function PostCreatorInner() {
     fetch('/api/scheduling/channels')
       .then(r => r.json())
       .then(d => {
-        setChannels(d.channels || []);
-        if (d.channels?.length > 0 && selectedChannelIds.length === 0) {
-          setSelectedChannelIds(d.channels.slice(0, 1).map((c: Channel) => c.id));
+        const cleanChannels = (d.channels || []).filter((ch: any) => 
+            ch.platformId && !ch.platformId.includes('_') && !ch.accountName?.includes('meta_')
+        );
+        setChannels(cleanChannels);
+        if (cleanChannels.length > 0 && selectedChannelIds.length === 0) {
+          setSelectedChannelIds(cleanChannels.slice(0, 1).map((c: Channel) => c.id));
         }
       })
       .catch(() => {});
@@ -492,7 +495,7 @@ function PostCreatorInner() {
                 {(() => {
                   let limit = 2200; // default IG limit
                   const activeCh = getSelectedChannels()[0]; // use the primary selected for the warning
-                  if (activeCh) {
+                  if (activeCh?.platformId) {
                     if (activeCh.platformId === 'x') limit = 280;
                     else if (activeCh.platformId === 'threads') limit = 500;
                     else if (activeCh.platformId === 'facebook') limit = 63206;
