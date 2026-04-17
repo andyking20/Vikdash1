@@ -46,24 +46,38 @@ export default function SettingsPage() {
         const res = await fetch('/api/tiktok', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ accessToken: channel.accessToken })
+            body: JSON.stringify({ 
+                accessToken: channel.accessToken,
+                refreshToken: channel.refreshToken
+            })
         });
 
         const data = await res.json();
         if (data.success && data.userInfo) {
             setTestResults(prev => ({ ...prev, [id]: { success: true, message: `Connected as ${data.userInfo.display_name}` } }));
+            
+            // If the token was refreshed, we should ideally update the local channel object or refresh the list
+            if (data.tokenRefreshed) {
+                fetch('/api/scheduling/channels').then(r => r.json()).then(d => setChannels(d.channels || []));
+            }
         } else {
-            setTestResults(prev => ({ ...prev, [id]: { success: false, message: data.error || 'Connection failed' } }));
+            const isAuthError = data.needsReauth || res.status === 401;
+            setTestResults(prev => ({ ...prev, [id]: { 
+                success: false, 
+                message: isAuthError ? 'Session expired. Please click Re-connect.' : (data.error || 'Connection failed') 
+            } }));
         }
     } catch (e) {
         setTestResults(prev => ({ ...prev, [id]: { success: false, message: 'Server error' } }));
     } finally {
         setTestingId(null);
+        // keep errors visible longer, but clear success quickly
         setTimeout(() => setTestResults(prev => {
+            if (!prev[id] || !prev[id].success) return prev; 
             const next = { ...prev };
             delete next[id];
             return next;
-        }), 5000);
+        }), 8000);
     }
   };
 
@@ -185,15 +199,17 @@ export default function SettingsPage() {
                             <div style={{ display: 'flex', gap: '8px' }}>
                                 {ch.platformId === 'tiktok' && (
                                     <button 
-                                        onClick={() => testConnection(ch.id, ch.platformId)} 
+                                        onClick={() => testResults[ch.id] && !testResults[ch.id].success && testResults[ch.id].message.includes('Re-connect') ? router.push('/api/scheduling/oauth/tiktok') : testConnection(ch.id, ch.platformId)} 
                                         disabled={testingId === ch.id}
                                         style={{ 
                                             padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-default)', 
-                                            background: 'transparent', color: 'var(--text-primary)', fontSize: '12px', 
+                                            background: testResults[ch.id] && !testResults[ch.id].success && testResults[ch.id].message.includes('Re-connect') ? '#8B5CF6' : 'transparent', 
+                                            color: testResults[ch.id] && !testResults[ch.id].success && testResults[ch.id].message.includes('Re-connect') ? 'white' : 'var(--text-primary)', 
+                                            fontSize: '12px', 
                                             fontWeight: 500, cursor: testingId === ch.id ? 'wait' : 'pointer', transition: 'all 0.15s' 
                                         }}
                                     >
-                                        {testingId === ch.id ? 'Testing...' : 'Test Connection'}
+                                        {testingId === ch.id ? 'Testing...' : testResults[ch.id] && !testResults[ch.id].success && testResults[ch.id].message.includes('Re-connect') ? 'Re-connect Now' : 'Test Connection'}
                                     </button>
                                 )}
                                 <button onClick={() => { if(confirm(`Disconnect ${ch.accountName}?`)) disconnectChannel(ch.id); }} style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid #EF4444', background: 'transparent', color: '#EF4444', fontSize: '12px', fontWeight: 500, cursor: 'pointer', transition: 'all 0.15s' }} onMouseEnter={(e) => { e.currentTarget.style.background = '#EF444415'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>

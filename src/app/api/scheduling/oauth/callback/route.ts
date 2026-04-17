@@ -60,6 +60,16 @@ export async function GET(request: NextRequest) {
     }
     console.log(`[OAuth Callback] Received code for platform: ${platform}, redirect: ${redirectDest}`);
 
+    // VALIDATION: Ensure platform is recognized to prevent garbage data in DB
+    const KNOWN_PLATFORMS = ['meta', 'facebook', 'instagram', 'youtube', 'google', 'tiktok', 'threads', 'twitter', 'x', 'linkedin'];
+    if (!KNOWN_PLATFORMS.includes(platform.toLowerCase())) {
+        console.warn(`[OAuth Callback] ⚠️ Unknown platform detected: ${platform}. Defaulting to meta.`);
+        platform = 'meta';
+    }
+    if (exactRequestedPlatform && !KNOWN_PLATFORMS.includes(exactRequestedPlatform.toLowerCase())) {
+        exactRequestedPlatform = platform;
+    }
+
     // Get the logged-in user's email for saving the token
     let userEmail = '';
     try {
@@ -172,6 +182,9 @@ export async function GET(request: NextRequest) {
             let platformsToRegister = [exactRequestedPlatform || platform];
             // Normalize meta to facebook if exact is missing
             if (platformsToRegister[0] === 'meta') platformsToRegister = ['facebook'];
+            
+            // Final sanitize: remove any corrupted strings that aren't clean account IDs
+            platformsToRegister = platformsToRegister.filter(p => !p.includes('_') && !p.includes('dest'));
             
             try {
                 const existingChannels = await getChannels(userEmail);
