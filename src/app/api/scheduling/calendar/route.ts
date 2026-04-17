@@ -1,6 +1,7 @@
 // ============================================================
 // VikDash Scheduling — Calendar API
 // Fetch calendar events for calendar view
+// Also triggers cron check on every load for Hobby plan compatibility
 // © VikDash. All rights reserved.
 // ============================================================
 
@@ -14,6 +15,10 @@ export async function GET(req: NextRequest) {
   if (!email) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  // Auto-trigger cron check every time calendar loads (replaces paid Vercel cron)
+  // Fire-and-forget — don't block the calendar response
+  fetch(`${req.nextUrl.origin}/api/scheduling/cron`, { method: 'GET' }).catch(() => {});
 
   const { searchParams } = new URL(req.url);
   const from = searchParams.get('from');
