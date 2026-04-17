@@ -227,10 +227,8 @@ export default function SchedulePage() {
               <Calendar size={20} />
             </button>
 
-            {/* Channel Sidebar - hidden on mobile by default */}
-            <div className="schedule-channel-sidebar" style={{
-              display: showMobileSidebar ? 'block' : undefined,
-            }}>
+            {/* Channel Sidebar */}
+            <div className="schedule-channel-sidebar" style={{ display: showMobileSidebar ? 'block' : undefined }}>
               <ChannelSidebar
                 channels={channels}
                 onAddChannel={handleAddChannel}
@@ -241,6 +239,23 @@ export default function SchedulePage() {
               />
             </div>
 
+            {/* Calendar */}
+            <div style={{ flex: 1, padding: '16px', overflow: 'auto' }}>
+              {loading ? (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-muted)', fontSize: '14px' }}>
+                  <div style={{ width: '32px', height: '32px', border: '2px solid var(--border-default)', borderTopColor: '#8B5CF6', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+                </div>
+              ) : (
+                <CalendarView
+                  events={events}
+                  view={view}
+                  currentDate={currentDate}
+                  onDateChange={setCurrentDate}
+                  onViewChange={setView}
+                  onEventClick={handleEventClick}
+                  onSlotClick={handleSlotClick}
+                />
+              )}
             </div>
           </div>
 
@@ -254,13 +269,13 @@ export default function SchedulePage() {
                         <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: selectedEvent?.status === 'published' ? '#22C55E' : selectedEvent?.status === 'failed' ? '#EF4444' : '#3B82F6' }} />
                         <h3 style={{ fontSize: '15px', fontWeight: 600 }}>Post Detail</h3>
                     </div>
-                    <button onClick={() => { setShowDetailModal(false); setSelectedPost(null); }} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><PenSquare size={16} style={{ transform: 'rotate(45deg)', display: 'none' }} /><span style={{ fontSize: '20px' }}>&times;</span></button>
+                    <button onClick={() => { setShowDetailModal(false); setSelectedPost(null); }} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '24px' }}>&times;</button>
                 </div>
                 
                 {/* Modal Content */}
                 <div style={{ padding: '20px', maxHeight: '70vh', overflowY: 'auto' }}>
                     {loadingPost ? (
-                        <div style={{ textAlign: 'center', padding: '40px' }}><div className="spinner" style={{ width: '24px', height: '24px', border: '2px solid #333', borderTopColor: '#8B5CF6', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto' }} /></div>
+                        <div style={{ textAlign: 'center', padding: '40px' }}><div style={{ width: '24px', height: '24px', border: '2px solid #333', borderTopColor: '#8B5CF6', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto' }} /></div>
                     ) : selectedPost ? (
                         <div>
                             <div style={{ marginBottom: '20px' }}>
