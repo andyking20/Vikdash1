@@ -85,6 +85,8 @@ function PostCreatorInner() {
   const [aiGenerating, setAiGenerating] = useState(false);
   const [aiSuggestion, setAiSuggestion] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [isUploading, setIsUploading] = useState(false);
 
   // Fetch channels
   useEffect(() => {
@@ -527,8 +529,11 @@ function PostCreatorInner() {
                     {mediaFiles.map(media => (
                       <div key={media.id} style={{ position: 'relative', borderRadius: '8px', overflow: 'hidden', aspectRatio: '1', background: '#1a1a2e' }}>
                         {media.type === 'video' ? (
-                          <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0a1a' }}>
-                            <FileVideo size={28} style={{ color: '#8B5CF6' }} />
+                          <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+                            <video src={media.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} muted />
+                            <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none' }}>
+                                <Play size={20} fill="white" color="white" />
+                            </div>
                             <span style={{ position: 'absolute', bottom: '4px', left: '4px', fontSize: '9px', color: 'white', background: 'rgba(0,0,0,0.6)', padding: '2px 4px', borderRadius: '3px' }}>
                               {media.fileName?.slice(0, 12)}
                             </span>

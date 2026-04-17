@@ -89,6 +89,7 @@ function EventCard({ event, compact, onClick }: { event: CalendarEvent; compact?
   const mainPlatform = event.platforms[0];
   const color = mainPlatform ? getPlatformColor(mainPlatform) : '#666';
   const iconPath = mainPlatform ? getPlatformIconPath(mainPlatform) : '/icons/platforms/instagram.svg';
+  const statusColor = statusColors[event.status] || '#71717A';
 
   return (
     <div
@@ -97,29 +98,31 @@ function EventCard({ event, compact, onClick }: { event: CalendarEvent; compact?
         display: 'flex',
         alignItems: 'center',
         gap: '4px',
-        padding: compact ? '2px 6px' : '4px 8px',
+        padding: compact ? '2px 4px' : '4px 8px',
         borderRadius: '6px',
-        background: `${color}22`,
-        border: `1px solid ${color}44`,
+        background: `${color}15`,
+        border: `1px solid ${color}30`,
         cursor: 'pointer',
-        fontSize: compact ? '10px' : '11px',
+        fontSize: compact ? '9px' : '11px',
         color: 'var(--text-primary)',
         overflow: 'hidden',
         whiteSpace: 'nowrap',
         textOverflow: 'ellipsis',
         transition: 'all 0.15s ease',
         marginBottom: '2px',
+        position: 'relative',
       }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.background = `${color}44`;
-        e.currentTarget.style.transform = 'scale(1.02)';
+        e.currentTarget.style.background = `${color}25`;
+        e.currentTarget.style.transform = 'scale(1.01)';
       }}
       onMouseLeave={(e) => {
-        e.currentTarget.style.background = `${color}22`;
+        e.currentTarget.style.background = `${color}15`;
         e.currentTarget.style.transform = 'scale(1)';
       }}
     >
-      <img src={iconPath} alt="" width={compact ? 12 : 14} height={compact ? 12 : 14} style={{ borderRadius: '3px', flexShrink: 0 }} />
+      <div style={{ width: '4px', height: '4px', borderRadius: '50%', background: statusColor, flexShrink: 0 }} />
+      <img src={iconPath} alt="" width={compact ? 10 : 12} height={compact ? 10 : 12} style={{ borderRadius: '2px', flexShrink: 0 }} />
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
         {event.preview?.slice(0, compact ? 15 : 25) || event.title.slice(0, compact ? 15 : 25)}
       </span>

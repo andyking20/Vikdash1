@@ -25,6 +25,10 @@ export default function SchedulePage() {
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const [selectedPost, setSelectedPost] = useState<any>(null);
+  const [loadingPost, setLoadingPost] = useState(false);
 
   // Fetch channels
   const fetchChannels = useCallback(async () => {
@@ -107,8 +111,22 @@ export default function SchedulePage() {
     );
   };
 
-  const handleEventClick = (event: CalendarEvent) => {
-    router.push(`/schedule/create?edit=${event.postId}`);
+  const handleEventClick = async (event: CalendarEvent) => {
+    setSelectedEvent(event);
+    setShowDetailModal(true);
+    setLoadingPost(true);
+    try {
+      const res = await fetch(`/api/scheduling/posts?id=${event.postId}`);
+      if (res.ok) {
+        const data = await res.json();
+        const post = (data.posts || []).find((p: any) => p.id === event.postId);
+        setSelectedPost(post);
+      }
+    } catch (e) {
+      console.error('Failed to fetch post details:', e);
+    } finally {
+      setLoadingPost(false);
+    }
   };
 
   const handleSlotClick = (date: Date, hour: number) => {
@@ -223,39 +241,105 @@ export default function SchedulePage() {
               />
             </div>
 
-            {/* Calendar */}
-            <div style={{ flex: 1, padding: '16px', overflow: 'auto' }}>
-              {loading ? (
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  height: '100%',
-                  color: 'var(--text-muted)',
-                  fontSize: '14px',
-                }}>
-                  <div style={{
-                    width: '32px',
-                    height: '32px',
-                    border: '2px solid var(--border-default)',
-                    borderTopColor: '#8B5CF6',
-                    borderRadius: '50%',
-                    animation: 'spin 0.8s linear infinite',
-                  }} />
-                </div>
-              ) : (
-                <CalendarView
-                  events={events}
-                  view={view}
-                  currentDate={currentDate}
-                  onDateChange={setCurrentDate}
-                  onViewChange={setView}
-                  onEventClick={handleEventClick}
-                  onSlotClick={handleSlotClick}
-                />
-              )}
             </div>
           </div>
+
+          {/* Post Detail Modal */}
+          {showDetailModal && (
+            <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)' }}>
+              <div style={{ width: '500px', maxWidth: '90%', background: 'var(--bg-card)', borderRadius: '16px', border: '1px solid var(--border-default)', overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.5)' }}>
+                {/* Modal Header */}
+                <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: selectedEvent?.status === 'published' ? '#22C55E' : selectedEvent?.status === 'failed' ? '#EF4444' : '#3B82F6' }} />
+                        <h3 style={{ fontSize: '15px', fontWeight: 600 }}>Post Detail</h3>
+                    </div>
+                    <button onClick={() => { setShowDetailModal(false); setSelectedPost(null); }} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><PenSquare size={16} style={{ transform: 'rotate(45deg)', display: 'none' }} /><span style={{ fontSize: '20px' }}>&times;</span></button>
+                </div>
+                
+                {/* Modal Content */}
+                <div style={{ padding: '20px', maxHeight: '70vh', overflowY: 'auto' }}>
+                    {loadingPost ? (
+                        <div style={{ textAlign: 'center', padding: '40px' }}><div className="spinner" style={{ width: '24px', height: '24px', border: '2px solid #333', borderTopColor: '#8B5CF6', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto' }} /></div>
+                    ) : selectedPost ? (
+                        <div>
+                            <div style={{ marginBottom: '20px' }}>
+                                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>CONTENT</div>
+                                <p style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--text-primary)', whiteSpace: 'pre-wrap' }}>{selectedPost.content.text}</p>
+                                {selectedPost.content.media?.length > 0 && (
+                                    <div style={{ marginTop: '12px', borderRadius: '8px', overflow: 'hidden' }}>
+                                        {selectedPost.content.media[0].type === 'video' ? (
+                                            <video src={selectedPost.content.media[0].url} controls style={{ width: '100%', maxHeight: '200px', background: '#000' }} />
+                                        ) : (
+                                            <img src={selectedPost.content.media[0].url} style={{ width: '100%', maxHeight: '200px', objectFit: 'cover' }} alt="" />
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
+                            <div style={{ marginBottom: '20px' }}>
+                                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>POSTING HISTORY</div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                                    <div style={{ display: 'flex', gap: '12px' }}>
+                                        <div style={{ position: 'relative', width: '2px', background: 'var(--border-default)', margin: '4px 6px' }}>
+                                            <div style={{ position: 'absolute', top: 0, left: '-4px', width: '10px', height: '10px', borderRadius: '50%', background: '#8B5CF6', border: '2px solid var(--bg-card)' }} />
+                                        </div>
+                                        <div>
+                                            <div style={{ fontSize: '13px', fontWeight: 600 }}>Created</div>
+                                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{new Date(selectedPost.createdAt).toLocaleString()}</div>
+                                        </div>
+                                    </div>
+                                    {selectedPost.scheduledAt && (
+                                        <div style={{ display: 'flex', gap: '12px' }}>
+                                            <div style={{ position: 'relative', width: '2px', background: 'var(--border-default)', margin: '4px 6px' }}>
+                                                 <div style={{ position: 'absolute', top: 0, left: '-4px', width: '10px', height: '10px', borderRadius: '50%', background: '#3B82F6', border: '2px solid var(--bg-card)' }} />
+                                            </div>
+                                            <div>
+                                                <div style={{ fontSize: '13px', fontWeight: 600 }}>Scheduled for</div>
+                                                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{new Date(selectedPost.scheduledAt).toLocaleString()}</div>
+                                            </div>
+                                        </div>
+                                    )}
+                                    {selectedPost.status === 'published' && (
+                                        <div style={{ display: 'flex', gap: '12px' }}>
+                                            <div style={{ position: 'relative', width: '2px', background: '#22C55E', margin: '4px 6px' }}>
+                                                 <div style={{ position: 'absolute', top: 0, left: '-4px', width: '10px', height: '10px', borderRadius: '50%', background: '#22C55E', border: '2px solid var(--bg-card)' }} />
+                                            </div>
+                                            <div>
+                                                <div style={{ fontSize: '13px', fontWeight: 600, color: '#22C55E' }}>Published Successfully</div>
+                                                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>The post was delivered to all selected platforms.</div>
+                                            </div>
+                                        </div>
+                                    )}
+                                    {selectedPost.status === 'failed' && (
+                                        <div style={{ display: 'flex', gap: '12px' }}>
+                                            <div style={{ position: 'relative', width: '2px', background: '#EF4444', margin: '4px 6px' }}>
+                                                 <div style={{ position: 'absolute', top: 0, left: '-4px', width: '10px', height: '10px', borderRadius: '50%', background: '#EF4444', border: '2px solid var(--bg-card)' }} />
+                                            </div>
+                                            <div>
+                                                <div style={{ fontSize: '13px', fontWeight: 600, color: '#EF4444' }}>Publishing Failed</div>
+                                                <div style={{ fontSize: '11px', color: '#EF4444' }}>{selectedPost.errorMessage || 'Unknown error occurred.'}</div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        <div style={{ textAlign: 'center', color: 'var(--text-muted)' }}>Could not load post details.</div>
+                    )}
+                </div>
+
+                {/* Modal Footer */}
+                <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border-default)', display: 'flex', gap: '10px', justifyContent: 'flex-end', background: 'var(--bg-elevated)' }}>
+                    <button onClick={() => { setShowDetailModal(false); setSelectedPost(null); }} style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-secondary)', fontSize: '13px', cursor: 'pointer' }}>Close</button>
+                    {selectedPost?.status !== 'published' && (
+                        <button onClick={() => router.push(`/schedule/create?edit=${selectedEvent?.postId}`)} style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#8B5CF6', color: 'white', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>Edit Post</button>
+                    )}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
