@@ -108,11 +108,11 @@ export default function RootLayout({
         />
 
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+        <meta name="tiktok-developers-site-verification" content="myRRpilEIF21Wq5pBOga8SaVSuqbE8ph" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="facebook-domain-verification" content="wehc0v9ixyvdwcpk2u4n7pfgysih19" />
-        <meta name="tiktok-developers-site-verification" content="myRRpilEIF21Wq5pBOga8SaVSuqbE8ph" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
