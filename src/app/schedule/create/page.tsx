@@ -87,6 +87,15 @@ function PostCreatorInner() {
   const [validationError, setValidationError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [isUploading, setIsUploading] = useState(false);
+  
+  // TikTok Mandatory UX States
+  const [tiktokPrivacy, setTiktokPrivacy] = useState<string>(''); // Must NOT have a default value
+  const [tiktokComment, setTiktokComment] = useState(false); // Must be OFF by default
+  const [tiktokDuet, setTiktokDuet] = useState(false); // Must be OFF by default
+  const [tiktokStitch, setTiktokStitch] = useState(false); // Must be OFF by default
+  const [tiktokBranded, setTiktokBranded] = useState(false); 
+  const [tiktokYourBrand, setTiktokYourBrand] = useState(false);
+  const [tiktokDisclosure, setTiktokDisclosure] = useState(false); // Content disclosure toggle
 
   // Fetch channels
   useEffect(() => {
@@ -248,6 +257,10 @@ function PostCreatorInner() {
       setValidationError('TikTok does not support images in our current integration. Please remove images.');
       return;
     }
+    if (hasTikTok && !tiktokPrivacy) {
+      setValidationError('Please select a visibility level (Everyone, Friends, or Only Me) for TikTok.');
+      return;
+    }
 
     setSaving(true);
     setValidationError(null);
@@ -281,6 +294,15 @@ function PostCreatorInner() {
         status,
         tags,
         repeatConfig: repeatFrequency !== 'none' ? { enabled: true, frequency: repeatFrequency, repeatCount: 0 } : undefined,
+        tiktokMetadata: hasTikTok ? {
+          privacy_level: tiktokPrivacy,
+          allow_comment: tiktokComment,
+          allow_duet: tiktokDuet,
+          allow_stitch: tiktokStitch,
+          content_disclosure: tiktokDisclosure,
+          brand_content: tiktokBranded,
+          your_brand: tiktokYourBrand,
+        } : undefined,
       };
 
       const res = await fetch('/api/scheduling/posts', {
@@ -324,6 +346,10 @@ function PostCreatorInner() {
     }
     if (hasTikTok && hasImage) {
       setValidationError('TikTok does not support images in our current integration. Please remove images.');
+      return;
+    }
+    if (hasTikTok && !tiktokPrivacy) {
+      setValidationError('Please select a visibility level (Everyone, Friends, or Only Me) for TikTok.');
       return;
     }
 
@@ -568,18 +594,105 @@ function PostCreatorInner() {
                   </div>
                 )}
 
-                {/* Hashtags */}
-                <div style={{ marginTop: '12px' }}>
-                  <input type="text" value={hashtags} onChange={(e) => setHashtags(e.target.value)}
-                    placeholder="#hashtags #socialmedia #marketing"
-                    style={{
-                      width: '100%', padding: '8px 0', border: 'none',
-                      borderTop: '1px solid var(--border-default)',
-                      background: 'transparent', color: '#8B5CF6', fontSize: '13px', outline: 'none',
-                    }}
-                  />
                 </div>
               </div>
+
+              {/* Platform Specific Settings (MANDATORY FOR AUDIT) */}
+              {selectedChannels.some(c => c.platformId === 'tiktok') && (
+                <div style={{ padding: '20px', borderTop: '2px solid var(--border-default)', background: 'var(--bg-elevated)', borderBottom: '1px solid var(--border-default)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+                    <PlatformLogo platformId="tiktok" size={20} />
+                    <h3 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>TikTok Direct Post Settings</h3>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                    {/* Account Awareness (Point 1a) */}
+                    <div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Posting to Account</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#00f2ea', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', color: 'black', fontSize: '12px' }}>
+                          {selectedChannels.find(c => c.platformId === 'tiktok')?.accountName?.charAt(0).toUpperCase()}
+                        </div>
+                        <span style={{ fontSize: '14px', fontWeight: 500 }}>{selectedChannels.find(c => c.platformId === 'tiktok')?.accountName} (@{selectedChannels.find(c => c.platformId === 'tiktok')?.accountHandle})</span>
+                      </div>
+                    </div>
+
+                    {/* Privacy Selector (Point 2b) - NO DEFAULT VALUE */}
+                    <div>
+                      <label style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '8px', color: 'var(--text-primary)' }}>
+                        Who can view this video? <span style={{ color: '#EF4444' }}>*</span>
+                      </label>
+                      <select 
+                        value={tiktokPrivacy} 
+                        onChange={(e) => setTiktokPrivacy(e.target.value)}
+                        style={{ width: '100%', padding: '10px', borderRadius: '8px', border: tiktokPrivacy ? '1px solid var(--border-default)' : '1px solid #EF4444', background: 'var(--bg-main)', color: 'var(--text-primary)', outline: 'none' }}
+                      >
+                        <option value="">-- Please Select Visibility --</option>
+                        <option value="PUBLIC_TO_EVERYONE">Everyone (Public)</option>
+                        <option value="FRIENDS">Friends</option>
+                        <option value="SELF_ONLY">Only Me (Private)</option>
+                      </select>
+                      {!tiktokPrivacy && <div style={{ color: '#EF4444', fontSize: '11px', marginTop: '4px' }}>TikTok requires manual selection of visibility.</div>}
+                    </div>
+
+                    {/* Interaction Ability (Point 2c) - DEFAULT OFF */}
+                    <div style={{ background: 'var(--bg-main)', padding: '16px', borderRadius: '12px', border: '1px solid var(--border-default)' }}>
+                      <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '12px' }}>Allow Interactions</div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}>
+                          <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Allow Comments</span>
+                          <input type="checkbox" checked={tiktokComment} onChange={(e) => setTiktokComment(e.target.checked)} />
+                        </label>
+                        <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}>
+                          <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Allow Duet</span>
+                          <input type="checkbox" checked={tiktokDuet} onChange={(e) => setTiktokDuet(e.target.checked)} />
+                        </label>
+                        <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}>
+                          <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Allow Stitch</span>
+                          <input type="checkbox" checked={tiktokStitch} onChange={(e) => setTiktokStitch(e.target.checked)} />
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Commercial Content Disclosure (Point 3) */}
+                    <div style={{ background: 'var(--bg-main)', padding: '16px', borderRadius: '12px', border: '1px solid var(--border-default)' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', marginBottom: tiktokDisclosure ? '12px' : '0' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 600 }}>Commercial Content Disclosure</span>
+                        <input type="checkbox" checked={tiktokDisclosure} onChange={(e) => setTiktokDisclosure(e.target.checked)} />
+                      </label>
+                      {tiktokDisclosure && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '10px', borderTop: '1px solid var(--border-default)' }}>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                            <input type="checkbox" checked={tiktokYourBrand} onChange={(e) => setTiktokYourBrand(e.target.checked)} />
+                            <span style={{ fontSize: '12px' }}>Promoting your own brand</span>
+                          </label>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                            <input type="checkbox" checked={tiktokBranded} onChange={(e) => {
+                                setTiktokBranded(e.target.checked);
+                                if (e.target.checked && tiktokPrivacy === 'SELF_ONLY') {
+                                    setTiktokPrivacy('PUBLIC_TO_EVERYONE'); // Auto switch as per point 3b
+                                }
+                            }} />
+                            <span style={{ fontSize: '12px' }}>Branded Content (Paid Partnership)</span>
+                          </label>
+                          {tiktokYourBrand && <div style={{ fontSize: '11px', color: '#8B5CF6' }}>Your video will be labeled as "Promotional content"</div>}
+                          {tiktokBranded && <div style={{ fontSize: '11px', color: '#8B5CF6' }}>Your video will be labeled as "Paid partnership"</div>}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Mandatory Legal Declaration (Point 2c & 4) */}
+                    <div style={{ padding: '12px', background: 'rgba(139, 92, 246, 0.05)', borderRadius: '8px', border: '1px solid rgba(139, 92, 246, 0.1)' }}>
+                      <p style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: '1.4', margin: 0 }}>
+                        By posting, you agree to TikTok's <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noreferrer" style={{ color: '#8B5CF6', textDecoration: 'none' }}>Music Usage Confirmation</a>. 
+                        {tiktokBranded && <span> Additionally, you agree to the <a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noreferrer" style={{ color: '#8B5CF6', textDecoration: 'none' }}>Branded Content Policy</a>.</span>}
+                        <br/><br/>
+                        <span style={{ fontWeight: 600 }}>Note:</span> It may take a few minutes for the content to process and be visible on your profile after scheduling.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Media & Action Buttons */}
               <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border-default)', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
