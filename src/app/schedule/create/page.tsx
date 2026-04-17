@@ -363,6 +363,15 @@ function PostCreatorInner() {
           mentions: [], firstComment: showFirstComment ? firstComment : undefined,
         },
         channelIds: selectedChannelIds, status: 'scheduled' as const, tags,
+        tiktokMetadata: hasTikTok ? {
+          privacy_level: tiktokPrivacy,
+          allow_comment: tiktokComment,
+          allow_duet: tiktokDuet,
+          allow_stitch: tiktokStitch,
+          content_disclosure: tiktokDisclosure,
+          brand_content: tiktokBranded,
+          your_brand: tiktokYourBrand,
+        } : undefined,
       };
       const createRes = await fetch('/api/scheduling/posts', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -503,11 +512,11 @@ function PostCreatorInner() {
                   })}
                   <button onClick={() => router.push('/schedule')} style={{
                     display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 14px',
-                    borderRadius: '12px', border: '1px dashed var(--border-default)',
+                    borderRadius: '8px', border: '1px dashed var(--border-default)',
                     background: 'transparent', color: '#8B5CF6',
                     fontSize: '13px', fontWeight: 500, cursor: 'pointer', transition: 'all 0.2s'
                   }} onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(139, 92, 246, 0.05)'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
-                    <Plus size={14} /> Add Platform
+                    <Plus size={14} /> Connect New Platform
                   </button>
                 </div>
               </div>

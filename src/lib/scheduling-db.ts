@@ -261,6 +261,7 @@ export async function createPost(post: Omit<Post, 'id' | 'createdAt' | 'updatedA
     tags: post.tags || [],
     repeat_config: post.repeatConfig,
     delay_minutes: post.delayMinutes,
+    tiktok_metadata: (post as any).tiktokMetadata || {},
     created_at: now,
     updated_at: now
   };
@@ -340,7 +341,8 @@ export async function getPostById(id: string): Promise<Post | undefined> {
     errorMessage: data.error_message,
     publishedUrls: data.published_urls,
     createdAt: data.created_at,
-    updatedAt: data.updated_at
+    updatedAt: data.updated_at,
+    tiktokMetadata: data.tiktok_metadata
   };
 }
 

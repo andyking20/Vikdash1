@@ -105,6 +105,15 @@ export interface Post {
   createdAt: string;
   updatedAt: string;
   analytics?: PostAnalytics;
+  tiktokMetadata?: {
+    privacy_level: string;
+    allow_comment: boolean;
+    allow_duet: boolean;
+    allow_stitch: boolean;
+    content_disclosure: boolean;
+    brand_content: boolean;
+    your_brand: boolean;
+  };
 }
 
 // ── Repeat Config ──
