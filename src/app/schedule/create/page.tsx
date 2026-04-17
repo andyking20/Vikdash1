@@ -84,6 +84,7 @@ function PostCreatorInner() {
   const [showAiPanel, setShowAiPanel] = useState(false);
   const [aiGenerating, setAiGenerating] = useState(false);
   const [aiSuggestion, setAiSuggestion] = useState('');
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   // Fetch channels
   useEffect(() => {
@@ -132,6 +133,15 @@ function PostCreatorInner() {
   }, [editPostId]);
 
   const toggleChannel = (id: string) => {
+    const channel = channels.find(c => c.id === id);
+    if (channel?.platformId === 'tiktok') {
+      const hasVideo = mediaFiles.some(m => m.type === 'video');
+      if (!hasVideo && mediaFiles.length > 0) {
+        setValidationError('TikTok only supports video content. Please remove images and add a video.');
+        return;
+      }
+    }
+    setValidationError(null);
     setSelectedChannelIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   };
 
@@ -220,7 +230,22 @@ function PostCreatorInner() {
   const getSelectedChannels = () => channels.filter(c => selectedChannelIds.includes(c.id));
 
   const handleSave = async (status: 'draft' | 'scheduled') => {
+    const selectedPlatforms = getSelectedChannels();
+    const hasTikTok = selectedPlatforms.some(c => c.platformId === 'tiktok');
+    const hasVideo = mediaFiles.some(m => m.type === 'video');
+    const hasImage = mediaFiles.some(m => m.type === 'image' || m.type === 'gif');
+
+    if (hasTikTok && !hasVideo) {
+      setValidationError('TikTok requires a video. Please upload a video to continue.');
+      return;
+    }
+    if (hasTikTok && hasImage) {
+      setValidationError('TikTok does not support images in our current integration. Please remove images.');
+      return;
+    }
+
     setSaving(true);
+    setValidationError(null);
     try {
       let scheduledAt: string | undefined;
       if (status === 'scheduled' && scheduledDate && scheduledTime) {
@@ -266,13 +291,29 @@ function PostCreatorInner() {
       }
     } catch (e) {
       console.error('Save failed:', e);
+      setValidationError('An error occurred while saving. Please try again.');
     } finally {
       setSaving(false);
     }
   };
 
   const handlePublishNow = async () => {
+    const selectedPlatforms = getSelectedChannels();
+    const hasTikTok = selectedPlatforms.some(c => c.platformId === 'tiktok');
+    const hasVideo = mediaFiles.some(m => m.type === 'video');
+    const hasImage = mediaFiles.some(m => m.type === 'image' || m.type === 'gif');
+
+    if (hasTikTok && !hasVideo) {
+      setValidationError('TikTok requires a video. Please upload a video to continue.');
+      return;
+    }
+    if (hasTikTok && hasImage) {
+      setValidationError('TikTok does not support images in our current integration. Please remove images.');
+      return;
+    }
+
     setSaving(true);
+    setValidationError(null);
     try {
       const body = {
         content: {
@@ -288,13 +329,23 @@ function PostCreatorInner() {
       });
       if (createRes.ok) {
         const { post } = await createRes.json();
-        await fetch('/api/scheduling/publish', {
+        const pubRes = await fetch('/api/scheduling/publish', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ postId: post.id, action: 'publish_now' }),
         });
+        
+        if (!pubRes.ok) {
+            const errData = await pubRes.json();
+            setValidationError(errData.error || 'Failed to publish post.');
+            return;
+        }
+
         router.push('/schedule');
       }
-    } catch (e) { console.error('Publish failed:', e); }
+    } catch (e) { 
+        console.error('Publish failed:', e); 
+        setValidationError('An error occurred during publishing.');
+    }
     finally { setSaving(false); }
   };
 
@@ -372,6 +423,14 @@ function PostCreatorInner() {
                     style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: '12px', outline: 'none' }} />
                 </div>
               </div>
+
+              {/* Validation Error Message */}
+              {validationError && (
+                <div style={{ padding: '10px 20px', background: 'rgba(239, 68, 68, 0.1)', borderBottom: '1px solid rgba(239, 68, 68, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ color: '#EF4444', fontSize: '13px', fontWeight: 500 }}>{validationError}</span>
+                    <button onClick={() => setValidationError(null)} style={{ background: 'none', border: 'none', color: '#EF4444', cursor: 'pointer' }}><X size={14} /></button>
+                </div>
+              )}
 
               {/* Channel Selection & Routing */}
               <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)', background: 'var(--bg-main)' }}>

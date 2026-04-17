@@ -24,6 +24,8 @@ export default function SettingsPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<SettingsTab>('platforms');
   const [channels, setChannels] = React.useState<Channel[]>([]);
+  const [testingId, setTestingId] = useState<string | null>(null);
+  const [testResults, setTestResults] = useState<Record<string, { success: boolean; message: string }>>({});
 
   React.useEffect(() => {
     fetch('/api/scheduling/channels').then(r => r.json()).then(d => setChannels(d.channels || []));
@@ -32,6 +34,37 @@ export default function SettingsPage() {
   const disconnectChannel = async (id: string) => {
     await fetch('/api/scheduling/channels?id=' + id, { method: 'DELETE' });
     setChannels(prev => prev.filter(c => c.id !== id));
+  };
+
+  const testConnection = async (id: string, platformId: string) => {
+    setTestingId(id);
+    try {
+        const channel = channels.find(c => c.id === id);
+        if (!channel) return;
+
+        // Use the existing TikTok API endpoint for verification
+        const res = await fetch('/api/tiktok', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ accessToken: channel.accessToken })
+        });
+
+        const data = await res.json();
+        if (data.success && data.userInfo) {
+            setTestResults(prev => ({ ...prev, [id]: { success: true, message: `Connected as ${data.userInfo.display_name}` } }));
+        } else {
+            setTestResults(prev => ({ ...prev, [id]: { success: false, message: data.error || 'Connection failed' } }));
+        }
+    } catch (e) {
+        setTestResults(prev => ({ ...prev, [id]: { success: false, message: 'Server error' } }));
+    } finally {
+        setTestingId(null);
+        setTimeout(() => setTestResults(prev => {
+            const next = { ...prev };
+            delete next[id];
+            return next;
+        }), 5000);
+    }
   };
 
   const subTabs = [
@@ -143,10 +176,30 @@ export default function SettingsPage() {
                             <div style={{ flex: 1 }}>
                               <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>{ch.accountName}</div>
                               <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{config.name}</div>
+                              {testResults[ch.id] && (
+                                  <div style={{ fontSize: '11px', color: testResults[ch.id].success ? '#22C55E' : '#EF4444', marginTop: '4px' }}>
+                                      {testResults[ch.id].message}
+                                  </div>
+                              )}
                             </div>
-                            <button onClick={() => { if(confirm(`Disconnect ${ch.accountName}?`)) disconnectChannel(ch.id); }} style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid #EF4444', background: 'transparent', color: '#EF4444', fontSize: '12px', fontWeight: 500, cursor: 'pointer', transition: 'all 0.15s' }} onMouseEnter={(e) => { e.currentTarget.style.background = '#EF444415'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
-                              Disconnect
-                            </button>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                                {ch.platformId === 'tiktok' && (
+                                    <button 
+                                        onClick={() => testConnection(ch.id, ch.platformId)} 
+                                        disabled={testingId === ch.id}
+                                        style={{ 
+                                            padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-default)', 
+                                            background: 'transparent', color: 'var(--text-primary)', fontSize: '12px', 
+                                            fontWeight: 500, cursor: testingId === ch.id ? 'wait' : 'pointer', transition: 'all 0.15s' 
+                                        }}
+                                    >
+                                        {testingId === ch.id ? 'Testing...' : 'Test Connection'}
+                                    </button>
+                                )}
+                                <button onClick={() => { if(confirm(`Disconnect ${ch.accountName}?`)) disconnectChannel(ch.id); }} style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid #EF4444', background: 'transparent', color: '#EF4444', fontSize: '12px', fontWeight: 500, cursor: 'pointer', transition: 'all 0.15s' }} onMouseEnter={(e) => { e.currentTarget.style.background = '#EF444415'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
+                                  Disconnect
+                                </button>
+                            </div>
                           </div>
                         );
                       })}
