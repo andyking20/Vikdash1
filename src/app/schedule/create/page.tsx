@@ -254,7 +254,17 @@ function PostCreatorInner() {
     try {
       let scheduledAt: string | undefined;
       if (status === 'scheduled' && scheduledDate && scheduledTime) {
-        scheduledAt = new Date(`${scheduledDate}T${scheduledTime}:00`).toISOString();
+        // Construct date using local time pieces to avoid timezone shifting
+        const dateParts = scheduledDate.split('-');
+        const timeParts = scheduledTime.split(':');
+        const localDate = new Date(
+            parseInt(dateParts[0]),
+            parseInt(dateParts[1]) - 1,
+            parseInt(dateParts[2]),
+            parseInt(timeParts[0]),
+            parseInt(timeParts[1])
+        );
+        scheduledAt = localDate.toISOString();
       }
 
       const body = {
@@ -813,10 +823,10 @@ function PostCreatorInner() {
                         ) : (
                           <PlatformLogo platformId={ch.platformId} size={32} />
                         )}
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: '13px', fontWeight: 600, color: ch.platformId === 'instagram' && mediaFiles[0]?.type === 'video' ? 'white' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ch.accountName}</div>
-                          {ch.platformId !== 'instagram' && <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{ch.accountHandle}</div>}
-                        </div>
+                         <div style={{ flex: 1, minWidth: 0 }}>
+                           <div style={{ fontSize: '13px', fontWeight: 600, color: (ch.platformId === 'instagram' || ch.platformId === 'tiktok') && mediaFiles[0]?.type === 'video' ? 'white' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ch.accountName}</div>
+                           {ch.platformId !== 'instagram' && <div style={{ fontSize: '11px', color: (ch.platformId === 'instagram' || ch.platformId === 'tiktok') && mediaFiles[0]?.type === 'video' ? 'rgba(255,255,255,0.7)' : 'var(--text-muted)' }}>{ch.accountHandle}</div>}
+                         </div>
                         {ch.platformId !== 'instagram' && mediaFiles[0]?.type !== 'video' && (
                           <div style={{ fontSize: '10px', padding: '3px 8px', borderRadius: '4px', background: `${cfg.color}22`, color: cfg.color, fontWeight: 500 }}>
                             {cfg.name}
@@ -825,10 +835,14 @@ function PostCreatorInner() {
                       </div>
 
                       {/* Main Post Media & Text */}
-                      {ch.platformId === 'instagram' && mediaFiles[0]?.type === 'video' ? (
-                        // REEL MOCKUP
-                        <div style={{ position: 'relative', width: '100%', aspectRatio: '9/16', background: '#0a0a1a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <FileVideo size={48} style={{ color: '#8B5CF6', opacity: 0.5 }} />
+                      {(ch.platformId === 'instagram' || ch.platformId === 'tiktok') && mediaFiles[0]?.type === 'video' ? (
+                        // REEL / TIKTOK MOCKUP
+                        <div style={{ position: 'relative', width: '100%', aspectRatio: '9/16', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          {mediaFiles[0]?.url ? (
+                            <video src={mediaFiles[0].url} autoPlay muted loop playsInline style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          ) : (
+                            <FileVideo size={48} style={{ color: '#8B5CF6', opacity: 0.5 }} />
+                          )}
                           {/* Caption overlaid at bottom */}
                           <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '60px 16px 20px', background: 'linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 100%)', zIndex: 10 }}>
                             <div style={{ fontSize: '13px', fontWeight: 600, color: 'white', marginBottom: '6px' }}>{ch.accountHandle || ch.accountName}</div>
@@ -856,11 +870,10 @@ function PostCreatorInner() {
                           
                           {/* Media preview */}
                           {mediaFiles.length > 0 && (
-                            <div style={{ borderTop: '1px solid var(--border-default)', borderBottom: '1px solid var(--border-default)', overflow: 'hidden', background: '#0a0a1a' }}>
+                            <div style={{ borderTop: '1px solid var(--border-default)', borderBottom: '1px solid var(--border-default)', overflow: 'hidden', background: '#000' }}>
                               {mediaFiles[0].type === 'video' ? (
-                                <div style={{ aspectRatio: '16/9', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                                  <FileVideo size={40} style={{ color: '#8B5CF6' }} />
-                                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px' }}>{mediaFiles[0].fileName}</div>
+                                <div style={{ aspectRatio: '16/9', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                  <video src={mediaFiles[0].url} controls style={{ width: '100%', maxHeight: '400px' }} />
                                 </div>
                               ) : (
                                 <img src={mediaFiles[0].url} alt="" style={{ width: '100%', maxHeight: '400px', objectFit: 'contain', background: '#000' }} />

@@ -64,7 +64,7 @@ export default function SettingsPage() {
             const isAuthError = data.needsReauth || res.status === 401;
             setTestResults(prev => ({ ...prev, [id]: { 
                 success: false, 
-                message: isAuthError ? 'Session expired. Please click Re-connect.' : (data.error || 'Connection failed') 
+                message: isAuthError ? 'Session Expired. Please Re-connect Now.' : (data.error || 'Connection failed') 
             } }));
         }
     } catch (e) {
