@@ -133,15 +133,19 @@ async function publishToInstagram(
       const itemIds = [];
       for (const url of mediaUrls) {
         const itemIsVideo = url.match(/\.(mp4|mov|avi|webm)(\?|$)/i);
+        const itemPayload: any = {
+          access_token: accessToken,
+          [itemIsVideo ? 'video_url' : 'image_url']: url,
+          is_carousel_item: true,
+        };
+        if (itemIsVideo) {
+          itemPayload.media_type = 'VIDEO';
+        }
+
         const itemRes = await fetch(`https://graph.facebook.com/v21.0/${igAccountId}/media`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            access_token: accessToken,
-            [itemIsVideo ? 'video_url' : 'image_url']: url,
-            is_carousel_item: true,
-            media_type: itemIsVideo ? 'VIDEO' : 'IMAGE'
-          }),
+          body: JSON.stringify(itemPayload),
         });
         const itemData = await itemRes.json();
         if (itemData.id) itemIds.push(itemData.id);
@@ -175,9 +179,13 @@ async function publishToInstagram(
       access_token: accessToken,
       caption: text,
       [isVideo ? 'video_url' : 'image_url']: mediaUrls[0],
-      media_type: isVideo ? 'REELS' : 'IMAGE',
       share_to_feed: true
     };
+
+    // Only specify media_type for videos (REELS)
+    if (isVideo) {
+      containerPayload.media_type = 'REELS';
+    }
 
     const containerRes = await fetch(`https://graph.facebook.com/v21.0/${igAccountId}/media`, {
       method: 'POST',
