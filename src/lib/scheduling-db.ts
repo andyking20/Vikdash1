@@ -279,12 +279,15 @@ export async function createPost(post: Omit<Post, 'id' | 'createdAt' | 'updatedA
   };
 
   // Store tiktokMetadata inside the repeat_config JSONB as a safe carrier
-  // since we don't have a dedicated column for it yet
+  // since we don't have a dedicated column for it yet.
+  // Also store it as tiktok_metadata for direct access by cron job.
   if ((post as any).tiktokMetadata) {
     newPost.repeat_config = {
       ...(post.repeatConfig || {}),
       tiktokMetadata: (post as any).tiktokMetadata,
     };
+    // Also store directly — the cron job reads this field
+    newPost.tiktok_metadata = (post as any).tiktokMetadata;
   }
 
   console.log(`[createPost] Inserting post ${pId} for user ${post.userId}, status=${post.status}, scheduled_at=${post.scheduledAt}`);

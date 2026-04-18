@@ -68,10 +68,10 @@ export async function POST(req: NextRequest) {
           continue;
         }
 
-        // Get tiktokMetadata from repeatConfig override if available
-        const tiktokMetadata = post.repeatConfig?.tiktokMetadata || post.tiktokMetadata;
+        // Get tiktokMetadata from repeatConfig override if available, or from top-level
+        const tiktokMetadata = post.repeatConfig?.tiktokMetadata || post.tiktokMetadata || (post as any).tiktokMetadata;
 
-        // Actually publish via Meta Graph API
+        // Actually publish via platform API
         console.log(`[Publish] Posting to ${channel.platformId} (${channel.accountName})...`);
         const result = await publishToChannel(
           channel.platformId,

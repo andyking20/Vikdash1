@@ -21,6 +21,8 @@ import type { Channel, PlatformId, Post, MediaAttachment } from '@/types/schedul
 import { PLATFORM_CONFIGS } from '@/types/scheduling';
 import { createClient } from '@supabase/supabase-js';
 
+// Note: Supabase client retained for potential future client-side features
+// All media uploads now use the server-side /api/scheduling/upload endpoint
 const supaUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supaKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 const supaClient = supaUrl && supaKey ? createClient(supaUrl, supaKey) : null;
@@ -171,56 +173,63 @@ function PostCreatorInner() {
     }
   };
 
-  // ── Media Upload Handler ──
+  // ── Media Upload Handler (Server-Side) ──
   const [uploadingMedia, setUploadingMedia] = useState(false);
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>, type: 'image' | 'video') => {
     const files = e.target.files;
     if (!files) return;
 
-    if (!supaClient) {
-      setValidationError("Storage is not configured. Cannot upload media.");
-      return;
-    }
-
     setUploadingMedia(true);
+    setIsUploading(true);
+    setUploadProgress(0);
     setValidationError(null);
     try {
-      for (const file of Array.from(files)) {
-        if (file.size > 50 * 1024 * 1024) {
-          setValidationError(`File ${file.name} exceeds 50MB limit.`);
+      const fileArray = Array.from(files);
+      for (let i = 0; i < fileArray.length; i++) {
+        const file = fileArray[i];
+        if (file.size > 200 * 1024 * 1024) {
+          setValidationError(`File ${file.name} exceeds 200MB limit.`);
           continue;
         }
 
-        const fileExt = file.name.split('.').pop();
-        const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
-        const filePath = `uploads/${fileName}`;
+        setUploadProgress(Math.round(((i) / fileArray.length) * 100));
 
-        const { data, error } = await supaClient.storage.from('vikdash-media').upload(filePath, file);
+        // Upload via server-side API (uses service role key, bypasses RLS)
+        const formData = new FormData();
+        formData.append('file', file);
 
-        if (error) {
-          console.error("Storage upload error:", error);
-          setValidationError(`Failed to upload ${file.name}.`);
+        const res = await fetch('/api/scheduling/upload', {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({ error: 'Upload failed' }));
+          console.error("Upload API error:", errData);
+          setValidationError(`Failed to upload ${file.name}: ${errData.error || 'Server error'}`);
           continue;
         }
 
-        const { data: publicData } = supaClient.storage.from('vikdash-media').getPublicUrl(filePath);
-        const url = publicData.publicUrl;
+        const uploadResult = await res.json();
 
         const mediaItem: MediaAttachment = {
-          id: `media_${fileName}`,
-          type: file.type.startsWith('video/') ? 'video' : (file.type === 'image/gif' ? 'gif' : 'image'),
-          url,
-          fileName: file.name,
-          fileSize: file.size,
+          id: `media_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+          type: uploadResult.mediaType || (file.type.startsWith('video/') ? 'video' : (file.type === 'image/gif' ? 'gif' : 'image')),
+          url: uploadResult.url,
+          fileName: uploadResult.fileName || file.name,
+          fileSize: uploadResult.fileSize || file.size,
         };
         setMediaFiles(prev => [...prev, mediaItem]);
+        setUploadProgress(Math.round(((i + 1) / fileArray.length) * 100));
       }
     } catch (err) {
       console.error("Error uploading file", err);
-      setValidationError("An error occurred during file upload.");
+      setValidationError("An error occurred during file upload. Please try again.");
     } finally {
       setUploadingMedia(false);
+      setIsUploading(false);
+      setUploadProgress(100);
       e.target.value = '';
     }
   };

@@ -168,10 +168,32 @@ export async function GET(request: NextRequest) {
                     userName = profile.name || '';
                     userId = profile.id || '';
                     userPicture = profile.picture?.data?.url || '';
-                    console.log(`[OAuth Callback] ✅ Got profile: ${userName} (ID: ${userId})`);
+                    console.log(`[OAuth Callback] ✅ Got Meta profile: ${userName} (ID: ${userId})`);
                 }
             } catch (profileErr) {
-                console.error('[OAuth Callback] Profile fetch failed (non-critical):', profileErr);
+                console.error('[OAuth Callback] Meta profile fetch failed (non-critical):', profileErr);
+            }
+        } else if (platform === 'tiktok') {
+            try {
+                const profileRes = await fetch('https://open.tiktokapis.com/v2/user/info/?fields=open_id,union_id,avatar_url,display_name', {
+                    headers: { 'Authorization': `Bearer ${tokenData.access_token}` }
+                });
+                if (profileRes.ok) {
+                    const profile = await profileRes.json();
+                    if (profile.data && profile.data.user) {
+                        const user = profile.data.user;
+                        userName = user.display_name || '';
+                        userId = user.open_id || '';
+                        userPicture = user.avatar_url || '';
+                        console.log(`[OAuth Callback] ✅ Got TikTok profile: ${userName} (ID: ${userId})`);
+                    } else if (tokenData.open_id) {
+                        // Fallback if user info fails but we have tokenData defaults
+                        userName = 'TikTok User';
+                        userId = tokenData.open_id;
+                    }
+                }
+            } catch (profileErr) {
+                console.error('[OAuth Callback] TikTok profile fetch failed (non-critical):', profileErr);
             }
         }
 
@@ -443,11 +465,18 @@ function renderHTML(
                     
                     // Create an entry for each supported Meta platform
                     platforms.forEach(function(pid) {
+                        var suf = '';
+                        if (pid === 'instagram') suf = ' (IG)';
+                        else if (pid === 'threads') suf = ' (Threads)';
+                        else if (pid === 'facebook') suf = ' Page';
+                        else if (pid === 'tiktok') suf = ' (TikTok)';
+                        else if (pid === 'youtube') suf = ' (YT)';
+
                         var existingIdx = channels.findIndex(function(c) { return c.platform === pid && c.userId === profile.userId; });
                         var ch = {
                             id: profile.userId + '_' + pid, // Unique ID for the channel
                             userId: profile.userId,
-                            userName: profile.userName + (pid === 'instagram' ? ' (IG)' : pid === 'threads' ? ' (Threads)' : ' Page'),
+                            userName: profile.userName + suf,
                             userPicture: profile.userPicture,
                             platformId: pid,
                             platform: pid,
@@ -468,7 +497,13 @@ function renderHTML(
                     // CRITICAL: Include the access token so the channel can publish
                     var oauthToken = '${safeToken}';
                     platforms.forEach(function(pid) {
-                        var suffix = (pid === 'instagram') ? ' (IG)' : (pid === 'threads') ? ' (Threads)' : ' Page';
+                        var suffix = '';
+                        if (pid === 'instagram') suffix = ' (IG)';
+                        else if (pid === 'threads') suffix = ' (Threads)';
+                        else if (pid === 'facebook') suffix = ' Page';
+                        else if (pid === 'tiktok') suffix = ' (TikTok)';
+                        else if (pid === 'youtube') suffix = ' (YT)';
+
                         fetch('/api/scheduling/channels', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },

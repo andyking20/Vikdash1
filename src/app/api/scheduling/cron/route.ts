@@ -1,7 +1,8 @@
 // ============================================================
 // VikDash Scheduling — Cron Job: Process Scheduled Posts
 // This endpoint is called by Vercel Cron to fire posts at their scheduled time
-// Configuration: vercel.json → crons → /api/scheduling/cron
+// Self-triggering: re-pings itself if more posts are due within 5 minutes
+// Configuration: vercel.json → crons → /api/scheduling/cron (daily baseline)
 // © VikDash. All rights reserved.
 // ============================================================
 
@@ -15,10 +16,23 @@ function verifyCronAuth(req: NextRequest): boolean {
   const authHeader = req.headers.get('authorization');
   const cronSecret = process.env.CRON_SECRET;
   
-  // If no CRON_SECRET set, allow (development mode)
+  // If no CRON_SECRET set, allow (development mode + self-trigger)
   if (!cronSecret) return true;
   
   return authHeader === `Bearer ${cronSecret}`;
+}
+
+// Self-trigger: fire-and-forget a delayed ping to this same endpoint
+function scheduleSelfPing(origin: string, delayMs: number) {
+  const url = `${origin}/api/scheduling/cron`;
+  console.log(`[Cron] Self-ping scheduled in ${Math.round(delayMs / 1000)}s → ${url}`);
+  
+  // Use setTimeout + fetch-then-forget  
+  setTimeout(() => {
+    fetch(url, { method: 'GET' }).catch(err => {
+      console.error('[Cron] Self-ping failed (non-critical):', err.message);
+    });
+  }, Math.min(delayMs, 55000)); // Cap at 55s to stay within serverless function timeout
 }
 
 export async function GET(req: NextRequest) {
@@ -44,6 +58,8 @@ export async function GET(req: NextRequest) {
     }
 
     if (!duePosts || duePosts.length === 0) {
+      // Even if no posts are due NOW, check if any are coming in the next 5 minutes
+      await checkAndScheduleUpcomingPing(req);
       return NextResponse.json({ message: 'No posts due', processed: 0 });
     }
 
@@ -79,7 +95,11 @@ export async function GET(req: NextRequest) {
           continue;
         }
 
-        const tiktokMetadata = (post.repeat_config as any)?.tiktokMetadata;
+        // Extract tiktokMetadata from repeat_config (where it's stored as a sub-field)
+        // or from a dedicated tiktok_metadata column if available
+        const tiktokMetadata = (post.repeat_config as any)?.tiktokMetadata 
+          || post.tiktok_metadata 
+          || undefined;
 
         const result = await publishToChannel(
           channel.platformId,
@@ -110,9 +130,42 @@ export async function GET(req: NextRequest) {
       results.push({ postId, channelResults, status: allSuccess ? 'published' : 'failed' });
     }
 
+    // After processing, check if more posts are coming soon and self-trigger
+    await checkAndScheduleUpcomingPing(req);
+
     return NextResponse.json({ message: 'Cron completed', processed: results.length, results });
   } catch (err: any) {
     console.error('[Cron] Error:', err);
     return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+
+// Check if there are upcoming scheduled posts within the next 5 minutes
+// If so, schedule a self-ping to process them when they're due
+async function checkAndScheduleUpcomingPing(req: NextRequest) {
+  try {
+    const fiveMinutesFromNow = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+    
+    const { data: upcoming } = await supabase
+      .from('scheduled_posts')
+      .select('scheduled_at')
+      .eq('status', 'scheduled')
+      .gt('scheduled_at', new Date().toISOString())
+      .lte('scheduled_at', fiveMinutesFromNow)
+      .order('scheduled_at', { ascending: true })
+      .limit(1);
+
+    if (upcoming && upcoming.length > 0 && upcoming[0].scheduled_at) {
+      const nextDueTime = new Date(upcoming[0].scheduled_at).getTime();
+      const delayMs = Math.max(nextDueTime - Date.now() + 2000, 3000); // +2s buffer, min 3s
+      
+      const protocol = req.headers.get('x-forwarded-proto') || 'http';
+      const host = req.headers.get('host') || 'localhost:3000';
+      const origin = `${protocol}://${host}`;
+      
+      scheduleSelfPing(origin, delayMs);
+    }
+  } catch (e) {
+    console.error('[Cron] Upcoming check failed (non-critical):', e);
   }
 }
