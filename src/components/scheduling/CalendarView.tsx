@@ -120,15 +120,30 @@ function EventCard({ event, compact, onClick }: { event: CalendarEvent; compact?
         e.currentTarget.style.transform = 'scale(1)';
       }}
     >
-      <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: statusColor, flexShrink: 0 }} />
+      <div style={{ 
+        width: '8px', 
+        height: '8px', 
+        borderRadius: '50%', 
+        background: statusColor, 
+        flexShrink: 0,
+        boxShadow: event.status === 'scheduled' || event.status === 'publishing' ? `0 0 8px ${statusColor}` : 'none',
+        animation: event.status === 'publishing' ? 'pulse 1.5s infinite' : 'none'
+      }} />
       <div style={{ display: 'flex', gap: '2px', alignItems: 'center' }}>
         {event.platforms.map((p, i) => (
           <img key={`${p}-${i}`} src={getPlatformIconPath(p)} alt="" width={compact ? 12 : 14} height={compact ? 12 : 14} style={{ borderRadius: '2px', flexShrink: 0 }} />
         ))}
       </div>
-      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', marginLeft: '4px' }}>
+      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', marginLeft: '4px', fontWeight: 500 }}>
         {event.preview?.slice(0, compact ? 15 : 25) || event.title.slice(0, compact ? 15 : 25)}
       </span>
+      <style>{`
+        @keyframes pulse {
+          0% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.5; transform: scale(1.2); }
+          100% { opacity: 1; transform: scale(1); }
+        }
+      `}</style>
     </div>
   );
 }

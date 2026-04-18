@@ -280,14 +280,11 @@ export async function createPost(post: Omit<Post, 'id' | 'createdAt' | 'updatedA
 
   // Store tiktokMetadata inside the repeat_config JSONB as a safe carrier
   // since we don't have a dedicated column for it yet.
-  // Also store it as tiktok_metadata for direct access by cron job.
   if ((post as any).tiktokMetadata) {
     newPost.repeat_config = {
       ...(post.repeatConfig || {}),
       tiktokMetadata: (post as any).tiktokMetadata,
     };
-    // Also store directly — the cron job reads this field
-    newPost.tiktok_metadata = (post as any).tiktokMetadata;
   }
 
   console.log(`[createPost] Inserting post ${pId} for user ${post.userId}, status=${post.status}, scheduled_at=${post.scheduledAt}`);
@@ -388,17 +385,22 @@ export async function getCalendarEvents(userId: string, from: string, to: string
   const chMap = Object.fromEntries(channels.map(c => [c.id, c.platformId]));
 
   console.log(`[getCalendarEvents] Building ${posts.length} events from posts for user=${userId}`);
-
   return posts.map(p => {
-    const platforms = Array.from(new Set((p.channelIds || []).map((cid: string) => chMap[cid]).filter(Boolean)));
+    const pChannelIds = p.channel_ids || [];
+    let platforms = Array.from(new Set(pChannelIds.map((cid: string) => chMap[cid]).filter(Boolean))) as PlatformId[];
     
+    // Fallback: If no platforms resolved but content says TikTok, or it's scheduled for TikTok
+    if (platforms.length === 0 && ((p.title||'').toLowerCase().includes('tiktok') || (p.content_text||'').toLowerCase().includes('tiktok'))) {
+       platforms = ['tiktok'];
+    }
+
     return {
       id: `event_${p.id}`,
       postId: p.id,
-      title: p.title || (p.content && p.content.text ? p.content.text.substring(0, 30) + '...' : 'Media Post'),
-      start: p.scheduledAt || p.createdAt,
+      title: p.title || (p.content_text ? p.content_text.substring(0, 30) + '...' : 'Media Post'),
+      start: p.scheduled_at || p.created_at || (p as any).scheduledAt || (p as any).createdAt,
       status: p.status,
-      channelIds: p.channelIds,
+      channelIds: pChannelIds,
       platforms: platforms.length > 0 ? platforms : ['instagram'],
     };
   });

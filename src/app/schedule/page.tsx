@@ -36,11 +36,8 @@ export default function SchedulePage() {
       const res = await fetch('/api/scheduling/channels');
       if (res.ok) {
         const data = await res.json();
-        // Filter out corrupted base64 channel names
-        const cleanChannels = (data.channels || []).filter((ch: any) => 
-            ch.platformId && !ch.platformId.includes('_') && !ch.accountName?.includes('meta_')
-        );
-        setChannels(cleanChannels);
+        // Removed restrictive filter that might hide TikTok or newer platforms
+        setChannels(data.channels || []);
       }
     } catch (e) {
       console.error('Failed to fetch channels:', e);
@@ -268,13 +265,20 @@ export default function SchedulePage() {
             <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)' }}>
               <div style={{ width: '500px', maxWidth: '90%', background: 'var(--bg-card)', borderRadius: '16px', border: '1px solid var(--border-default)', overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.5)' }}>
                 {/* Modal Header */}
-                <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: selectedEvent?.status === 'published' ? '#22C55E' : selectedEvent?.status === 'failed' ? '#EF4444' : '#3B82F6' }} />
-                        <h3 style={{ fontSize: '15px', fontWeight: 600 }}>Post Detail</h3>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--border-default)', background: 'var(--bg-elevated)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <div style={{ 
+                                width: '10px', height: '10px', borderRadius: '50%', 
+                                background: selectedPost?.status === 'published' ? '#22C55E' : selectedPost?.status === 'failed' ? '#EF4444' : '#3B82F6',
+                                boxShadow: `0 0 10px ${selectedPost?.status === 'published' ? '#22C55E50' : '#3B82F650'}`
+                            }} />
+                            <h3 style={{ fontSize: '15px', fontWeight: 600 }}>Post Detail</h3>
+                            {selectedPost?.status === 'publishing' && (
+                                <span style={{ fontSize: '10px', background: '#F59E0B', color: '#000', padding: '2px 6px', borderRadius: '4px', fontWeight: 700, marginLeft: '8px', animation: 'pulse 1s infinite' }}>LIVE NOW</span>
+                            )}
+                        </div>
+                        <button onClick={() => { setShowDetailModal(false); setSelectedPost(null); }} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '24px' }}>&times;</button>
                     </div>
-                    <button onClick={() => { setShowDetailModal(false); setSelectedPost(null); }} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '24px' }}>&times;</button>
-                </div>
                 
                 {/* Modal Content */}
                 <div style={{ padding: '20px', maxHeight: '70vh', overflowY: 'auto' }}>
@@ -319,6 +323,17 @@ export default function SchedulePage() {
                                             </div>
                                         </div>
                                     )}
+                                    {selectedPost.publishedAt && (
+                                        <div style={{ display: 'flex', gap: '12px' }}>
+                                            <div style={{ position: 'relative', width: '2px', background: '#22C55E', margin: '4px 6px' }}>
+                                                 <div style={{ position: 'absolute', top: 0, left: '-4px', width: '10px', height: '10px', borderRadius: '50%', background: '#22C55E', border: '2px solid var(--bg-card)' }} />
+                                            </div>
+                                            <div>
+                                                <div style={{ fontSize: '13px', fontWeight: 600, color: '#22C55E' }}>Went Live at</div>
+                                                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{new Date(selectedPost.publishedAt).toLocaleString()}</div>
+                                            </div>
+                                        </div>
+                                    )}
                                     {selectedPost.channelIds && selectedPost.channelIds.length > 0 && (
                                         <div style={{ display: 'flex', gap: '12px' }}>
                                             <div style={{ position: 'relative', width: '2px', background: 'var(--border-default)', margin: '4px 6px' }}>
@@ -327,12 +342,39 @@ export default function SchedulePage() {
                                             <div style={{ flex: 1 }}>
                                                 <div style={{ fontSize: '13px', fontWeight: 600 }}>Destination Channels</div>
                                                 <div style={{ display: 'flex', gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
-                                                    {channels.filter(c => selectedPost.channelIds.includes(c.id)).map(ch => (
-                                                        <div key={ch.id} style={{ padding: '4px 8px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '6px', fontSize: '11px', fontWeight: 500, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                            <img src={`/icons/platforms/${ch.platformId}.svg`} width={12} height={12} alt="" />
-                                                            {ch.accountName}
-                                                        </div>
-                                                    ))}
+                                                    {channels.filter(c => selectedPost.channelIds.includes(c.id)).map(ch => {
+                                                        const reason = (selectedPost as any).failedReason || (selectedPost as any).errorMessage;
+                                                        let channelSuccess = selectedPost.status === 'published';
+                                                        try {
+                                                          if (reason && reason.startsWith('[')) {
+                                                            const reports = JSON.parse(reason);
+                                                            const rep = reports.find((r: any) => r.channelId === ch.id);
+                                                            if (rep) channelSuccess = rep.success;
+                                                          }
+                                                        } catch(e) {}
+
+                                                        return (
+                                                            <div key={ch.id} style={{ 
+                                                                padding: '4px 8px', 
+                                                                background: 'var(--bg-elevated)', 
+                                                                border: '1px solid var(--border-default)', 
+                                                                borderRadius: '6px', 
+                                                                fontSize: '11px', 
+                                                                fontWeight: 500, 
+                                                                color: 'var(--text-primary)', 
+                                                                display: 'flex', 
+                                                                alignItems: 'center', 
+                                                                gap: '4px',
+                                                                position: 'relative'
+                                                            }}>
+                                                                <img src={`/icons/platforms/${ch.platformId}.svg`} width={12} height={12} alt="" />
+                                                                {ch.accountName}
+                                                                {(selectedPost.status === 'published' || selectedPost.status === 'failed') && (
+                                                                    <div style={{ width: '4px', height: '4px', borderRadius: '50%', background: channelSuccess ? '#22C55E' : '#EF4444' }} />
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
                                                 </div>
                                             </div>
                                         </div>

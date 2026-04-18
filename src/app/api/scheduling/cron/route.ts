@@ -53,17 +53,18 @@ export async function GET(req: NextRequest) {
       .limit(10); // Process max 10 at a time
 
     if (error) {
-      console.error('[Cron] DB query error:', error);
-      return NextResponse.json({ error: 'DB error', details: error.message }, { status: 500 });
+       console.error('[Cron] DB query error:', error);
+       return NextResponse.json({ error: 'DB error', details: error.message }, { status: 500 });
     }
 
     if (!duePosts || duePosts.length === 0) {
+      console.log('[Cron] ✅ 0 posts are currently due for execution.');
       // Even if no posts are due NOW, check if any are coming in the next 5 minutes
       await checkAndScheduleUpcomingPing(req);
       return NextResponse.json({ message: 'No posts due', processed: 0 });
     }
 
-    console.log(`[Cron] Found ${duePosts.length} posts to publish`);
+    console.log(`[Cron] 📦 Found ${duePosts.length} posts due for immediate execution.`, duePosts.map(p => p.id));
 
     const results: any[] = [];
 
@@ -187,7 +188,10 @@ async function checkAndScheduleUpcomingPing(req: NextRequest) {
       const host = req.headers.get('host') || 'localhost:3000';
       const origin = `${protocol}://${host}`;
       
+      console.log(`[Cron] ⏰ Detected upcoming post at ${upcoming[0].scheduled_at}. Scheduling self-trigger in ${Math.round(delayMs/1000)}s.`);
       scheduleSelfPing(origin, delayMs);
+    } else {
+      console.log('[Cron] 📭 No upcoming posts found in the next 5 minutes.');
     }
   } catch (e) {
     console.error('[Cron] Upcoming check failed (non-critical):', e);
