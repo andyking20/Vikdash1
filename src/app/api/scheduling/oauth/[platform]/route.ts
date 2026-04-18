@@ -76,7 +76,7 @@ export async function GET(
             'threads_read_insights'
         ].join(',');
         
-        redirectUrl = `https://www.threads.net/oauth/authorize?client_id=${META_CLIENT_ID}&redirect_uri=${encodeURIComponent(callbackUri)}&scope=${scopes}&response_type=code&state=${state}`;
+        redirectUrl = `https://www.facebook.com/v21.0/dialog/oauth?client_id=${META_CLIENT_ID}&redirect_uri=${encodeURIComponent(callbackUri)}&scope=${scopes}&response_type=code&state=${state}`;
 
     } else if (platform === 'twitter') {
         const TWITTER_CLIENT_ID = process.env.TWITTER_CLIENT_ID;

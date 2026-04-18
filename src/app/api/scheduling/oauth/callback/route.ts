@@ -36,8 +36,7 @@ export async function GET(request: NextRequest) {
 
         // 3. Exchange Token
         let tokenData: any = null;
-        if (requestedPlatform === 'threads') tokenData = await exchangeThreadsToken(code, request);
-        else if (apiProvider === 'meta') tokenData = await exchangeMetaToken(code, request);
+        if (apiProvider === 'meta') tokenData = await exchangeMetaToken(code, request);
         else if (apiProvider === 'youtube') tokenData = await exchangeGoogleToken(code, request);
         else if (apiProvider === 'tiktok') tokenData = await exchangeTikTokToken(code, request);
         else throw new Error(`Unsupported API provider: ${apiProvider}`);
@@ -114,34 +113,6 @@ export async function GET(request: NextRequest) {
     } catch (err: any) {
         return new NextResponse(renderHTML('❌ Connection Error', err.message, 'error', redirectDest), { headers: { 'Content-Type': 'text/html' } });
     }
-}
-
-async function exchangeThreadsToken(code, req) {
-    const proto = req.headers.get('x-forwarded-proto') || 'http';
-    const host = req.headers.get('host') || 'localhost:3000';
-    const callbackUri = `${process.env.NEXT_PUBLIC_URL_OVERRIDE || (proto+'://'+host)}/api/scheduling/oauth/callback`;
-    
-    // Threads token exchange MUST be a POST request
-    const res = await fetch(`https://graph.threads.net/oauth/access_token`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded'
-        },
-        body: new URLSearchParams({
-            client_id: process.env.META_CLIENT_ID || '',
-            client_secret: process.env.META_CLIENT_SECRET || '',
-            grant_type: 'authorization_code',
-            redirect_uri: callbackUri,
-            code: code
-        })
-    });
-    
-    if (!res.ok) {
-        const err = await res.json();
-        console.error('Threads exchange error:', err);
-        throw new Error(`Threads API token exchange failed: ${err.error_message || err.error || 'Unknown error'}`);
-    }
-    return await res.json();
 }
 
 async function exchangeMetaToken(code, req) {
