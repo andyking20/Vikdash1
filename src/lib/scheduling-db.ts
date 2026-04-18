@@ -386,19 +386,23 @@ export async function getCalendarEvents(userId: string, from: string, to: string
 
   console.log(`[getCalendarEvents] Building ${posts.length} events from posts for user=${userId}`);
   return posts.map(p => {
-    const pChannelIds = p.channel_ids || [];
+    const pChannelIds = p.channelIds || [];
     let platforms = Array.from(new Set(pChannelIds.map((cid: string) => chMap[cid]).filter(Boolean))) as PlatformId[];
     
-    // Fallback: If no platforms resolved but content says TikTok, or it's scheduled for TikTok
-    if (platforms.length === 0 && ((p.title||'').toLowerCase().includes('tiktok') || (p.content_text||'').toLowerCase().includes('tiktok'))) {
-       platforms = ['tiktok'];
+    // Fallback: If no platforms resolved but text mentions platform
+    if (platforms.length === 0) {
+       const text = (p.content?.text || '').toLowerCase();
+       if (text.includes('tiktok')) platforms = ['tiktok'];
+       else if (text.includes('instagram')) platforms = ['instagram'];
+       else if (text.includes('facebook')) platforms = ['facebook'];
     }
 
     return {
       id: `event_${p.id}`,
       postId: p.id,
-      title: p.title || (p.content_text ? p.content_text.substring(0, 30) + '...' : 'Media Post'),
-      start: p.scheduled_at || p.created_at || (p as any).scheduledAt || (p as any).createdAt,
+      title: p.title || p.content?.text?.substring(0, 40) || 'Media Post',
+      preview: p.content?.text?.substring(0, 100),
+      start: p.scheduledAt || p.createdAt,
       status: p.status,
       channelIds: pChannelIds,
       platforms: platforms.length > 0 ? platforms : ['instagram'],

@@ -109,12 +109,10 @@ function PostCreatorInner() {
     fetch('/api/scheduling/channels')
       .then(r => r.json())
       .then(d => {
-        const cleanChannels = (d.channels || []).filter((ch: any) => 
-            ch.platformId && !ch.platformId.includes('_') && !ch.accountName?.includes('meta_')
-        );
-        setChannels(cleanChannels);
-        if (cleanChannels.length > 0 && selectedChannelIds.length === 0) {
-          setSelectedChannelIds(cleanChannels.slice(0, 1).map((c: Channel) => c.id));
+        const allChannels = d.channels || [];
+        setChannels(allChannels);
+        if (allChannels.length > 0 && selectedChannelIds.length === 0) {
+          setSelectedChannelIds(allChannels.slice(0, 1).map((c: Channel) => c.id));
         }
       })
       .catch(() => {});

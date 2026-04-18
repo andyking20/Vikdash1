@@ -43,124 +43,107 @@ export async function GET(req: NextRequest) {
   const now = new Date().toISOString();
   console.log(`[Cron] Processing scheduled posts at ${now}`);
 
+  const startTime = Date.now();
+  let totalProcessed = 0;
+  let allResults: any[] = [];
+
   try {
-    // Find all posts that are 'scheduled' and their scheduled_at is in the past
-    const { data: duePosts, error } = await supabase
-      .from('scheduled_posts')
-      .select('*')
-      .eq('status', 'scheduled')
-      .lte('scheduled_at', now)
-      .limit(10); // Process max 10 at a time
+    // Loop to process multiple batches within the serverless function window (max 50s processing)
+    while (Date.now() - startTime < 50000) {
+      const { data: duePosts, error } = await supabase
+        .from('scheduled_posts')
+        .select('*')
+        .eq('status', 'scheduled')
+        .lte('scheduled_at', new Date().toISOString())
+        .limit(5); // Process in small batches of 5
 
-    if (error) {
-       console.error('[Cron] DB query error:', error);
-       return NextResponse.json({ error: 'DB error', details: error.message }, { status: 500 });
-    }
-
-    if (!duePosts || duePosts.length === 0) {
-      console.log('[Cron] ✅ 0 posts are currently due for execution.');
-      // Even if no posts are due NOW, check if any are coming in the next 5 minutes
-      await checkAndScheduleUpcomingPing(req);
-      return NextResponse.json({ message: 'No posts due', processed: 0 });
-    }
-
-    console.log(`[Cron] 📦 Found ${duePosts.length} posts due for immediate execution.`, duePosts.map(p => p.id));
-
-    const results: any[] = [];
-
-    for (const post of duePosts) {
-      const postId = post.id;
-      const userId = post.user_id;
-      const channelIds: string[] = post.channel_ids || [];
-      const contentText = post.content_text || '';
-      const hashtags = (post.content_hashtags || []).join(' ');
-      const fullText = hashtags ? `${contentText}\n\n${hashtags}` : contentText;
-      const mediaUrls = ((post.content_media || []) as any[]).map((m: any) => m.url).filter(Boolean);
-      const mediaType = ((post.content_media || [])[0] as any)?.type === 'video' ? 'video' : 'image';
-
-      // Mark as publishing
-      await updatePost(postId, { status: 'publishing' } as any);
-
-      const channelResults: any[] = [];
-      
-      for (const channelId of channelIds) {
-        const channel = await getChannelById(channelId);
-        if (!channel) {
-          channelResults.push({ channelId, success: false, message: 'Channel not found' });
-          continue;
-        }
-
-        const accessToken = channel.accessToken || await getAccessTokenForPlatform(userId, channel.platformId);
-        if (!accessToken) {
-          channelResults.push({ channelId, platform: channel.platformId, success: false, message: 'No access token' });
-          continue;
-        }
-
-        // Extract tiktokMetadata from repeat_config (where it's stored as a sub-field)
-        // or from a dedicated tiktok_metadata column if available
-        const tiktokMetadata = (post.repeat_config as any)?.tiktokMetadata 
-          || post.tiktok_metadata 
-          || undefined;
-
-        const result = await publishToChannel(
-          channel.platformId,
-          accessToken,
-          fullText,
-          mediaUrls,
-          mediaType as any,
-          undefined,
-          tiktokMetadata
-        );
-
-        channelResults.push({
-          channelId,
-          platform: channel.platformId,
-          ...result,
-        });
+      if (error) {
+        console.error('[Cron] DB query error:', error);
+        break;
       }
 
-      const allSuccess = channelResults.every((r: any) => r.success);
-      const anySuccess = channelResults.some((r: any) => r.success);
+      if (!duePosts || duePosts.length === 0) {
+        break;
+      }
 
-      await updatePost(postId, {
-        status: allSuccess ? 'published' : anySuccess ? 'published' : 'failed',
-        publishedAt: anySuccess ? new Date().toISOString() : undefined,
-        failedReason: JSON.stringify(channelResults),
-      } as any);
+      console.log(`[Cron] 📦 Batch processing ${duePosts.length} posts...`);
 
-      // Clean up media files to save storage space if fully published
-      if (allSuccess && mediaUrls.length > 0) {
-        try {
-          const { createClient } = require('@supabase/supabase-js');
-          const SUPA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-          const SUPA_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-          const BUCKET_NAME = 'vikdash-media';
-          if (SUPA_URL && SUPA_SERVICE_KEY) {
-            const supabaseAdmin = createClient(SUPA_URL, SUPA_SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false }});
-            for (const url of mediaUrls) {
-              if (url.includes(`/storage/v1/object/public/${BUCKET_NAME}/`)) {
-                const filePath = url.split(`/storage/v1/object/public/${BUCKET_NAME}/`)[1];
-                if (filePath) {
-                  console.log(`[Cron] Deleting published media: ${filePath}`);
-                  await supabaseAdmin.storage.from(BUCKET_NAME).remove([filePath]);
-                }
-              }
+      for (const post of duePosts) {
+        const postId = post.id;
+        const userId = post.user_id;
+        const channelIds: string[] = post.channel_ids || [];
+        const contentText = post.content_text || '';
+        const hashtags = (post.content_hashtags || []).join(' ');
+        const fullText = hashtags ? `${contentText}\n\n${hashtags}` : contentText;
+        const mediaUrls = ((post.content_media || []) as any[]).map((m: any) => m.url).filter(Boolean);
+        const mediaType = ((post.content_media || [])[0] as any)?.type === 'video' ? 'video' : 'image';
+
+        await updatePost(postId, { status: 'publishing' } as any);
+
+        const channelResults: any[] = [];
+        for (const channelId of channelIds) {
+          try {
+            const channel = await getChannelById(channelId);
+            if (!channel) {
+              channelResults.push({ channelId, success: false, message: 'Channel not found' });
+              continue;
             }
-          }
-        } catch (e) {
-          console.error('[Cron] Failed to clean up media files:', e);
-        }
-      }
 
-      results.push({ postId, channelResults, status: allSuccess ? 'published' : 'failed' });
+            const accessToken = channel.accessToken || await getAccessTokenForPlatform(userId, channel.platformId);
+            if (!accessToken) {
+              channelResults.push({ channelId, platform: channel.platformId, success: false, message: 'No access token' });
+              continue;
+            }
+
+            const tiktokMetadata = (post.repeat_config as any)?.tiktokMetadata || post.tiktok_metadata || undefined;
+            const result = await publishToChannel(channel.platformId, accessToken, fullText, mediaUrls, mediaType as any, undefined, tiktokMetadata);
+
+            channelResults.push({ channelId, platform: channel.platformId, ...result });
+          } catch (e: any) {
+            channelResults.push({ channelId, success: false, message: e.message });
+          }
+        }
+
+        const anySuccess = channelResults.some((r: any) => r.success);
+        const allSuccess = channelIds.length > 0 && channelResults.filter(r => r.success).length === channelIds.length;
+
+        await updatePost(postId, {
+          status: allSuccess ? 'published' : anySuccess ? 'published' : 'failed',
+          publishedAt: anySuccess ? new Date().toISOString() : undefined,
+          failedReason: JSON.stringify(channelResults),
+        } as any);
+
+        if (allSuccess && mediaUrls.length > 0) {
+          try {
+            const { createClient } = require('@supabase/supabase-js');
+            const SUPA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+            const SUPA_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+            const BUCKET_NAME = 'vikdash-media';
+            if (SUPA_URL && SUPA_SERVICE_KEY) {
+              const supabaseAdmin = createClient(SUPA_URL, SUPA_SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false }});
+              const filePaths = mediaUrls.map(url => url.split(`/storage/v1/object/public/${BUCKET_NAME}/`)[1]).filter(Boolean);
+              if (filePaths.length > 0) await supabaseAdmin.storage.from(BUCKET_NAME).remove(filePaths);
+            }
+          } catch {}
+        }
+
+        allResults.push({ postId, status: allSuccess ? 'published' : 'failed' });
+        totalProcessed++;
+      }
     }
 
-    // After processing, check if more posts are coming soon and self-trigger
+    // ALWAYS ensure we check for upcoming pings and schedule a self-ping
     await checkAndScheduleUpcomingPing(req);
 
-    return NextResponse.json({ message: 'Cron completed', processed: results.length, results });
+    return NextResponse.json({ 
+      message: totalProcessed > 0 ? 'Cron batch completed' : 'No posts due', 
+      processed: totalProcessed, 
+      results: allResults 
+    });
   } catch (err: any) {
-    console.error('[Cron] Error:', err);
+    console.error('[Cron Critical Error]:', err);
+    // Even on crash, try to schedule next ping to keep the loop alive
+    await checkAndScheduleUpcomingPing(req).catch(() => {});
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
