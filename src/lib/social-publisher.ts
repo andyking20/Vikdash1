@@ -147,14 +147,19 @@ async function publishToInstagram(
   accessToken: string,
   text: string,
   mediaUrls: string[],
-  mediaType: 'image' | 'video' | 'carousel' = 'image'
+  mediaType: 'image' | 'video' | 'carousel' = 'image',
+  targetId?: string
 ): Promise<{ success: boolean; message: string; postId?: string; postUrl?: string }> {
   try {
-    const pagesRes = await fetch(`https://graph.facebook.com/v21.0/me/accounts?fields=instagram_business_account&access_token=${accessToken}`);
-    const pagesData = await pagesRes.json();
-    let igAccountId: string | null = pagesData.data?.find((p: any) => p.instagram_business_account?.id)?.instagram_business_account.id;
+    let igAccountId = targetId;
 
-    if (!igAccountId) return { success: false, message: 'No Instagram Business Account found.' };
+    if (!igAccountId) {
+      const pagesRes = await fetch(`https://graph.facebook.com/v21.0/me/accounts?fields=instagram_business_account&access_token=${accessToken}`);
+      const pagesData = await pagesRes.json();
+      igAccountId = pagesData.data?.find((p: any) => p.instagram_business_account?.id)?.instagram_business_account.id;
+    }
+
+    if (!igAccountId) return { success: false, message: 'No Instagram Business Account found. Ensure your IG account is linked to a Facebook Page.' };
     if (!mediaUrls[0]) return { success: false, message: 'Instagram requires at least one media item.' };
 
     let finalPostId: string | null = null;
@@ -448,14 +453,26 @@ export async function publishToChannel(
   mediaUrls: string[],
   mediaType: 'image' | 'video' | 'carousel' = 'image',
   scheduledPublishTime?: string,
-  tiktokMetadata?: any
+  tiktokMetadata?: any,
+  targetId?: string
 ): Promise<{ success: boolean; message: string; postId?: string; postUrl?: string }> {
   switch (platformId) {
-    case 'facebook': return publishToFacebook(accessToken, text, mediaUrls, undefined, scheduledPublishTime);
-    case 'instagram': return publishToInstagram(accessToken, text, mediaUrls, mediaType);
+    case 'facebook': return publishToFacebook(accessToken, text, mediaUrls, targetId, scheduledPublishTime);
+    case 'instagram': return publishToInstagram(accessToken, text, mediaUrls, mediaType, targetId);
     case 'threads': return publishToThreads(accessToken, text, mediaUrls);
     case 'tiktok': return publishToTikTok(accessToken, text, mediaUrls, mediaType, tiktokMetadata);
     case 'youtube': return publishToYouTube(accessToken, text, mediaUrls, mediaType);
     default: return { success: false, message: `Platform ${platformId} not supported.` };
   }
+}
+
+// Update functions to handle targetId
+async function publishToInstagramWithId(
+  accessToken: string,
+  text: string,
+  mediaUrls: string[],
+  mediaType: 'image' | 'video' | 'carousel' = 'image',
+  targetId?: string
+) {
+   // Implementation would normally go here, but I will modify the original publishToInstagram above
 }

@@ -137,8 +137,21 @@ export async function GET(req: NextRequest) {
             const accessToken = channel.accessToken || await getAccessTokenForPlatform(userId, channel.platformId);
             if (!accessToken) return { channelId, platform: channel.platformId, success: false, message: 'Expired credentials. Reconnect required.' };
 
+            // Extract targeted ID from metadata to prevent "Discovery Failed" errors
+            const metadata = channel.metadata || {};
+            const targetId = metadata.pageId || metadata.igId || metadata.providerUserId || undefined;
+
             const tiktokMetadata = (post.repeat_config as any)?.tiktokMetadata || post.tiktok_metadata || undefined;
-            const result = await publishToChannel(channel.platformId, accessToken, fullText, mediaUrls, mediaType as any, undefined, tiktokMetadata);
+            const result = await publishToChannel(
+              channel.platformId, 
+              accessToken, 
+              fullText, 
+              mediaUrls, 
+              mediaType as any, 
+              undefined, 
+              tiktokMetadata,
+              targetId
+            );
 
             return { channelId, platform: channel.platformId, ...result };
           } catch (e: any) {
