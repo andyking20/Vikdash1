@@ -355,23 +355,54 @@ export default function SchedulePage() {
 
                                                         return (
                                                             <div key={ch.id} style={{ 
-                                                                padding: '4px 8px', 
-                                                                background: 'var(--bg-elevated)', 
-                                                                border: '1px solid var(--border-default)', 
-                                                                borderRadius: '6px', 
-                                                                fontSize: '11px', 
-                                                                fontWeight: 500, 
-                                                                color: 'var(--text-primary)', 
-                                                                display: 'flex', 
-                                                                alignItems: 'center', 
-                                                                gap: '4px',
-                                                                position: 'relative'
-                                                            }}>
-                                                                <img src={`/icons/platforms/${ch.platformId}.svg`} width={12} height={12} alt="" />
-                                                                {ch.accountName}
-                                                                {(selectedPost.status === 'published' || selectedPost.status === 'failed') && (
-                                                                    <div style={{ width: '4px', height: '4px', borderRadius: '50%', background: channelSuccess ? '#22C55E' : '#EF4444' }} />
-                                                                )}
+                                                                 padding: '6px 10px', 
+                                                                 background: 'var(--bg-elevated)', 
+                                                                 border: '1px solid var(--border-default)', 
+                                                                 borderRadius: '8px', 
+                                                                 fontSize: '12px', 
+                                                                 fontWeight: 500, 
+                                                                 color: 'var(--text-primary)', 
+                                                                 display: 'flex', 
+                                                                 alignItems: 'center', 
+                                                                 gap: '8px',
+                                                                 position: 'relative'
+                                                             }}>
+                                                                 <img src={`/icons/platforms/${ch.platformId}.svg`} width={16} height={16} alt="" />
+                                                                 <span style={{ flex: 1 }}>{ch.accountName}</span>
+                                                                 
+                                                                 {(() => {
+                                                                     // Try to find URL for THIS specific channel in the report
+                                                                     let reports = [];
+                                                                     try {
+                                                                       const reason = (selectedPost as any).failedReason || (selectedPost as any).errorMessage;
+                                                                       if (reason && reason.startsWith('[')) reports = JSON.parse(reason);
+                                                                     } catch(e) {}
+                                                                     const myReport = reports.find((r: any) => r.channelId === ch.id);
+                                                                     
+                                                                     if (myReport?.postUrl) {
+                                                                       return (
+                                                                         <a 
+                                                                           href={myReport.postUrl} 
+                                                                           target="_blank" 
+                                                                           rel="noopener noreferrer" 
+                                                                           style={{ 
+                                                                             fontSize: '10px', 
+                                                                             background: '#8B5CF6', 
+                                                                             color: 'white', 
+                                                                             padding: '2px 8px', 
+                                                                             borderRadius: '4px', 
+                                                                             textDecoration: 'none',
+                                                                             fontWeight: 700
+                                                                           }}
+                                                                         >
+                                                                           SEE POST ↗
+                                                                         </a>
+                                                                       );
+                                                                     }
+                                                                     return (selectedPost.status === 'published' || selectedPost.status === 'failed') && (
+                                                                         <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: channelSuccess ? '#22C55E' : '#EF4444' }} />
+                                                                     );
+                                                                 })()}
                                                             </div>
                                                         );
                                                     })}

@@ -73,7 +73,14 @@ async function publishToFacebook(
         body: JSON.stringify(feedPayload),
       });
       const postData = await postRes.json();
-      if (postData.id) return { success: true, message: 'Published multi-media post to Facebook', postId: postData.id };
+      if (postData.id) {
+        return { 
+          success: true, 
+          message: 'Published multi-media post to Facebook', 
+          postId: postData.id,
+          postUrl: `https://facebook.com/${postData.id}` 
+        };
+      }
       return { success: false, message: `Facebook multi-media post failed: ${JSON.stringify(postData)}` };
     }
 
@@ -87,7 +94,14 @@ async function publishToFacebook(
           body: JSON.stringify({ ...basePayload, file_url: mediaUrls[0], description: text }),
         });
         const videoData = await videoRes.json();
-        if (videoData.id) return { success: true, message: 'Published video to Facebook', postId: videoData.id };
+        if (videoData.id) {
+          return { 
+            success: true, 
+            message: 'Published video to Facebook', 
+            postId: videoData.id,
+            postUrl: `https://facebook.com/${videoData.id}`
+          };
+        }
         return { success: false, message: `Facebook video post failed: ${JSON.stringify(videoData)}` };
       } else {
         const photoRes = await fetch(`https://graph.facebook.com/v21.0/${targetPageId}/photos`, {
@@ -96,7 +110,14 @@ async function publishToFacebook(
           body: JSON.stringify({ ...basePayload, url: mediaUrls[0], caption: text }),
         });
         const photoData = await photoRes.json();
-        if (photoData.id) return { success: true, message: 'Published photo to Facebook', postId: photoData.id };
+        if (photoData.id) {
+          return { 
+            success: true, 
+            message: 'Published photo to Facebook', 
+            postId: photoData.id,
+            postUrl: `https://facebook.com/${photoData.id}`
+          };
+        }
         return { success: false, message: `Facebook photo post failed: ${JSON.stringify(photoData)}` };
       }
     } else {
@@ -106,7 +127,14 @@ async function publishToFacebook(
         body: JSON.stringify({ ...basePayload, message: text }),
       });
       const postData = await postRes.json();
-      if (postData.id) return { success: true, message: 'Published text post to Facebook', postId: postData.id };
+      if (postData.id) {
+        return { 
+          success: true, 
+          message: 'Published text post to Facebook', 
+          postId: postData.id,
+          postUrl: `https://facebook.com/${postData.id}`
+        };
+      }
       return { success: false, message: `Facebook text post failed: ${JSON.stringify(postData)}` };
     }
   } catch (err: any) {
@@ -128,6 +156,8 @@ async function publishToInstagram(
 
     if (!igAccountId) return { success: false, message: 'No Instagram Business Account found.' };
     if (!mediaUrls[0]) return { success: false, message: 'Instagram requires at least one media item.' };
+
+    let finalPostId: string | null = null;
 
     if (mediaUrls.length > 1 || mediaType === 'carousel') {
       const itemIds = [];
@@ -170,51 +200,64 @@ async function publishToInstagram(
         body: JSON.stringify({ creation_id: carouselData.id, access_token: accessToken }),
       });
       const publishData = await publishRes.json();
-      if (publishData.id) return { success: true, message: 'Published Carousel to Instagram', postId: publishData.id };
-      return { success: false, message: `Instagram Carousel publish failed: ${JSON.stringify(publishData)}` };
-    }
+      if (publishData.id) finalPostId = publishData.id;
+      else return { success: false, message: `Instagram Carousel publish failed: ${JSON.stringify(publishData)}` };
+    } else {
+      const isVideo = mediaUrls[0].match(/\.(mp4|mov|avi|webm)(\?|$)/i);
+      const containerPayload: any = {
+        access_token: accessToken,
+        caption: text,
+        [isVideo ? 'video_url' : 'image_url']: mediaUrls[0],
+        share_to_feed: true
+      };
 
-    const isVideo = mediaUrls[0].match(/\.(mp4|mov|avi|webm)(\?|$)/i);
-    const containerPayload: any = {
-      access_token: accessToken,
-      caption: text,
-      [isVideo ? 'video_url' : 'image_url']: mediaUrls[0],
-      share_to_feed: true
-    };
-
-    // Only specify media_type for videos (REELS)
-    if (isVideo) {
-      containerPayload.media_type = 'REELS';
-    }
-
-    const containerRes = await fetch(`https://graph.facebook.com/v21.0/${igAccountId}/media`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(containerPayload),
-    });
-    const containerData = await containerRes.json();
-    if (!containerData.id) return { success: false, message: `Instagram container creation failed: ${JSON.stringify(containerData)}` };
-
-    if (isVideo) {
-      let status = 'IN_PROGRESS';
-      for (let i = 0; i < 40 && (status === 'IN_PROGRESS' || !status); i++) {
-        await new Promise(r => setTimeout(r, 5000));
-        const res = await fetch(`https://graph.facebook.com/v21.0/${containerData.id}?fields=status_code&access_token=${accessToken}`);
-        const data = await res.json();
-        status = data.status_code;
-        if (status === 'FINISHED') break;
-        if (status === 'ERROR') return { success: false, message: 'Instagram video processing failed.' };
+      if (isVideo) {
+        containerPayload.media_type = 'REELS';
       }
+
+      const containerRes = await fetch(`https://graph.facebook.com/v21.0/${igAccountId}/media`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(containerPayload),
+      });
+      const containerData = await containerRes.json();
+      if (!containerData.id) return { success: false, message: `Instagram container creation failed: ${JSON.stringify(containerData)}` };
+
+      if (isVideo) {
+        let status = 'IN_PROGRESS';
+        for (let i = 0; i < 40 && (status === 'IN_PROGRESS' || !status); i++) {
+          await new Promise(r => setTimeout(r, 5000));
+          const res = await fetch(`https://graph.facebook.com/v21.0/${containerData.id}?fields=status_code&access_token=${accessToken}`);
+          const data = await res.json();
+          status = data.status_code;
+          if (status === 'FINISHED') break;
+          if (status === 'ERROR') return { success: false, message: 'Instagram video processing failed.' };
+        }
+      }
+
+      const publishRes = await fetch(`https://graph.facebook.com/v21.0/${igAccountId}/media_publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ creation_id: containerData.id, access_token: accessToken }),
+      });
+      const publishData = await publishRes.json();
+      if (publishData.id) finalPostId = publishData.id;
+      else return { success: false, message: `Instagram publish failed: ${JSON.stringify(publishData)}` };
     }
 
-    const publishRes = await fetch(`https://graph.facebook.com/v21.0/${igAccountId}/media_publish`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ creation_id: containerData.id, access_token: accessToken }),
-    });
-    const publishData = await publishRes.json();
-    if (publishData.id) return { success: true, message: `Published to Instagram`, postId: publishData.id };
-    return { success: false, message: `Instagram publish failed: ${JSON.stringify(publishData)}` };
+    if (finalPostId) {
+       // Fetch permalink
+       await new Promise(r => setTimeout(r, 2000));
+       const linkRes = await fetch(`https://graph.facebook.com/v21.0/${finalPostId}?fields=permalink&access_token=${accessToken}`);
+       const linkData = await linkRes.json();
+       return { 
+         success: true, 
+         message: 'Published to Instagram', 
+         postId: finalPostId, 
+         postUrl: linkData.permalink 
+       };
+    }
+    return { success: false, message: 'Instagram publish failed.' };
   } catch (err: any) {
     return { success: false, message: `Instagram error: ${err.message}` };
   }
@@ -225,12 +268,14 @@ async function publishToThreads(
   accessToken: string,
   text: string,
   mediaUrls: string[]
-): Promise<{ success: boolean; message: string; postId?: string }> {
+): Promise<{ success: boolean; message: string; postId?: string; postUrl?: string }> {
   try {
     const meRes = await fetch(`https://graph.threads.net/v1.0/me?access_token=${accessToken}`);
     const meData = await meRes.json();
     const threadsUserId = meData.id;
     if (!threadsUserId) return { success: false, message: 'Could not retrieve Threads user ID.' };
+
+    let finalPostId: string | null = null;
 
     if (mediaUrls.length > 1) {
       const itemIds = [];
@@ -264,51 +309,64 @@ async function publishToThreads(
         body: JSON.stringify({ creation_id: carouselData.id, access_token: accessToken }),
       });
       const publishData = await publishRes.json();
-      if (publishData.id) return { success: true, message: 'Published carousel to Threads', postId: publishData.id };
-      return { success: false, message: `Threads carousel publish failed: ${JSON.stringify(publishData)}` };
-    }
-
-    const isVideo = mediaUrls[0] && (mediaUrls[0].match(/\.(mp4|mov|avi|webm)(\?|$)/i));
-    const containerPayload: any = {
-      text,
-      media_type: mediaUrls[0] ? (isVideo ? 'VIDEO' : 'IMAGE') : 'TEXT',
-      access_token: accessToken,
-    };
-    if (mediaUrls[0]) {
-       if (isVideo) containerPayload.video_url = mediaUrls[0];
-       else containerPayload.image_url = mediaUrls[0];
-    }
-
-    const containerRes = await fetch(`https://graph.threads.net/v1.0/${threadsUserId}/threads`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(containerPayload),
-    });
-    const containerData = await containerRes.json();
-    if (!containerData.id) return { success: false, message: `Threads container failed: ${JSON.stringify(containerData)}` };
-
-    if (isVideo) {
-      let status = 'IN_PROGRESS';
-      for (let i = 0; i < 20 && status !== 'READY'; i++) {
-        await new Promise(r => setTimeout(r, 6000));
-        const res = await fetch(`https://graph.threads.net/v1.0/${containerData.id}?fields=status&access_token=${accessToken}`);
-        const data = await res.json();
-        status = data.status || 'IN_PROGRESS';
-        if (status === 'READY') break;
-        if (status === 'ERROR') return { success: false, message: 'Threads video processing failed.' };
-      }
+      if (publishData.id) finalPostId = publishData.id;
+      else return { success: false, message: `Threads carousel publish failed: ${JSON.stringify(publishData)}` };
     } else {
-      await new Promise(r => setTimeout(r, 3000));
+      const isVideo = mediaUrls[0] && (mediaUrls[0].match(/\.(mp4|mov|avi|webm)(\?|$)/i));
+      const containerPayload: any = {
+        text,
+        media_type: mediaUrls[0] ? (isVideo ? 'VIDEO' : 'IMAGE') : 'TEXT',
+        access_token: accessToken,
+      };
+      if (mediaUrls[0]) {
+         if (isVideo) containerPayload.video_url = mediaUrls[0];
+         else containerPayload.image_url = mediaUrls[0];
+      }
+
+      const containerRes = await fetch(`https://graph.threads.net/v1.0/${threadsUserId}/threads`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(containerPayload),
+      });
+      const containerData = await containerRes.json();
+      if (!containerData.id) return { success: false, message: `Threads container failed: ${JSON.stringify(containerData)}` };
+
+      if (isVideo) {
+        let status = 'IN_PROGRESS';
+        for (let i = 0; i < 20 && status !== 'READY'; i++) {
+          await new Promise(r => setTimeout(r, 6000));
+          const res = await fetch(`https://graph.threads.net/v1.0/${containerData.id}?fields=status&access_token=${accessToken}`);
+          const data = await res.json();
+          status = data.status || 'IN_PROGRESS';
+          if (status === 'READY') break;
+          if (status === 'ERROR') return { success: false, message: 'Threads video processing failed.' };
+        }
+      } else {
+        await new Promise(r => setTimeout(r, 3000));
+      }
+
+      const publishRes = await fetch(`https://graph.threads.net/v1.0/${threadsUserId}/threads_publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ creation_id: containerData.id, access_token: accessToken }),
+      });
+      const publishData = await publishRes.json();
+      if (publishData.id) finalPostId = publishData.id;
+      else return { success: false, message: `Threads publish failed: ${JSON.stringify(publishData)}` };
     }
 
-    const publishRes = await fetch(`https://graph.threads.net/v1.0/${threadsUserId}/threads_publish`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ creation_id: containerData.id, access_token: accessToken }),
-    });
-    const publishData = await publishRes.json();
-    if (publishData.id) return { success: true, message: 'Published to Threads', postId: publishData.id };
-    return { success: false, message: `Threads publish failed: ${JSON.stringify(publishData)}` };
+    if (finalPostId) {
+       await new Promise(r => setTimeout(r, 2000));
+       const linkRes = await fetch(`https://graph.threads.net/v1.0/${finalPostId}?fields=permalink&access_token=${accessToken}`);
+       const linkData = await linkRes.json();
+       return { 
+         success: true, 
+         message: 'Published to Threads', 
+         postId: finalPostId, 
+         postUrl: linkData.permalink 
+       };
+    }
+    return { success: false, message: 'Threads publish failed.' };
   } catch (err: any) {
     return { success: false, message: `Threads error: ${err.message}` };
   }
