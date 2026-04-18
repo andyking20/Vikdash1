@@ -319,45 +319,92 @@ export default function SchedulePage() {
                                             </div>
                                         </div>
                                     )}
-                                    {selectedEvent?.platforms && selectedEvent.platforms.length > 0 && (
+                                    {selectedPost.channelIds && selectedPost.channelIds.length > 0 && (
                                         <div style={{ display: 'flex', gap: '12px' }}>
                                             <div style={{ position: 'relative', width: '2px', background: 'var(--border-default)', margin: '4px 6px' }}>
                                                  <div style={{ position: 'absolute', top: 0, left: '-4px', width: '10px', height: '10px', borderRadius: '50%', background: '#F59E0B', border: '2px solid var(--bg-card)' }} />
                                             </div>
-                                            <div>
-                                                <div style={{ fontSize: '13px', fontWeight: 600 }}>Platforms</div>
+                                            <div style={{ flex: 1 }}>
+                                                <div style={{ fontSize: '13px', fontWeight: 600 }}>Destination Channels</div>
                                                 <div style={{ display: 'flex', gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
-                                                    {selectedEvent.platforms.map(p => (
-                                                        <div key={p} style={{ padding: '4px 8px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '6px', fontSize: '11px', fontWeight: 500, color: 'var(--text-primary)', textTransform: 'capitalize' }}>
-                                                            {p}
+                                                    {channels.filter(c => selectedPost.channelIds.includes(c.id)).map(ch => (
+                                                        <div key={ch.id} style={{ padding: '4px 8px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '6px', fontSize: '11px', fontWeight: 500, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                                            <img src={`/icons/platforms/${ch.platformId}.svg`} width={12} height={12} alt="" />
+                                                            {ch.accountName}
                                                         </div>
                                                     ))}
                                                 </div>
                                             </div>
                                         </div>
                                     )}
-                                    {selectedPost.status === 'published' && (
-                                        <div style={{ display: 'flex', gap: '12px' }}>
-                                            <div style={{ position: 'relative', width: '2px', background: '#22C55E', margin: '4px 6px' }}>
-                                                 <div style={{ position: 'absolute', top: 0, left: '-4px', width: '10px', height: '10px', borderRadius: '50%', background: '#22C55E', border: '2px solid var(--bg-card)' }} />
-                                            </div>
-                                            <div>
-                                                <div style={{ fontSize: '13px', fontWeight: 600, color: '#22C55E' }}>Published Successfully</div>
-                                                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>The post was delivered to all selected platforms.</div>
-                                            </div>
-                                        </div>
-                                    )}
-                                    {selectedPost.status === 'failed' && (
-                                        <div style={{ display: 'flex', gap: '12px' }}>
-                                            <div style={{ position: 'relative', width: '2px', background: '#EF4444', margin: '4px 6px' }}>
-                                                 <div style={{ position: 'absolute', top: 0, left: '-4px', width: '10px', height: '10px', borderRadius: '50%', background: '#EF4444', border: '2px solid var(--bg-card)' }} />
-                                            </div>
-                                            <div>
-                                                <div style={{ fontSize: '13px', fontWeight: 600, color: '#EF4444' }}>Publishing Failed</div>
-                                                <div style={{ fontSize: '11px', color: '#EF4444' }}>{selectedPost.errorMessage || 'Unknown error occurred.'}</div>
-                                            </div>
-                                        </div>
-                                    )}
+                                    {(() => {
+                                        let reports = [];
+                                        try {
+                                          const reason = (selectedPost as any).failedReason || (selectedPost as any).errorMessage;
+                                          if (reason && reason.startsWith('[')) {
+                                            reports = JSON.parse(reason);
+                                          }
+                                        } catch(e) {}
+                                        
+                                        if (reports.length > 0) {
+                                            return (
+                                                <div style={{ display: 'flex', gap: '12px', marginTop: '4px' }}>
+                                                    <div style={{ position: 'relative', width: '2px', background: 'var(--border-default)', margin: '4px 6px' }}>
+                                                         <div style={{ position: 'absolute', top: 0, left: '-4px', width: '10px', height: '10px', borderRadius: '50%', background: '#8B5CF6', border: '2px solid var(--bg-card)' }} />
+                                                    </div>
+                                                    <div style={{ flex: 1 }}>
+                                                        <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>Publishing Report</div>
+                                                        <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                                            {reports.map((r: any, idx: number) => {
+                                                                const ch = channels.find(c => c.id === r.channelId);
+                                                                return (
+                                                                    <div key={idx} style={{ padding: '8px', background: r.success ? 'rgba(34, 197, 94, 0.05)' : 'rgba(239, 68, 68, 0.05)', border: `1px solid ${r.success ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`, borderRadius: '6px', fontSize: '11px' }}>
+                                                                        <div style={{ fontWeight: 600, color: r.success ? '#22C55E' : '#EF4444', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                                                            <img src={`/icons/platforms/${ch?.platformId || (r.platform && r.platform.toLowerCase()) || 'instagram'}.svg`} width={10} height={10} style={{ opacity: 0.8 }} alt="" onError={(e) => e.currentTarget.style.display = 'none'} />
+                                                                            {ch?.accountName || r.platform || 'Unknown'} - {r.success ? 'Success' : 'Failed'}
+                                                                        </div>
+                                                                        <div style={{ color: 'var(--text-secondary)' }}>{r.message || (r.success ? 'Successfully published to platform.' : 'Unknown error')}</div>
+                                                                        {r.postUrl && <a href={r.postUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#3B82F6', marginTop: '4px', display: 'inline-block' }}>View Live Post ↗</a>}
+                                                                    </div>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            );
+                                        }
+
+                                        // Fallback legacy display
+                                        if (selectedPost.status === 'published') {
+                                           return (
+                                                <div style={{ display: 'flex', gap: '12px' }}>
+                                                    <div style={{ position: 'relative', width: '2px', background: '#22C55E', margin: '4px 6px' }}>
+                                                         <div style={{ position: 'absolute', top: 0, left: '-4px', width: '10px', height: '10px', borderRadius: '50%', background: '#22C55E', border: '2px solid var(--bg-card)' }} />
+                                                    </div>
+                                                    <div>
+                                                        <div style={{ fontSize: '13px', fontWeight: 600, color: '#22C55E' }}>Published Successfully</div>
+                                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>The post was delivered to all selected platforms.</div>
+                                                    </div>
+                                                </div>
+                                           );
+                                        }
+
+                                        if (selectedPost.status === 'failed') {
+                                           return (
+                                                <div style={{ display: 'flex', gap: '12px' }}>
+                                                    <div style={{ position: 'relative', width: '2px', background: '#EF4444', margin: '4px 6px' }}>
+                                                         <div style={{ position: 'absolute', top: 0, left: '-4px', width: '10px', height: '10px', borderRadius: '50%', background: '#EF4444', border: '2px solid var(--bg-card)' }} />
+                                                    </div>
+                                                    <div>
+                                                        <div style={{ fontSize: '13px', fontWeight: 600, color: '#EF4444' }}>Publishing Failed</div>
+                                                        <div style={{ fontSize: '11px', color: '#EF4444' }}>{(selectedPost as any).failedReason || (selectedPost as any).errorMessage || 'Unknown error occurred.'}</div>
+                                                    </div>
+                                                </div>
+                                           );
+                                        }
+
+                                        return null;
+                                    })()}
                                 </div>
                             </div>
                         </div>

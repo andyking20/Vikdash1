@@ -9,6 +9,11 @@ import { getPostById, updatePost, getChannelById, getAccessTokenForPlatform } fr
 import { publishToChannel } from '@/lib/social-publisher';
 import { PLATFORM_CONFIGS } from '@/types/scheduling';
 import { getUserEmailFromRequest } from '@/lib/session-utils';
+import { createClient } from '@supabase/supabase-js';
+
+const SUPA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const SUPA_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const BUCKET_NAME = 'vikdash-media';
 
 
 export async function POST(req: NextRequest) {
@@ -98,8 +103,26 @@ export async function POST(req: NextRequest) {
       await updatePost(postId, {
         status: allSuccess ? 'published' : anySuccess ? 'published' : 'failed',
         publishedAt: anySuccess ? new Date().toISOString() : undefined,
-        failedReason: allSuccess ? undefined : results.filter(r => !r.success).map(r => r.message).join('; '),
+        failedReason: JSON.stringify(results),
       } as any);
+
+      // Clean up media files to save storage space if published
+      if (allSuccess && mediaUrls.length > 0 && SUPA_URL && SUPA_SERVICE_KEY) {
+        try {
+          const supabaseAdmin = createClient(SUPA_URL, SUPA_SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false }});
+          for (const url of mediaUrls) {
+            if (url.includes(`/storage/v1/object/public/${BUCKET_NAME}/`)) {
+              const filePath = url.split(`/storage/v1/object/public/${BUCKET_NAME}/`)[1];
+              if (filePath) {
+                console.log(`[Publish] Deleting published media: ${filePath}`);
+                await supabaseAdmin.storage.from(BUCKET_NAME).remove([filePath]);
+              }
+            }
+          }
+        } catch (e) {
+          console.error('[Publish] Failed to clean up media files:', e);
+        }
+      }
 
       return NextResponse.json({ success: anySuccess, results });
     }

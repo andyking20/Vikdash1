@@ -124,8 +124,32 @@ export async function GET(req: NextRequest) {
       await updatePost(postId, {
         status: allSuccess ? 'published' : anySuccess ? 'published' : 'failed',
         publishedAt: anySuccess ? new Date().toISOString() : undefined,
-        failedReason: allSuccess ? undefined : channelResults.filter((r: any) => !r.success).map((r: any) => r.message).join('; '),
+        failedReason: JSON.stringify(channelResults),
       } as any);
+
+      // Clean up media files to save storage space if fully published
+      if (allSuccess && mediaUrls.length > 0) {
+        try {
+          const { createClient } = require('@supabase/supabase-js');
+          const SUPA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+          const SUPA_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+          const BUCKET_NAME = 'vikdash-media';
+          if (SUPA_URL && SUPA_SERVICE_KEY) {
+            const supabaseAdmin = createClient(SUPA_URL, SUPA_SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false }});
+            for (const url of mediaUrls) {
+              if (url.includes(`/storage/v1/object/public/${BUCKET_NAME}/`)) {
+                const filePath = url.split(`/storage/v1/object/public/${BUCKET_NAME}/`)[1];
+                if (filePath) {
+                  console.log(`[Cron] Deleting published media: ${filePath}`);
+                  await supabaseAdmin.storage.from(BUCKET_NAME).remove([filePath]);
+                }
+              }
+            }
+          }
+        } catch (e) {
+          console.error('[Cron] Failed to clean up media files:', e);
+        }
+      }
 
       results.push({ postId, channelResults, status: allSuccess ? 'published' : 'failed' });
     }
