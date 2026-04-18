@@ -8648,4 +8648,15 @@ select.form-input {
   .schedule-preview-panel {
     display: none !important;
   }
+
+  .create-post-layout {
+    flex-direction: column !important;
+    overflow-y: auto !important;
+  }
+
+  .create-post-layout > div {
+    border-right: none !important;
+    border-bottom: 1px solid var(--border-default);
+    flex: none !important;
+  }
 }

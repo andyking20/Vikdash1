@@ -88,7 +88,6 @@ const statusColors: Record<string, string> = {
 function EventCard({ event, compact, onClick }: { event: CalendarEvent; compact?: boolean; onClick: () => void }) {
   const mainPlatform = event.platforms[0];
   const color = mainPlatform ? getPlatformColor(mainPlatform) : '#666';
-  const iconPath = mainPlatform ? getPlatformIconPath(mainPlatform) : '/icons/platforms/instagram.svg';
   const statusColor = statusColors[event.status] || '#71717A';
 
   return (
@@ -98,12 +97,12 @@ function EventCard({ event, compact, onClick }: { event: CalendarEvent; compact?
         display: 'flex',
         alignItems: 'center',
         gap: '4px',
-        padding: compact ? '2px 4px' : '4px 8px',
+        padding: compact ? '4px' : '6px 8px',
         borderRadius: '6px',
         background: `${color}15`,
-        border: `1px solid ${color}30`,
+        border: `1px solid ${color}`,
         cursor: 'pointer',
-        fontSize: compact ? '9px' : '11px',
+        fontSize: compact ? '11px' : '13px',
         color: 'var(--text-primary)',
         overflow: 'hidden',
         whiteSpace: 'nowrap',
@@ -121,14 +120,15 @@ function EventCard({ event, compact, onClick }: { event: CalendarEvent; compact?
         e.currentTarget.style.transform = 'scale(1)';
       }}
     >
-      <div style={{ width: '4px', height: '4px', borderRadius: '50%', background: statusColor, flexShrink: 0 }} />
-      <img src={iconPath} alt="" width={compact ? 10 : 12} height={compact ? 10 : 12} style={{ borderRadius: '2px', flexShrink: 0 }} />
-      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+      <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: statusColor, flexShrink: 0 }} />
+      <div style={{ display: 'flex', gap: '2px', alignItems: 'center' }}>
+        {event.platforms.map((p, i) => (
+          <img key={`${p}-${i}`} src={getPlatformIconPath(p)} alt="" width={compact ? 12 : 14} height={compact ? 12 : 14} style={{ borderRadius: '2px', flexShrink: 0 }} />
+        ))}
+      </div>
+      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', marginLeft: '4px' }}>
         {event.preview?.slice(0, compact ? 15 : 25) || event.title.slice(0, compact ? 15 : 25)}
       </span>
-      {event.platforms.length > 1 && (
-        <span style={{ fontSize: '9px', opacity: 0.7 }}>+{event.platforms.length - 1}</span>
-      )}
     </div>
   );
 }
@@ -244,9 +244,10 @@ export default function CalendarView({
         flex: 1,
         overflow: 'auto',
         borderRadius: '12px',
-        border: '1px solid var(--border-default)',
+        border: '1px solid rgba(255, 255, 255, 0.25)',
         background: 'var(--bg-card)',
-      }}>
+        '--border-default': 'rgba(255, 255, 255, 0.15)',
+      } as React.CSSProperties}>
         {/* ── Week / Day View ── */}
         {(view === 'week' || view === 'day') && (
           <div style={{ minWidth: view === 'week' ? '700px' : 'auto' }}>
@@ -270,11 +271,11 @@ export default function CalendarView({
                     borderRight: i < (view === 'week' ? 6 : 0) ? '1px solid var(--border-default)' : 'none',
                     background: isToday ? 'rgba(139, 92, 246, 0.08)' : 'transparent',
                   }}>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                    <div style={{ fontSize: '13px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                       {view === 'week' ? DAYS_SHORT[i] : DAYS[date.getDay() === 0 ? 6 : date.getDay() - 1]}
                     </div>
                     <div style={{
-                      fontSize: '16px',
+                      fontSize: '18px',
                       fontWeight: 600,
                       color: isToday ? '#8B5CF6' : 'var(--text-primary)',
                       marginTop: '2px',
@@ -298,8 +299,8 @@ export default function CalendarView({
                 }}
               >
                 <div style={{
-                  padding: '4px 8px',
-                  fontSize: '11px',
+                  padding: '6px 10px',
+                  fontSize: '12px',
                   color: 'var(--text-muted)',
                   borderRight: '1px solid var(--border-default)',
                   textAlign: 'right',
@@ -353,9 +354,9 @@ export default function CalendarView({
             }}>
               {DAYS_SHORT.map(day => (
                 <div key={day} style={{
-                  padding: '10px 8px',
+                  padding: '12px 10px',
                   textAlign: 'center',
-                  fontSize: '11px',
+                  fontSize: '13px',
                   color: 'var(--text-muted)',
                   textTransform: 'uppercase',
                   fontWeight: 600,
@@ -390,7 +391,7 @@ export default function CalendarView({
                     onMouseLeave={(e) => { e.currentTarget.style.background = isToday ? 'rgba(139, 92, 246, 0.05)' : 'transparent'; }}
                   >
                     <div style={{
-                      fontSize: '12px',
+                      fontSize: '14px',
                       fontWeight: isToday ? 700 : 400,
                       color: isToday ? '#8B5CF6' : 'var(--text-secondary)',
                       marginBottom: '4px',

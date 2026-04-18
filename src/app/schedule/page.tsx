@@ -319,6 +319,23 @@ export default function SchedulePage() {
                                             </div>
                                         </div>
                                     )}
+                                    {selectedEvent?.platforms && selectedEvent.platforms.length > 0 && (
+                                        <div style={{ display: 'flex', gap: '12px' }}>
+                                            <div style={{ position: 'relative', width: '2px', background: 'var(--border-default)', margin: '4px 6px' }}>
+                                                 <div style={{ position: 'absolute', top: 0, left: '-4px', width: '10px', height: '10px', borderRadius: '50%', background: '#F59E0B', border: '2px solid var(--bg-card)' }} />
+                                            </div>
+                                            <div>
+                                                <div style={{ fontSize: '13px', fontWeight: 600 }}>Platforms</div>
+                                                <div style={{ display: 'flex', gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
+                                                    {selectedEvent.platforms.map(p => (
+                                                        <div key={p} style={{ padding: '4px 8px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: '6px', fontSize: '11px', fontWeight: 500, color: 'var(--text-primary)', textTransform: 'capitalize' }}>
+                                                            {p}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
                                     {selectedPost.status === 'published' && (
                                         <div style={{ display: 'flex', gap: '12px' }}>
                                             <div style={{ position: 'relative', width: '2px', background: '#22C55E', margin: '4px 6px' }}>

@@ -158,11 +158,13 @@ function PostCreatorInner() {
     if (channel?.platformId === 'tiktok') {
       const hasVideo = mediaFiles.some(m => m.type === 'video');
       if (!hasVideo && mediaFiles.length > 0) {
-        setValidationError('TikTok only supports video content. Please remove images and add a video.');
-        return;
+        setValidationError('Note: TikTok requires video content. Please remove images and add a video.');
+      } else {
+        setValidationError(null);
       }
+    } else {
+      setValidationError(null);
     }
-    setValidationError(null);
     setSelectedChannelIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   };
 
@@ -489,7 +491,7 @@ function PostCreatorInner() {
             style={{ display: 'none' }} onChange={(e) => handleFileSelect(e, 'video')} />
 
           {/* Editor Layout */}
-          <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+          <div className="create-post-layout" style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
             {/* Left: Editor */}
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', borderRight: '1px solid var(--border-default)', overflow: 'auto' }}>
               {/* Post Header */}
