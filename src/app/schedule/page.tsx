@@ -398,17 +398,38 @@ export default function SchedulePage() {
                                                         <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>Publishing Report</div>
                                                         <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                                                             {reports.map((r: any, idx: number) => {
-                                                                const ch = channels.find(c => c.id === r.channelId);
-                                                                return (
-                                                                    <div key={idx} style={{ padding: '8px', background: r.success ? 'rgba(34, 197, 94, 0.05)' : 'rgba(239, 68, 68, 0.05)', border: `1px solid ${r.success ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`, borderRadius: '6px', fontSize: '11px' }}>
-                                                                        <div style={{ fontWeight: 600, color: r.success ? '#22C55E' : '#EF4444', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                                            <img src={`/icons/platforms/${ch?.platformId || (r.platform && r.platform.toLowerCase()) || 'instagram'}.svg`} width={10} height={10} style={{ opacity: 0.8 }} alt="" onError={(e) => e.currentTarget.style.display = 'none'} />
-                                                                            {ch?.accountName || r.platform || 'Unknown'} - {r.success ? 'Success' : 'Failed'}
-                                                                        </div>
-                                                                        <div style={{ color: 'var(--text-secondary)' }}>{r.message || (r.success ? 'Successfully published to platform.' : 'Unknown error')}</div>
-                                                                        {r.postUrl && <a href={r.postUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#3B82F6', marginTop: '4px', display: 'inline-block' }}>View Live Post ↗</a>}
-                                                                    </div>
-                                                                );
+                                                                 const ch = channels.find(c => c.id === r.channelId);
+                                                                 
+                                                                 // Suggestion engine
+                                                                 let suggestion = "";
+                                                                 const msg = (r.message || "").toLowerCase();
+                                                                 if (msg.includes("token") || msg.includes("reconnect") || msg.includes("expire") || msg.includes("permission")) {
+                                                                   suggestion = "Solution: Go to Settings/Plugs and Reconnect this account. Your access token has likely expired.";
+                                                                 } else if (msg.includes("limit") || msg.includes("rate")) {
+                                                                   suggestion = "Solution: Platform rate limit hit. Try rescheduling this for 15 minutes later.";
+                                                                 } else if (msg.includes("media") || msg.includes("format") || msg.includes("size")) {
+                                                                   suggestion = "Solution: Check file format. Try using a standard MP4 for video or JPG for images.";
+                                                                 } else if (msg.includes("duplicate")) {
+                                                                   suggestion = "Solution: This exact content was recently posted. Try changing the caption slightly.";
+                                                                 }
+
+                                                                 return (
+                                                                     <div key={idx} style={{ padding: '8px', background: r.success ? 'rgba(34, 197, 94, 0.05)' : 'rgba(239, 68, 68, 0.05)', border: `1px solid ${r.success ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`, borderRadius: '6px', fontSize: '11px' }}>
+                                                                         <div style={{ fontWeight: 600, color: r.success ? '#22C55E' : '#EF4444', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                                                             <img src={`/icons/platforms/${ch?.platformId || (r.platform && r.platform.toLowerCase()) || 'instagram'}.svg`} width={10} height={10} style={{ opacity: 0.8 }} alt="" onError={(e) => e.currentTarget.style.display = 'none'} />
+                                                                             {ch?.accountName || r.platform || 'Unknown'} - {r.success ? 'Success' : 'Failed'}
+                                                                         </div>
+                                                                         <div style={{ color: 'var(--text-secondary)' }}>{r.message || (r.success ? 'Successfully published to platform.' : 'Unknown error')}</div>
+                                                                         
+                                                                         {suggestion && (
+                                                                           <div style={{ marginTop: '6px', padding: '4px 6px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', color: '#8B5CF6', fontWeight: 600, borderLeft: '2px solid #8B5CF6' }}>
+                                                                             {suggestion}
+                                                                           </div>
+                                                                         )}
+
+                                                                         {r.postUrl && <a href={r.postUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#3B82F6', marginTop: '4px', display: 'inline-block' }}>View Live Post ↗</a>}
+                                                                     </div>
+                                                                 );
                                                             })}
                                                         </div>
                                                     </div>

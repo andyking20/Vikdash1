@@ -80,35 +80,32 @@ export async function GET(req: NextRequest) {
 
         await updatePost(postId, { status: 'publishing' } as any);
 
-        const channelResults: any[] = [];
-        for (const channelId of channelIds) {
+        // ── Parallel Fire for Cron ──
+        const publishPromises = channelIds.map(async (channelId) => {
           try {
             const channel = await getChannelById(channelId);
-            if (!channel) {
-              channelResults.push({ channelId, success: false, message: 'Channel not found' });
-              continue;
-            }
+            if (!channel) return { channelId, success: false, message: 'Source channel missing.' };
 
             const accessToken = channel.accessToken || await getAccessTokenForPlatform(userId, channel.platformId);
-            if (!accessToken) {
-              channelResults.push({ channelId, platform: channel.platformId, success: false, message: 'No access token' });
-              continue;
-            }
+            if (!accessToken) return { channelId, platform: channel.platformId, success: false, message: 'Expired credentials. Reconnect required.' };
 
             const tiktokMetadata = (post.repeat_config as any)?.tiktokMetadata || post.tiktok_metadata || undefined;
             const result = await publishToChannel(channel.platformId, accessToken, fullText, mediaUrls, mediaType as any, undefined, tiktokMetadata);
 
-            channelResults.push({ channelId, platform: channel.platformId, ...result });
+            return { channelId, platform: channel.platformId, ...result };
           } catch (e: any) {
-            channelResults.push({ channelId, success: false, message: e.message });
+            console.error(`[Cron Batch] Exception for ${channelId}:`, e);
+            return { channelId, success: false, message: e.message || 'System timeout during publishing' };
           }
-        }
+        });
+
+        const channelResults = await Promise.all(publishPromises);
 
         const anySuccess = channelResults.some((r: any) => r.success);
-        const allSuccess = channelIds.length > 0 && channelResults.filter(r => r.success).length === channelIds.length;
+        const allSuccess = channelIds.length > 0 && channelResults.every(r => r.success);
 
         await updatePost(postId, {
-          status: allSuccess ? 'published' : anySuccess ? 'published' : 'failed',
+          status: anySuccess ? 'published' : 'failed',
           publishedAt: anySuccess ? new Date().toISOString() : undefined,
           failedReason: JSON.stringify(channelResults),
         } as any);
@@ -127,7 +124,7 @@ export async function GET(req: NextRequest) {
           } catch {}
         }
 
-        allResults.push({ postId, status: allSuccess ? 'published' : 'failed' });
+        allResults.push({ postId, status: anySuccess ? 'published' : 'failed' });
         totalProcessed++;
       }
     }

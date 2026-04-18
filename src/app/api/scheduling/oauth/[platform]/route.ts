@@ -47,24 +47,33 @@ export async function GET(
         const callbackUri = `${baseUrl}/api/scheduling/oauth/callback`;
         
         // ── Social Media Scheduler Permissions ──
-        // Facebook Pages: schedule/publish posts, manage comments, read insights
-        // Instagram Business: publish content, manage comments, read insights
-        // Note: public_profile/email are often mechanically required by Meta's login dialog
         const scopes = [
-            // Baseline Auth
             'public_profile',
-            // Facebook Page permissions
-            'pages_show_list',          // List user's Pages
-            'pages_manage_posts',       // Create/edit/delete posts on Pages
-            'pages_manage_engagement',  // Manage comments, likes on Pages
-            'pages_read_engagement',    // Read engagement metrics
-            'read_insights',            // Read Page & Post analytics
-            // Instagram Business permissions
-            'instagram_basic',                // Access IG Business account info
-            'instagram_content_publish',      // Publish posts, reels, stories
-            'instagram_manage_comments',      // Read, reply, delete comments
-            'instagram_manage_insights',      // Read IG analytics (followers, engagement)
+            'pages_show_list',
+            'pages_manage_posts',
+            'pages_manage_engagement',
+            'pages_read_engagement',
+            'read_insights',
+            'instagram_basic',
+            'instagram_content_publish',
+            'instagram_manage_comments',
+            'instagram_manage_insights',
         ].join(',');
+        redirectUrl = `https://www.facebook.com/v21.0/dialog/oauth?client_id=${META_CLIENT_ID}&redirect_uri=${encodeURIComponent(callbackUri)}&scope=${scopes}&response_type=code&state=${state}`;
+
+    } else if (platform === 'threads') {
+        const META_CLIENT_ID = process.env.META_CLIENT_ID;
+        const callbackUri = `${baseUrl}/api/scheduling/oauth/callback`;
+        
+        // ── Threads Dedicated OAuth ──
+        // This makes the auth window specifically about Threads
+        const scopes = [
+            'threads_basic',
+            'threads_content_publish',
+            'threads_manage_replies',
+            'threads_read_insights'
+        ].join(',');
+        
         redirectUrl = `https://www.facebook.com/v21.0/dialog/oauth?client_id=${META_CLIENT_ID}&redirect_uri=${encodeURIComponent(callbackUri)}&scope=${scopes}&response_type=code&state=${state}`;
 
     } else if (platform === 'twitter') {

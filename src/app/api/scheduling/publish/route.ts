@@ -39,8 +39,6 @@ export async function POST(req: NextRequest) {
       // Mark as publishing
       await updatePost(postId, { status: 'publishing' } as any);
 
-      const results: { channelId: string; platform: string; success: boolean; message: string; postUrl?: string }[] = [];
-
       // Build the full post text (content + hashtags)
       let fullText = post.content.text || '';
       if (post.content.hashtags && post.content.hashtags.length > 0) {
@@ -51,62 +49,77 @@ export async function POST(req: NextRequest) {
       const mediaUrls = (post.content.media || []).map((m: any) => m.url).filter(Boolean);
       const mediaType = post.content.media?.[0]?.type === 'video' ? 'video' : 'image';
 
-      for (const channelId of post.channelIds) {
-        const channel = await getChannelById(channelId);
-        if (!channel) {
-          results.push({ channelId, platform: 'unknown', success: false, message: 'Channel not found' });
-          continue;
-        }
+      // ── Parallel Publishing ──
+      const publishPromises = post.channelIds.map(async (channelId) => {
+        try {
+          const channel = await getChannelById(channelId);
+          if (!channel) {
+            return { channelId, platform: 'unknown', success: false, message: 'Source channel not found in database.' };
+          }
 
-        const config = PLATFORM_CONFIGS[channel.platformId];
+          const config = PLATFORM_CONFIGS[channel.platformId];
+          const accessToken = channel.accessToken || await getAccessTokenForPlatform(email, channel.platformId);
 
-        // Get the access token for this platform
-        const accessToken = channel.accessToken || await getAccessTokenForPlatform(email, channel.platformId);
+          if (!accessToken) {
+            return {
+              channelId,
+              platform: config?.name || channel.platformId,
+              success: false,
+              message: `Connection expired for ${config?.name || channel.platformId}. Please reconnect in Settings.`,
+            };
+          }
 
-        if (!accessToken) {
-          results.push({
+          const tiktokMetadata = post.repeatConfig?.tiktokMetadata || post.tiktokMetadata || (post as any).tiktokMetadata;
+
+          console.log(`[Publish] Parallel fire to ${channel.platformId} (${channel.accountName})...`);
+          const result = await publishToChannel(
+            channel.platformId,
+            accessToken,
+            fullText,
+            mediaUrls,
+            mediaType as any,
+            undefined,
+            tiktokMetadata
+          );
+
+          return {
             channelId,
             platform: config?.name || channel.platformId,
+            success: result.success,
+            message: result.message,
+            postUrl: result.postUrl,
+          };
+        } catch (err: any) {
+          console.error(`[Publish] Error for channel ${channelId}:`, err);
+          return {
+            channelId,
+            platform: 'unknown',
             success: false,
-            message: `No access token found for ${config?.name || channel.platformId}. Please reconnect the channel.`,
-          });
-          continue;
+            message: `Engine error: ${err.message || 'Platform service timeout'}.`
+          };
         }
+      });
 
-        // Get tiktokMetadata from repeatConfig override if available, or from top-level
-        const tiktokMetadata = post.repeatConfig?.tiktokMetadata || post.tiktokMetadata || (post as any).tiktokMetadata;
-
-        // Actually publish via platform API
-        console.log(`[Publish] Posting to ${channel.platformId} (${channel.accountName})...`);
-        const result = await publishToChannel(
-          channel.platformId,
-          accessToken,
-          fullText,
-          mediaUrls,
-          mediaType as any,
-          undefined,
-          tiktokMetadata
-        );
-
-        results.push({
-          channelId,
-          platform: config?.name || channel.platformId,
-          success: result.success,
-          message: result.message,
-          postUrl: result.postUrl,
-        });
-      }
-
+      const results = await Promise.all(publishPromises);
+      
       const allSuccess = results.every(r => r.success);
       const anySuccess = results.some(r => r.success);
+      const anyFailure = results.some(r => !r.success);
+
+      // Status logic: 
+      // If all failed -> 'failed'
+      // If some failed / some succeeded -> 'published' (with detailed report)
+      // If all succeeded -> 'published'
+      const finalStatus = anySuccess ? 'published' : 'failed';
 
       await updatePost(postId, {
-        status: allSuccess ? 'published' : anySuccess ? 'published' : 'failed',
+        status: finalStatus,
         publishedAt: anySuccess ? new Date().toISOString() : undefined,
         failedReason: JSON.stringify(results),
       } as any);
 
-      // Clean up media files to save storage space if published
+      // Clean up media files ONLY if ALL platforms successfully published.
+      // If some failed, we keep media for cross-platform retry/reschedule.
       if (allSuccess && mediaUrls.length > 0 && SUPA_URL && SUPA_SERVICE_KEY) {
         try {
           const supabaseAdmin = createClient(SUPA_URL, SUPA_SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false }});
@@ -124,7 +137,7 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      return NextResponse.json({ success: anySuccess, results });
+      return NextResponse.json({ success: anySuccess, results, anyFailure });
     }
 
     if (action === 'schedule') {
