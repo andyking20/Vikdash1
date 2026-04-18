@@ -153,6 +153,17 @@ export default function CalendarView({
 }: CalendarViewProps) {
   const weekDates = useMemo(() => getWeekDates(currentDate), [currentDate]);
   const monthDates = useMemo(() => getMonthDates(currentDate), [currentDate]);
+  const containerRef = React.useRef<HTMLDivElement>(null);
+
+  // Auto-scroll to current time on mount or view change
+  React.useEffect(() => {
+    if (containerRef.current && (view === 'week' || view === 'day')) {
+        const now = new Date();
+        const hour = now.getHours();
+        const scrollPos = (hour * 48) - 150; // Each row is 48px
+        containerRef.current.scrollTop = Math.max(0, scrollPos);
+    }
+  }, [view, currentDate]);
 
   const navigate = (dir: number) => {
     const d = new Date(currentDate);
@@ -255,14 +266,16 @@ export default function CalendarView({
       </div>
 
       {/* Calendar Body */}
-      <div style={{
-        flex: 1,
-        overflow: 'auto',
-        borderRadius: '12px',
-        border: '1px solid rgba(255, 255, 255, 0.25)',
-        background: 'var(--bg-card)',
-        '--border-default': 'rgba(255, 255, 255, 0.15)',
-      } as React.CSSProperties}>
+      <div 
+        ref={containerRef}
+        style={{
+          flex: 1,
+          overflow: 'auto',
+          borderRadius: '12px',
+          border: '1px solid rgba(255, 255, 255, 0.25)',
+          background: 'var(--bg-card)',
+          '--border-default': 'rgba(255, 255, 255, 0.15)',
+        } as React.CSSProperties}>
         {/* ── Week / Day View ── */}
         {(view === 'week' || view === 'day') && (
           <div style={{ minWidth: view === 'week' ? '700px' : 'auto' }}>

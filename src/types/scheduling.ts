@@ -383,7 +383,7 @@ export const PLATFORM_CONFIGS: Record<PlatformId, PlatformConfig> = {
     id: 'threads',
     name: 'Threads',
     icon: '/icons/platforms/threads.svg',
-    color: '#E5E5E5',
+    color: '#A78BFA',
     status: 'active',
     maxCharsPerPost: 500,
     supportsMedia: true,

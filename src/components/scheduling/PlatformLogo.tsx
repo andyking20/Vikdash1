@@ -30,7 +30,7 @@ export default function PlatformLogo({ platformId, size = 24, className, style }
       height={size}
       className={className}
       style={{
-        borderRadius: '50%',
+        borderRadius: '4px',
         objectFit: 'cover',
         flexShrink: 0,
         ...style,
