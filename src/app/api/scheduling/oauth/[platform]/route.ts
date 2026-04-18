@@ -12,12 +12,14 @@ export async function GET(
     const host = request.headers.get('host') || 'localhost:3000';
     const baseUrl = process.env.NEXT_PUBLIC_URL_OVERRIDE || `${protocol}://${host}`;
     
+    const requestedPlatform = request.nextUrl.searchParams.get('requested_platform') || platform;
+    
     // In production, you would generate a random state string and store it in a cookie/session
     // to prevent CSRF attacks. Here we just use a dummy 'vikdash_state' for the tutorial.
     let state = 'vikdash_state_' + Math.random().toString(36).substring(7);
     
     // Encode the platform name into state so callback can detect which OAuth flow this is
-    state += `__platform_${platform}`;
+    state += `__platform_${requestedPlatform}`;
     
     // Encode our destination into the state for routing after completion
     state += `__dest_${Buffer.from(dest).toString('base64')}`;

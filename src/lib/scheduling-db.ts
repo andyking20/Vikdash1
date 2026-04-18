@@ -76,6 +76,28 @@ export async function getChannels(userId: string): Promise<Channel[]> {
 }
 
 export async function addChannel(channel: Omit<Channel, 'id' | 'connectedAt' | 'isActive'>): Promise<Channel> {
+  const providerUserId = channel.metadata?.providerUserId || channel.metadata?.facebookUserId || channel.metadata?.sourceUserId;
+  
+  // Check if this channel already exists for the user
+  const existingChannels = await getChannels(channel.userId);
+  const existing = existingChannels.find(c => 
+    c.platformId === channel.platformId && 
+    (c.metadata?.providerUserId === providerUserId || c.accountName === channel.accountName)
+  );
+
+  if (existing) {
+    console.log(`[addChannel] Found existing channel ${existing.id}, updating token...`);
+    await updateChannel(existing.id, {
+      accessToken: channel.accessToken,
+      refreshToken: channel.refreshToken,
+      avatarUrl: channel.avatarUrl,
+      accountName: channel.accountName,
+      accountHandle: channel.accountHandle,
+      metadata: { ...existing.metadata, ...channel.metadata }
+    });
+    return { ...existing, isActive: true };
+  }
+
   const chId = `ch_${Date.now()}_${Math.random().toString(36).substring(2,9)}`;
   const connectedAt = new Date().toISOString();
   
