@@ -50,6 +50,28 @@ export async function GET(req: NextRequest) {
   try {
     // Loop to process multiple batches within the serverless function window (max 50s processing)
     while (Date.now() - startTime < 50000) {
+      // ── Process Retries for Failed Posts ──
+      const { data: failedPosts } = await supabase
+        .from('scheduled_posts')
+        .select('*')
+        .eq('status', 'failed')
+        .lt('retry_count', 3)
+        // Allow retry if last_retry_at is null or 1 hour ago
+        .or(`last_retry_at.is.null,last_retry_at.lte.${new Date(Date.now() - 3600000).toISOString()}`);
+
+      const retryList = failedPosts || [];
+      if (retryList.length > 0) {
+        console.log(`[Cron] ♻️ Retrying ${retryList.length} failed posts...`);
+        for (const post of retryList) {
+           await updatePost(post.id, { 
+             status: 'scheduled', 
+             scheduled_at: new Date(Date.now() + 5000).toISOString(), // Retry in 5s (next loop iteration)
+             retry_count: (post.retry_count || 0) + 1,
+             last_retry_at: new Date().toISOString()
+           } as any);
+        }
+      }
+
       const { data: duePosts, error } = await supabase
         .from('scheduled_posts')
         .select('*')

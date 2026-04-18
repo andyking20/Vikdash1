@@ -178,7 +178,7 @@ function PostCreatorInner() {
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>, type: 'image' | 'video') => {
     const files = e.target.files;
-    if (!files) return;
+    if (!files || !supaClient) return;
 
     setUploadingMedia(true);
     setIsUploading(true);
@@ -195,30 +195,32 @@ function PostCreatorInner() {
 
         setUploadProgress(Math.round(((i) / fileArray.length) * 100));
 
-        // Upload via server-side API (uses service role key, bypasses RLS)
-        const formData = new FormData();
-        formData.append('file', file);
+        // Direct Client-Side Upload to bypass Vercel 4.5MB Limit
+        const fileExt = file.name.split('.').pop() || 'mp4';
+        const fileName = `client_${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
+        const filePath = `uploads/${fileName}`;
 
-        const res = await fetch('/api/scheduling/upload', {
-          method: 'POST',
-          body: formData,
-        });
+        const { data, error } = await supaClient.storage
+           .from('vikdash-media')
+           .upload(filePath, file, {
+             cacheControl: '3600',
+             upsert: false
+           });
 
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({ error: 'Upload failed' }));
-          console.error("Upload API error:", errData);
-          setValidationError(`Failed to upload ${file.name}: ${errData.error || 'Server error'}`);
+        if (error) {
+          console.error("Supabase storage error:", error);
+          setValidationError(`Failed to upload ${file.name}: ${error.message}`);
           continue;
         }
 
-        const uploadResult = await res.json();
+        const { data: { publicUrl } } = supaClient.storage.from('vikdash-media').getPublicUrl(filePath);
 
         const mediaItem: MediaAttachment = {
           id: `media_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
-          type: uploadResult.mediaType || (file.type.startsWith('video/') ? 'video' : (file.type === 'image/gif' ? 'gif' : 'image')),
-          url: uploadResult.url,
-          fileName: uploadResult.fileName || file.name,
-          fileSize: uploadResult.fileSize || file.size,
+          type: file.type.startsWith('video/') ? 'video' : (file.type === 'image/gif' ? 'gif' : 'image'),
+          url: publicUrl,
+          fileName: file.name,
+          fileSize: file.size,
         };
         setMediaFiles(prev => [...prev, mediaItem]);
         setUploadProgress(Math.round(((i + 1) / fileArray.length) * 100));
@@ -1011,8 +1013,8 @@ function PostCreatorInner() {
                       </div>
 
                       {/* Main Post Media & Text */}
-                      {(ch.platformId === 'instagram' || ch.platformId === 'tiktok') && mediaFiles[0]?.type === 'video' ? (
-                        // REEL / TIKTOK MOCKUP
+                      {(ch.platformId === 'instagram' || ch.platformId === 'tiktok' || ch.platformId === 'youtube') && mediaFiles[0]?.type === 'video' ? (
+                        // REEL / TIKTOK / SHORTS MOCKUP
                         <div style={{ position: 'relative', width: '100%', aspectRatio: '9/16', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           {mediaFiles[0]?.url ? (
                             <video src={mediaFiles[0].url} autoPlay muted loop playsInline style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -1027,7 +1029,7 @@ function PostCreatorInner() {
                             </div>
                             {hashtags && <div style={{ marginTop: '4px', color: 'white', fontWeight: 600, fontSize: '12px' }}>{hashtags.split(' ')[0]} ...</div>}
                           </div>
-                           {/* Fake IG Sidebar actions */}
+                           {/* Fake Side actions */}
                           <div style={{ position: 'absolute', right: '12px', bottom: '20px', display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'center', zIndex: 11 }}>
                             <div style={{ color: 'white', textAlign: 'center' }}><span style={{ fontSize: '20px' }}>♡</span><div style={{ fontSize: '10px' }}>Like</div></div>
                             <div style={{ color: 'white', textAlign: 'center' }}><MessageSquare size={20} /><div style={{ fontSize: '10px', marginTop:'4px' }}>0</div></div>

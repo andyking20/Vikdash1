@@ -411,12 +411,14 @@ export async function getCalendarEvents(userId: string, from: string, to: string
     const pChannelIds = p.channelIds || [];
     let platforms = Array.from(new Set(pChannelIds.map((cid: string) => chMap[cid]).filter(Boolean))) as PlatformId[];
     
-    // Fallback: If no platforms resolved but text mentions platform
+    // Fallback: If no platforms resolved but text mentions platform or title suggests one
     if (platforms.length === 0) {
-       const text = (p.content?.text || '').toLowerCase();
+       const text = (p.content?.text || '').toLowerCase() + (p.title || '').toLowerCase();
        if (text.includes('tiktok')) platforms = ['tiktok'];
-       else if (text.includes('instagram')) platforms = ['instagram'];
+       else if (text.includes('youtube')) platforms = ['youtube'];
+       else if (text.includes('threads')) platforms = ['threads'];
        else if (text.includes('facebook')) platforms = ['facebook'];
+       else if (text.includes('instagram')) platforms = ['instagram'];
     }
 
     return {
