@@ -36,7 +36,8 @@ export async function GET(request: NextRequest) {
 
         // 3. Exchange Token
         let tokenData: any = null;
-        if (apiProvider === 'meta') tokenData = await exchangeMetaToken(code, request);
+        if (requestedPlatform === 'threads') tokenData = await exchangeThreadsToken(code, request);
+        else if (apiProvider === 'meta') tokenData = await exchangeMetaToken(code, request);
         else if (apiProvider === 'youtube') tokenData = await exchangeGoogleToken(code, request);
         else if (apiProvider === 'tiktok') tokenData = await exchangeTikTokToken(code, request);
         else throw new Error(`Unsupported API provider: ${apiProvider}`);
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest) {
 
         // 4. Persistence for background use
         if (userEmail) {
-            const dbProvider = apiProvider === 'meta' ? 'facebook' : apiProvider;
+            const dbProvider = requestedPlatform === 'threads' ? 'threads' : (apiProvider === 'meta' ? 'facebook' : apiProvider);
             await supabase.from('vikdash_provider_tokens').upsert({
                 user_email: userEmail,
                 provider: dbProvider,
@@ -60,7 +61,15 @@ export async function GET(request: NextRequest) {
         let userPicture = '';
         let providerUserId = 'unknown';
 
-        if (apiProvider === 'meta') {
+        if (requestedPlatform === 'threads') {
+            const res = await fetch(`https://graph.threads.net/v1.0/me?fields=id,username,threads_profile_picture_url&access_token=${tokenData.access_token}`);
+            if (res.ok) {
+                const p = await res.json();
+                userName = p.username || 'Threads User';
+                providerUserId = p.id;
+                userPicture = p.threads_profile_picture_url || '';
+            }
+        } else if (apiProvider === 'meta') {
             const res = await fetch(`https://graph.facebook.com/v21.0/me?fields=id,name,picture.type(large)&access_token=${tokenData.access_token}`);
             if (res.ok) {
                 const p = await res.json();
@@ -105,6 +114,19 @@ export async function GET(request: NextRequest) {
     } catch (err: any) {
         return new NextResponse(renderHTML('❌ Connection Error', err.message, 'error', redirectDest), { headers: { 'Content-Type': 'text/html' } });
     }
+}
+
+async function exchangeThreadsToken(code, req) {
+    const proto = req.headers.get('x-forwarded-proto') || 'http';
+    const host = req.headers.get('host') || 'localhost:3000';
+    const callbackUri = `${process.env.NEXT_PUBLIC_URL_OVERRIDE || (proto+'://'+host)}/api/scheduling/oauth/callback`;
+    const res = await fetch(`https://graph.threads.net/oauth/access_token?client_id=${process.env.META_CLIENT_ID}&client_secret=${process.env.META_CLIENT_SECRET}&grant_type=authorization_code&redirect_uri=${callbackUri}&code=${code}`);
+    if (!res.ok) {
+        const err = await res.json();
+        console.error('Threads exchange error:', err);
+        throw new Error('Threads API token exchange failed');
+    }
+    return await res.json();
 }
 
 async function exchangeMetaToken(code, req) {
