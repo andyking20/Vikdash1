@@ -292,12 +292,9 @@ function PostCreatorInner() {
     const hasVideo = mediaFiles.some(m => m.type === 'video');
     const hasImage = mediaFiles.some(m => m.type === 'image' || m.type === 'gif');
 
+    // Support Multi-Media for Meta platforms while being safe for TikTok
     if (hasTikTok && !hasVideo) {
-      setValidationError('TikTok requires a video. Please upload a video to continue.');
-      return;
-    }
-    if (hasTikTok && hasImage) {
-      setValidationError('TikTok does not support images in our current integration. Please remove images.');
+      setValidationError('TikTok requires at least one video. Please upload a video to continue.');
       return;
     }
     if (hasTikTok && !tiktokPrivacy) {
