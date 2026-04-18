@@ -408,6 +408,7 @@ function PostCreatorInner() {
           hashtags: hashtags.split(/[\s,]+/).filter(Boolean),
           mentions: [], firstComment: showFirstComment ? firstComment : undefined,
         },
+        title: getSelectedChannels().map(c => c.platformId).join(', '),
         channelIds: selectedChannelIds, status: 'scheduled' as const, tags,
         tiktokMetadata: hasTikTok ? {
           privacy_level: tiktokPrivacy,
