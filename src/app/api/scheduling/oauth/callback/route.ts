@@ -68,13 +68,77 @@ export async function GET(request: NextRequest) {
                 providerUserId = p.id;
                 userPicture = p.threads_profile_picture_url || '';
             }
+            if (userEmail) {
+                await addChannel({
+                    userId: userEmail,
+                    platformId: 'threads',
+                    accountName: userName + ' (Threads)',
+                    accountHandle: '@' + userName,
+                    avatarUrl: userPicture,
+                    accessToken: tokenData.access_token,
+                    metadata: { providerUserId }
+                });
+            }
         } else if (apiProvider === 'meta') {
-            const res = await fetch(`https://graph.facebook.com/v21.0/me?fields=id,name,picture.type(large)&access_token=${tokenData.access_token}`);
-            if (res.ok) {
-                const p = await res.json();
-                userName = p.name;
-                providerUserId = p.id;
-                userPicture = p.picture?.data?.url || '';
+            // Meta includes Facebook and Instagram logic
+            // We MUST fetch Pages (accounts) as standard User Profile posting is deprecated/blocked
+            const pagesRes = await fetch(`https://graph.facebook.com/v21.0/me/accounts?fields=name,id,access_token,picture.type(large),instagram_business_account{id,username,name,profile_picture_url}&access_token=${tokenData.access_token}`);
+            const pagesData = await pagesRes.json();
+            
+            if (pagesData.data && pagesData.data.length > 0) {
+                for (const page of pagesData.data) {
+                    // Register Facebook Page
+                    if (requestedPlatform === 'facebook') {
+                        await addChannel({
+                            userId: userEmail,
+                            platformId: 'facebook',
+                            accountName: page.name,
+                            accountHandle: 'Page',
+                            avatarUrl: page.picture?.data?.url || '',
+                            accessToken: page.access_token, // PAGE ACCESS TOKEN
+                            metadata: { pageId: page.id }
+                        });
+                        userName = page.name;
+                        userPicture = page.picture?.data?.url || '';
+                    }
+
+                    // Register Linked Instagram Business Account
+                    if (requestedPlatform === 'instagram' && page.instagram_business_account) {
+                        const ig = page.instagram_business_account;
+                        await addChannel({
+                            userId: userEmail,
+                            platformId: 'instagram',
+                            accountName: ig.name || ig.username,
+                            accountHandle: '@' + ig.username,
+                            avatarUrl: ig.profile_picture_url || '',
+                            accessToken: tokenData.access_token, // IG uses User token but with Page permissions
+                            metadata: { igId: ig.id }
+                        });
+                        userName = ig.name || ig.username;
+                        userPicture = ig.profile_picture_url || '';
+                    }
+                }
+            } else {
+                // Fallback to user profile if no pages (will likely fail for posting, but good for testing)
+                const res = await fetch(`https://graph.facebook.com/v21.0/me?fields=id,name,picture.type(large)&access_token=${tokenData.access_token}`);
+                if (res.ok) {
+                    const p = await res.json();
+                    userName = p.name;
+                    providerUserId = p.id;
+                    userPicture = p.picture?.data?.url || '';
+                }
+                const suffix = (requestedPlatform === 'instagram' ? ' (IG)' : (requestedPlatform === 'threads' ? ' (Threads)' : (requestedPlatform === 'facebook' ? ' Profile (Restricted)' : '')));
+                if (userEmail) {
+                    await addChannel({
+                        userId: userEmail,
+                        platformId: requestedPlatform as any,
+                        accountName: userName + suffix,
+                        accountHandle: '@' + userName.toLowerCase().replace(/\s+/g, ''),
+                        avatarUrl: userPicture,
+                        accessToken: tokenData.access_token,
+                        metadata: { providerUserId }
+                    });
+                }
             }
         } else if (apiProvider === 'tiktok') {
             const res = await fetch('https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,avatar_url', { headers: { Authorization: `Bearer ${tokenData.access_token}` } });
@@ -84,26 +148,22 @@ export async function GET(request: NextRequest) {
                 providerUserId = data.user.open_id;
                 userPicture = data.user.avatar_url;
             }
-        }
-
-        const suffix = (requestedPlatform === 'instagram' ? ' (IG)' : (requestedPlatform === 'threads' ? ' (Threads)' : (requestedPlatform === 'facebook' ? ' Page' : '')));
-        
-        // addChannel now handles DEDUPLICATION and UPSERT internally
-        if (userEmail) {
-            await addChannel({
-                userId: userEmail,
-                platformId: requestedPlatform as any,
-                accountName: userName + suffix,
-                accountHandle: '@' + userName.toLowerCase().replace(/\s+/g, ''),
-                avatarUrl: userPicture,
-                accessToken: tokenData.access_token,
-                metadata: { providerUserId }
-            });
+            if (userEmail) {
+                await addChannel({
+                    userId: userEmail,
+                    platformId: 'tiktok',
+                    accountName: userName + ' (TikTok)',
+                    accountHandle: '@' + userName.toLowerCase().replace(/\s+/g, ''),
+                    avatarUrl: userPicture,
+                    accessToken: tokenData.access_token,
+                    metadata: { providerUserId }
+                });
+            }
         }
 
         return new NextResponse(renderHTML(
             'Connection Success',
-            `Your ${requestedPlatform.toUpperCase()} account is now connected.`,
+            `Your ${requestedPlatform.toUpperCase()} accounts are now connected.`,
             'success',
             redirectDest,
             { userName, userPicture, platform: requestedPlatform },
