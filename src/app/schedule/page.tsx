@@ -82,6 +82,20 @@ export default function SchedulePage() {
     Promise.all([fetchChannels(), fetchEvents()]).finally(() => setLoading(false));
   }, [fetchChannels, fetchEvents]);
 
+  // --- STRICT BUILDER HEARTBEAT ---
+  useEffect(() => {
+    // Only heartbeat if we have channels connected
+    if (channels.length === 0) return;
+
+    const interval = setInterval(() => {
+      console.log('[Heartbeat] Strict Builder Pulse...');
+      fetch('/api/scheduling/cron').catch(() => {});
+    }, 20000); // Pulse every 20s
+
+    return () => clearInterval(interval);
+  }, [channels]);
+  // ---------------------------------
+
   const handleAddChannel = async (platformId: PlatformId, name: string, handle: string) => {
     try {
       const res = await fetch('/api/scheduling/channels', {

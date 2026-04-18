@@ -48,6 +48,20 @@ export async function GET(req: NextRequest) {
   let allResults: any[] = [];
 
   try {
+    // ── STICK POST RECOVERY (Strict Builder) ──
+    // Find posts stuck in 'publishing' for > 5 mins and reset them to 'scheduled'
+    const fiveMinsAgo = new Date(Date.now() - 300000).toISOString();
+    const { data: stuckPosts } = await supabase
+      .from('scheduled_posts')
+      .select('id')
+      .eq('status', 'publishing')
+      .lte('updated_at', fiveMinsAgo);
+
+    if (stuckPosts && stuckPosts.length > 0) {
+      console.log(`[Cron] 🔧 Recovering ${stuckPosts.length} stuck posts...`);
+      await supabase.from('scheduled_posts').update({ status: 'scheduled' as any }).in('id', stuckPosts.map(p => p.id));
+    }
+
     // Loop to process multiple batches within the serverless function window (max 50s processing)
     while (Date.now() - startTime < 50000) {
       // ── Process Retries for Failed Posts ──
@@ -56,8 +70,8 @@ export async function GET(req: NextRequest) {
         .select('*')
         .eq('status', 'failed')
         .lt('retry_count', 3)
-        // Allow retry if last_retry_at is null or 1 hour ago
-        .or(`last_retry_at.is.null,last_retry_at.lte.${new Date(Date.now() - 3600000).toISOString()}`);
+        // Allow retry if last_retry_at is null or 30 mins ago (more aggressive retries)
+        .or(`last_retry_at.is.null,last_retry_at.lte.${new Date(Date.now() - 1800000).toISOString()}`);
 
       const retryList = failedPosts || [];
       if (retryList.length > 0) {
@@ -65,7 +79,7 @@ export async function GET(req: NextRequest) {
         for (const post of retryList) {
            await updatePost(post.id, { 
              status: 'scheduled', 
-             scheduled_at: new Date(Date.now() + 5000).toISOString(), // Retry in 5s (next loop iteration)
+             scheduled_at: new Date(Date.now() + 2000).toISOString(), 
              retry_count: (post.retry_count || 0) + 1,
              last_retry_at: new Date().toISOString()
            } as any);
@@ -76,8 +90,9 @@ export async function GET(req: NextRequest) {
         .from('scheduled_posts')
         .select('*')
         .eq('status', 'scheduled')
-        .lte('scheduled_at', new Date().toISOString())
-        .limit(5); // Process in small batches of 5
+        // Scan for posts due now OR within the next 15 seconds for 'Strict Builder' precision
+        .lte('scheduled_at', new Date(Date.now() + 15000).toISOString())
+        .limit(3); 
 
       if (error) {
         console.error('[Cron] DB query error:', error);
@@ -88,11 +103,22 @@ export async function GET(req: NextRequest) {
         break;
       }
 
-      console.log(`[Cron] 📦 Batch processing ${duePosts.length} posts...`);
+      console.log(`[Cron] 📦 Strict Builder: Batch processing ${duePosts.length} posts...`);
 
       for (const post of duePosts) {
         const postId = post.id;
         const userId = post.user_id;
+        
+        // --- STICK BUILDER PRECISION WAIT ---
+        const now = Date.now();
+        const schedTime = new Date(post.scheduled_at).getTime();
+        if (schedTime > now) {
+            const waitMs = schedTime - now;
+            console.log(`[Cron] 🕒 Strict Builder: Waiting ${waitMs}ms to hit exact schedule for post ${postId}`);
+            await new Promise(r => setTimeout(r, waitMs));
+        }
+        // -------------------------------------
+
         const channelIds: string[] = post.channel_ids || [];
         const contentText = post.content_text || '';
         const hashtags = (post.content_hashtags || []).join(' ');
