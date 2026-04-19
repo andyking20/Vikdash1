@@ -32,7 +32,8 @@ export const authOptions = {
                         "openid",
                         "email",
                         "profile",
-                        "https://www.googleapis.com/auth/adwords"
+                        "https://www.googleapis.com/auth/adwords",
+                        "https://www.googleapis.com/auth/analytics.readonly"
                     ].join(" "),
                     prompt: "consent",
                     access_type: "offline",

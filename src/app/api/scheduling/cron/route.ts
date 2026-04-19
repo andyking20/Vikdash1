@@ -48,8 +48,7 @@ export async function GET(req: NextRequest) {
   let allResults: any[] = [];
 
   try {
-    // ── STICK POST RECOVERY (Strict Builder) ──
-    // Find posts stuck in 'publishing' for > 5 mins and reset them to 'scheduled'
+    // ── STICK POST RECOVERY ──
     const fiveMinsAgo = new Date(Date.now() - 300000).toISOString();
     const { data: stuckPosts } = await supabase
       .from('scheduled_posts')
@@ -62,62 +61,34 @@ export async function GET(req: NextRequest) {
       await supabase.from('scheduled_posts').update({ status: 'scheduled' as any }).in('id', stuckPosts.map(p => p.id));
     }
 
-    // Loop to process multiple batches within the serverless function window (max 50s processing)
+    // ── FETCH QUEUE FOR NEXT 5 MINUTES ──
+    const fiveMinsFromNowQueue = new Date(Date.now() + 300000).toISOString();
+    const { data: upcomingPosts } = await supabase
+      .from('scheduled_posts')
+      .select('*')
+      .eq('status', 'scheduled')
+      .lte('scheduled_at', fiveMinsFromNowQueue)
+      .order('scheduled_at', { ascending: true });
+
+    let localQueue = upcomingPosts || [];
+    console.log(`[Cron] 🛒 Fetched Queue of ${localQueue.length} posts scheduled in the next 5 minutes.`);
+
+    // ── MAIN EVERY-SECOND EVENT LOOP (50 seconds max) ──
+    // "each and every second you are gonna check so what are the next post which are going live"
     while (Date.now() - startTime < 50000) {
-      // ── Process Retries for Failed Posts ──
-      const { data: failedPosts } = await supabase
-        .from('scheduled_posts')
-        .select('*')
-        .eq('status', 'failed')
-        .lt('retry_count', 3)
-        // Allow retry if last_retry_at is null or 30 mins ago (more aggressive retries)
-        .or(`last_retry_at.is.null,last_retry_at.lte.${new Date(Date.now() - 1800000).toISOString()}`);
+      const startLoopTime = Date.now();
 
-      const retryList = failedPosts || [];
-      if (retryList.length > 0) {
-        console.log(`[Cron] ♻️ Retrying ${retryList.length} failed posts...`);
-        for (const post of retryList) {
-           await updatePost(post.id, { 
-             status: 'scheduled', 
-             scheduled_at: new Date(Date.now() + 2000).toISOString(), 
-             retry_count: (post.retry_count || 0) + 1,
-             last_retry_at: new Date().toISOString()
-           } as any);
-        }
-      }
-
-      const { data: duePosts, error } = await supabase
-        .from('scheduled_posts')
-        .select('*')
-        .eq('status', 'scheduled')
-        // Scan for posts due now OR within the next 15 seconds for 'Strict Builder' precision
-        .lte('scheduled_at', new Date(Date.now() + 15000).toISOString())
-        .limit(3); 
-
-      if (error) {
-        console.error('[Cron] DB query error:', error);
-        break;
-      }
-
-      if (!duePosts || duePosts.length === 0) {
-        break;
-      }
-
-      console.log(`[Cron] 📦 Strict Builder: Batch processing ${duePosts.length} posts...`);
+      // Find all posts in the local queue that are due NOW
+      const duePosts = localQueue.filter(p => new Date(p.scheduled_at).getTime() <= startLoopTime);
 
       for (const post of duePosts) {
+        // Remove from local queue so it's not processed again
+        localQueue = localQueue.filter(p => p.id !== post.id);
+
         const postId = post.id;
         const userId = post.user_id;
-        
-        // --- STICK BUILDER PRECISION WAIT ---
-        const now = Date.now();
-        const schedTime = new Date(post.scheduled_at).getTime();
-        if (schedTime > now) {
-            const waitMs = schedTime - now;
-            console.log(`[Cron] 🕒 Strict Builder: Waiting ${waitMs}ms to hit exact schedule for post ${postId}`);
-            await new Promise(r => setTimeout(r, waitMs));
-        }
-        // -------------------------------------
+
+        console.log(`[Cron] 📦 Queue Item Due: Processing ${postId} at exact time...`);
 
         const channelIds: string[] = post.channel_ids || [];
         const contentText = post.content_text || '';
@@ -128,47 +99,73 @@ export async function GET(req: NextRequest) {
 
         await updatePost(postId, { status: 'publishing' } as any);
 
-        // ── Parallel Fire for Cron ──
-        const publishPromises = channelIds.map(async (channelId) => {
-          try {
-            const channel = await getChannelById(channelId);
-            if (!channel) return { channelId, success: false, message: 'Source channel missing.' };
+        // Track per-channel state for targeted retries
+        let channelResults = channelIds.map(id => ({ channelId: id, success: false, pending: true, message: '', platform: '' }));
+        let anySuccess = false;
+        let allSuccess = false;
 
-            const accessToken = channel.accessToken || await getAccessTokenForPlatform(userId, channel.platformId);
-            if (!accessToken) return { channelId, platform: channel.platformId, success: false, message: 'Expired credentials. Reconnect required.' };
-
-            // Extract targeted ID from metadata to prevent "Discovery Failed" errors
-            const metadata = channel.metadata || {};
-            const targetId = metadata.pageId || metadata.igId || metadata.providerUserId || undefined;
-
-            const tiktokMetadata = (post.repeat_config as any)?.tiktokMetadata || post.tiktok_metadata || undefined;
-            const result = await publishToChannel(
-              channel.platformId, 
-              accessToken, 
-              fullText, 
-              mediaUrls, 
-              mediaType as any, 
-              undefined, 
-              tiktokMetadata,
-              targetId
-            );
-
-            return { channelId, platform: channel.platformId, ...result };
-          } catch (e: any) {
-            console.error(`[Cron Batch] Exception for ${channelId}:`, e);
-            return { channelId, success: false, message: e.message || 'System timeout during publishing' };
+        // "you will gonna try it two to three times in within that single minute if it not went live"
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          if (attempt > 1) {
+             console.log(`[Cron] ♻️ In-minute retry attempt ${attempt} for failed channels of post ${postId}...`);
+             // Give a short delay before retry
+             await new Promise(r => setTimeout(r, 2000));
           }
-        });
 
-        const channelResults = await Promise.all(publishPromises);
+          const publishPromises = channelResults.filter(r => r.pending || !r.success).map(async (prevResult) => {
+            const channelId = prevResult.channelId;
+            try {
+              const channel = await getChannelById(channelId);
+              if (!channel) return { ...prevResult, success: false, pending: false, message: 'Source channel missing.' };
 
-        const anySuccess = channelResults.some((r: any) => r.success);
-        const allSuccess = channelIds.length > 0 && channelResults.every(r => r.success);
+              const accessToken = channel.accessToken || await getAccessTokenForPlatform(userId, channel.platformId);
+              if (!accessToken) return { ...prevResult, platform: channel.platformId, success: false, pending: false, message: 'Expired credentials. Reconnect required.' };
 
+              const metadata = channel.metadata || {};
+              const targetId = metadata.pageId || metadata.igId || metadata.providerUserId || undefined;
+              const tiktokMetadata = (post.repeat_config as any)?.tiktokMetadata || post.tiktok_metadata || undefined;
+              
+              const result = await publishToChannel(
+                channel.platformId, 
+                accessToken, 
+                fullText, 
+                mediaUrls, 
+                mediaType as any, 
+                undefined, 
+                tiktokMetadata,
+                targetId
+              );
+
+              return { ...prevResult, platform: channel.platformId, pending: false, ...result };
+            } catch (e: any) {
+              console.error(`[Cron] Exception for channel ${channelId}:`, e);
+              return { ...prevResult, success: false, pending: false, message: e.message || 'System timeout during publishing' };
+            }
+          });
+
+          const retryResults = await Promise.all(publishPromises);
+          
+          // Update the channel state with the results from this attempt
+          for (const res of retryResults) {
+              const idx = channelResults.findIndex(r => r.channelId === res.channelId);
+              if (idx !== -1) channelResults[idx] = res as any;
+          }
+
+          // If all requested channels succeeded, we can exit the retry loop early
+          if (channelResults.every(r => r.success)) {
+             break;
+          }
+        }
+
+        // Evaluate final success state after all retries are exhausted
+        anySuccess = channelResults.some(r => r.success);
+        allSuccess = channelIds.length > 0 && channelResults.every(r => r.success);
+
+        // "you will give report after that it will not went live with whatever the issue error will be there"
         await updatePost(postId, {
           status: anySuccess ? 'published' : 'failed',
           publishedAt: anySuccess ? new Date().toISOString() : undefined,
-          failedReason: JSON.stringify(channelResults),
+          failedReason: JSON.stringify(channelResults), // stores the detailed error report
         } as any);
 
         if (allSuccess && mediaUrls.length > 0) {
@@ -188,6 +185,11 @@ export async function GET(req: NextRequest) {
         allResults.push({ postId, status: anySuccess ? 'published' : 'failed' });
         totalProcessed++;
       }
+
+      // ── SLEEP CALCULATION FOR EXACT 1 SECOND TICKS ──
+      const elapsedLoopTime = Date.now() - startLoopTime;
+      const sleepTime = Math.max(1000 - elapsedLoopTime, 200); // Wait up to 1 second but minimum 200ms
+      await new Promise(r => setTimeout(r, sleepTime));
     }
 
     // ALWAYS ensure we check for upcoming pings and schedule a self-ping

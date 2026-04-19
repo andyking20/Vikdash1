@@ -159,6 +159,27 @@ export async function GET(request: NextRequest) {
                     metadata: { providerUserId }
                 });
             }
+        } else if (apiProvider === 'youtube') {
+            const res = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', { 
+                headers: { Authorization: `Bearer ${tokenData.access_token}` } 
+            });
+            if (res.ok) {
+                const data = await res.json();
+                userName = data.name || 'YouTube User';
+                providerUserId = data.id;
+                userPicture = data.picture || '';
+            }
+            if (userEmail) {
+                await addChannel({
+                    userId: userEmail,
+                    platformId: 'youtube',
+                    accountName: userName + ' (YouTube)',
+                    accountHandle: '@' + userName.toLowerCase().replace(/\s+/g, ''),
+                    avatarUrl: userPicture,
+                    accessToken: tokenData.access_token,
+                    metadata: { providerUserId, refreshToken: tokenData.refresh_token }
+                });
+            }
         }
 
         return new NextResponse(renderHTML(
