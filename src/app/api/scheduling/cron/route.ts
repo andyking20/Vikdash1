@@ -109,8 +109,21 @@ export async function GET(req: NextRequest) {
 
         await updatePost(postId, { status: 'publishing' } as any);
 
-        // Track per-channel state for targeted retries
+        // Recover any existing channel results from a previous timeout to avoid duplicate posting
         let channelResults = channelIds.map(id => ({ channelId: id, success: false, pending: true, message: '', platform: '' }));
+        if ((post as any).error_message) {
+            try {
+                const prevReports = JSON.parse((post as any).error_message);
+                if (Array.isArray(prevReports)) {
+                   prevReports.forEach(pr => {
+                       if (pr.success) {
+                           const idx = channelResults.findIndex(cr => cr.channelId === pr.channelId);
+                           if (idx !== -1) channelResults[idx] = pr;
+                       }
+                   });
+                }
+            } catch(e) {}
+        }
         let anySuccess = false;
         let allSuccess = false;
 
@@ -124,44 +137,48 @@ export async function GET(req: NextRequest) {
 
           const publishPromises = channelResults.filter(r => r.pending || !r.success).map(async (prevResult) => {
             const channelId = prevResult.channelId;
+            let finalOutput;
             try {
               const channel = await getChannelById(channelId);
-              if (!channel) return { ...prevResult, success: false, pending: false, message: 'Source channel missing.' };
-
-              const accessToken = channel.accessToken || await getAccessTokenForPlatform(userId, channel.platformId);
-              if (!accessToken) return { ...prevResult, platform: channel.platformId, success: false, pending: false, message: 'Expired credentials. Reconnect required.' };
-
-              const metadata = channel.metadata || {};
-              const targetId = metadata.pageId || metadata.igId || metadata.providerUserId || undefined;
-              const tiktokMetadata = (post.repeat_config as any)?.tiktokMetadata || post.tiktok_metadata || undefined;
-              
-              const result = await publishToChannel(
-                channel.platformId, 
-                accessToken, 
-                fullText, 
-                mediaUrls, 
-                mediaType as any, 
-                undefined, 
-                tiktokMetadata,
-                targetId
-              );
-
-              return { ...prevResult, platform: channel.platformId, pending: false, ...result };
+              if (!channel) {
+                  finalOutput = { ...prevResult, success: false, pending: false, message: 'Source channel missing.' };
+              } else {
+                  const accessToken = channel.accessToken || await getAccessTokenForPlatform(userId, channel.platformId);
+                  if (!accessToken) {
+                      finalOutput = { ...prevResult, platform: channel.platformId, success: false, pending: false, message: 'Expired credentials. Reconnect required.' };
+                  } else {
+                      const metadata = channel.metadata || {};
+                      const targetId = metadata.pageId || metadata.igId || metadata.providerUserId || undefined;
+                      const tiktokMetadata = (post.repeat_config as any)?.tiktokMetadata || post.tiktok_metadata || undefined;
+                      
+                      const result = await publishToChannel(
+                        channel.platformId, 
+                        accessToken, 
+                        fullText, 
+                        mediaUrls, 
+                        mediaType as any, 
+                        undefined, 
+                        tiktokMetadata,
+                        targetId
+                      );
+                      finalOutput = { ...prevResult, platform: channel.platformId, pending: false, ...result };
+                  }
+              }
             } catch (e: any) {
               console.error(`[Cron] Exception for channel ${channelId}:`, e);
-              return { ...prevResult, success: false, pending: false, message: e.message || 'System timeout during publishing' };
+              finalOutput = { ...prevResult, success: false, pending: false, message: e.message || 'System timeout during publishing' };
             }
+            
+            // 🔥 LIVE SAVE: Update DB immediately for this channel so we don't drop it if Vercel times out the rest of the loop!
+            const idx = channelResults.findIndex(r => r.channelId === channelId);
+            if (idx !== -1) channelResults[idx] = finalOutput as any;
+            await updatePost(postId, { failedReason: JSON.stringify(channelResults) } as any);
+            return finalOutput;
           });
 
-          const retryResults = await Promise.all(publishPromises);
+          await Promise.allSettled(publishPromises);
           
-          // Update the channel state with the results from this attempt
-          for (const res of retryResults) {
-              const idx = channelResults.findIndex(r => r.channelId === res.channelId);
-              if (idx !== -1) channelResults[idx] = res as any;
-          }
-
-          // If all requested channels succeeded, we can exit the retry loop early
+          // If all requested channels succeeded, exit early
           if (channelResults.every(r => r.success)) {
              break;
           }

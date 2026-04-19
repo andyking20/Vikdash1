@@ -49,65 +49,73 @@ export async function POST(req: NextRequest) {
       const mediaUrls = (post.content.media || []).map((m: any) => m.url).filter(Boolean);
       const mediaType = post.content.media?.[0]?.type === 'video' ? 'video' : 'image';
 
+      let liveChannelResults = post.channelIds.map(id => ({ channelId: id, success: false, pending: true, message: '', platform: '' }));
+      if ((post as any).failedReason) {
+         try {
+             const prevReports = JSON.parse((post as any).failedReason);
+             if (Array.isArray(prevReports)) {
+                prevReports.forEach((pr: any) => {
+                    if (pr.success) {
+                        const idx = liveChannelResults.findIndex(r => r.channelId === pr.channelId);
+                        if (idx !== -1) liveChannelResults[idx] = pr;
+                    }
+                });
+             }
+         } catch(e) {}
+      }
+
       // ── Parallel Publishing ──
-      const publishPromises = post.channelIds.map(async (channelId) => {
+      const publishPromises = liveChannelResults.filter(r => r.pending || !r.success).map(async (prevResult) => {
+        const channelId = prevResult.channelId;
+        let finalOutput;
         try {
           const channel = await getChannelById(channelId);
           if (!channel) {
-            return { channelId, platform: 'unknown', success: false, message: 'Source channel not found in database.' };
+            finalOutput = { channelId, platform: 'unknown', success: false, message: 'Source channel not found in database.' };
+          } else {
+              const config = PLATFORM_CONFIGS[channel.platformId];
+              const accessToken = channel.accessToken || await getAccessTokenForPlatform(email, channel.platformId);
+    
+              if (!accessToken) {
+                finalOutput = { channelId, platform: config?.name || channel.platformId, success: false, message: `Connection expired. Please reconnect.` };
+              } else {
+                  const tiktokMetadata = post.repeatConfig?.tiktokMetadata || post.tiktokMetadata || (post as any).tiktokMetadata;
+                  const metadata = channel.metadata || {};
+                  const targetId = metadata.pageId || metadata.igId || metadata.providerUserId || undefined;
+        
+                  console.log(`[Publish] Parallel fire to ${channel.platformId} (${channel.accountName})...`);
+                  const result = await publishToChannel(
+                    channel.platformId,
+                    accessToken,
+                    fullText,
+                    mediaUrls,
+                    mediaType as any,
+                    undefined,
+                    tiktokMetadata,
+                    targetId
+                  );
+        
+                  finalOutput = { channelId, platform: config?.name || channel.platformId, success: result.success, message: result.message, postUrl: result.postUrl };
+              }
           }
-
-          const config = PLATFORM_CONFIGS[channel.platformId];
-          const accessToken = channel.accessToken || await getAccessTokenForPlatform(email, channel.platformId);
-
-          if (!accessToken) {
-            return {
-              channelId,
-              platform: config?.name || channel.platformId,
-              success: false,
-              message: `Connection expired for ${config?.name || channel.platformId}. Please reconnect in Settings.`,
-            };
-          }
-
-          const tiktokMetadata = post.repeatConfig?.tiktokMetadata || post.tiktokMetadata || (post as any).tiktokMetadata;
-          const metadata = channel.metadata || {};
-          const targetId = metadata.pageId || metadata.igId || metadata.providerUserId || undefined;
-
-          console.log(`[Publish] Parallel fire to ${channel.platformId} (${channel.accountName})...`);
-          const result = await publishToChannel(
-            channel.platformId,
-            accessToken,
-            fullText,
-            mediaUrls,
-            mediaType as any,
-            undefined,
-            tiktokMetadata,
-            targetId
-          );
-
-          return {
-            channelId,
-            platform: config?.name || channel.platformId,
-            success: result.success,
-            message: result.message,
-            postUrl: result.postUrl,
-          };
         } catch (err: any) {
           console.error(`[Publish] Error for channel ${channelId}:`, err);
-          return {
-            channelId,
-            platform: 'unknown',
-            success: false,
-            message: `Engine error: ${err.message || 'Platform service timeout'}.`
-          };
+          finalOutput = { channelId, platform: 'unknown', success: false, message: `Engine error: ${err.message || 'Platform timeout'}.` };
         }
+        
+        // LIVE DB UPDATE FOR MANUAL PUBLISH TOO
+        const idx = liveChannelResults.findIndex(r => r.channelId === channelId);
+        if (idx !== -1) liveChannelResults[idx] = finalOutput as any;
+        await updatePost(postId, { failedReason: JSON.stringify(liveChannelResults) } as any);
+        
+        return finalOutput;
       });
 
-      const results = await Promise.all(publishPromises);
+      await Promise.allSettled(publishPromises);
       
-      const allSuccess = results.every(r => r.success);
-      const anySuccess = results.some(r => r.success);
-      const anyFailure = results.some(r => !r.success);
+      const allSuccess = liveChannelResults.every(r => r.success);
+      const anySuccess = liveChannelResults.some(r => r.success);
+      const anyFailure = liveChannelResults.some(r => !r.success);
 
       // Status logic: 
       // If all failed -> 'failed'
@@ -118,7 +126,7 @@ export async function POST(req: NextRequest) {
       await updatePost(postId, {
         status: finalStatus,
         publishedAt: anySuccess ? new Date().toISOString() : undefined,
-        failedReason: JSON.stringify(results),
+        failedReason: JSON.stringify(liveChannelResults),
       } as any);
 
       // Clean up media files ONLY if ALL platforms successfully published.
@@ -140,7 +148,7 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      return NextResponse.json({ success: anySuccess, results, anyFailure });
+      return NextResponse.json({ success: anySuccess, results: liveChannelResults, anyFailure });
     }
 
     if (action === 'schedule') {
