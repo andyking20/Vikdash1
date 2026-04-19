@@ -369,20 +369,23 @@ export default function SchedulePage() {
 
                                                         return (
                                                             <div key={ch.id} style={{ 
-                                                                 padding: '6px 10px', 
+                                                                 padding: '10px 14px', 
                                                                  background: 'var(--bg-elevated)', 
                                                                  border: '1px solid var(--border-default)', 
-                                                                 borderRadius: '8px', 
-                                                                 fontSize: '12px', 
+                                                                 borderRadius: '10px', 
+                                                                 fontSize: '13px', 
                                                                  fontWeight: 500, 
                                                                  color: 'var(--text-primary)', 
                                                                  display: 'flex', 
                                                                  alignItems: 'center', 
-                                                                 gap: '8px',
-                                                                 position: 'relative'
+                                                                 justifyContent: 'space-between',
+                                                                 width: '100%',
+                                                                 gap: '12px'
                                                              }}>
-                                                                 <img src={`/icons/platforms/${ch.platformId}.svg`} width={16} height={16} alt="" />
-                                                                 <span style={{ flex: 1 }}>{ch.accountName}</span>
+                                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                                     <img src={`/icons/platforms/${ch.platformId}.svg`} width={18} height={18} alt="" />
+                                                                     <span>{ch.accountName}</span>
+                                                                 </div>
                                                                  
                                                                  {(() => {
                                                                      // Try to find URL for THIS specific channel in the report
@@ -393,28 +396,45 @@ export default function SchedulePage() {
                                                                      } catch(e) {}
                                                                      const myReport = reports.find((r: any) => r.channelId === ch.id);
                                                                      
-                                                                     if (myReport?.postUrl) {
+                                                                     let finalUrl = myReport?.postUrl;
+                                                                     
+                                                                     // Fallbacks if API didn't return a direct permalink but it succeeded
+                                                                     if (!finalUrl && myReport?.success && myReport?.postId) {
+                                                                         if (ch.platformId === 'facebook') finalUrl = `https://facebook.com/${myReport.postId}`;
+                                                                         if (ch.platformId === 'youtube') finalUrl = `https://youtube.com/watch?v=${myReport.postId}`;
+                                                                         if (ch.platformId === 'tiktok') finalUrl = `https://tiktok.com/@${ch.accountHandle.replace('@', '')}/video/${myReport.postId}`;
+                                                                     }
+
+                                                                     if (finalUrl) {
                                                                        return (
                                                                          <a 
-                                                                           href={myReport.postUrl} 
+                                                                           href={finalUrl} 
                                                                            target="_blank" 
                                                                            rel="noopener noreferrer" 
                                                                            style={{ 
-                                                                             fontSize: '10px', 
+                                                                             fontSize: '11px', 
                                                                              background: '#8B5CF6', 
                                                                              color: 'white', 
-                                                                             padding: '2px 8px', 
-                                                                             borderRadius: '4px', 
+                                                                             padding: '6px 12px', 
+                                                                             borderRadius: '6px', 
                                                                              textDecoration: 'none',
-                                                                             fontWeight: 700
+                                                                             fontWeight: 600,
+                                                                             display: 'inline-flex',
+                                                                             alignItems: 'center',
+                                                                             justifyContent: 'center',
+                                                                             gap: '4px',
+                                                                             minWidth: '90px',
+                                                                             boxShadow: '0 2px 8px rgba(139, 92, 246, 0.3)'
                                                                            }}
                                                                          >
-                                                                           SEE POST ↗
+                                                                           SEE POST <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
                                                                          </a>
                                                                        );
                                                                      }
                                                                      return (selectedPost.status === 'published' || selectedPost.status === 'failed') && (
-                                                                         <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: channelSuccess ? '#22C55E' : '#EF4444' }} />
+                                                                         <div style={{ padding: '4px', background: channelSuccess ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', borderRadius: '50%' }}>
+                                                                             <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: channelSuccess ? '#22C55E' : '#EF4444' }} />
+                                                                         </div>
                                                                      );
                                                                  })()}
                                                             </div>
