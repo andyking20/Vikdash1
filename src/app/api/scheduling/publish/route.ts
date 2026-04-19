@@ -70,6 +70,8 @@ export async function POST(req: NextRequest) {
           }
 
           const tiktokMetadata = post.repeatConfig?.tiktokMetadata || post.tiktokMetadata || (post as any).tiktokMetadata;
+          const metadata = channel.metadata || {};
+          const targetId = metadata.pageId || metadata.igId || metadata.providerUserId || undefined;
 
           console.log(`[Publish] Parallel fire to ${channel.platformId} (${channel.accountName})...`);
           const result = await publishToChannel(
@@ -79,7 +81,8 @@ export async function POST(req: NextRequest) {
             mediaUrls,
             mediaType as any,
             undefined,
-            tiktokMetadata
+            tiktokMetadata,
+            targetId
           );
 
           return {
