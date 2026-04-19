@@ -57,8 +57,11 @@ export async function GET(req: NextRequest) {
       .lte('updated_at', fiveMinsAgo);
 
     if (stuckPosts && stuckPosts.length > 0) {
-      console.log(`[Cron] 🔧 Recovering ${stuckPosts.length} stuck posts...`);
-      await supabase.from('scheduled_posts').update({ status: 'scheduled' as any }).in('id', stuckPosts.map(p => p.id));
+      console.log(`[Cron] 🔧 Fixing ${stuckPosts.length} stuck posts to prevent duplicate posting loops...`);
+      await supabase.from('scheduled_posts').update({ 
+          status: 'failed' as any, 
+          error_message: 'Publishing timed out. The system has stopped automatically retrying to prevent duplicate posts. Please check your social accounts before retrying manually.'
+      }).in('id', stuckPosts.map(p => p.id));
     }
 
     // ── FETCH QUEUE FOR NEXT 5 MINUTES ──
@@ -96,6 +99,13 @@ export async function GET(req: NextRequest) {
         const fullText = hashtags ? `${contentText}\n\n${hashtags}` : contentText;
         const mediaUrls = ((post.content_media || []) as any[]).map((m: any) => m.url).filter(Boolean);
         const mediaType = ((post.content_media || [])[0] as any)?.type === 'video' ? 'video' : 'image';
+
+        // Concurrency Lock Check: Ensure another cron instance didn't grab it a few milliseconds ago
+        const { data: dbCheck } = await supabase.from('scheduled_posts').select('status').eq('id', postId).single();
+        if (!dbCheck || dbCheck.status !== 'scheduled') {
+           console.log(`[Cron] Post ${postId} is already being processed by another thread. Skipping.`);
+           continue;
+        }
 
         await updatePost(postId, { status: 'publishing' } as any);
 

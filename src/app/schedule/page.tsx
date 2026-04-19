@@ -430,7 +430,15 @@ export default function SchedulePage() {
                                                                            SEE POST <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
                                                                          </a>
                                                                        );
+                                                                     if (selectedPost?.status === 'publishing') {
+                                                                         return (
+                                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#F59E0B', fontSize: '11px', fontWeight: 600 }}>
+                                                                                 <div style={{ width: '12px', height: '12px', border: '2px solid #F59E0B', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+                                                                                 PUBLISHING...
+                                                                             </div>
+                                                                         );
                                                                      }
+
                                                                      return (selectedPost.status === 'published' || selectedPost.status === 'failed') && (
                                                                          <div style={{ padding: '4px', background: channelSuccess ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', borderRadius: '50%' }}>
                                                                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: channelSuccess ? '#22C55E' : '#EF4444' }} />
