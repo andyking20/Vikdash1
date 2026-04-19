@@ -212,12 +212,12 @@ async function publishToInstagram(
       const containerPayload: any = {
         access_token: accessToken,
         caption: text,
-        [isVideo ? 'video_url' : 'image_url']: mediaUrls[0],
-        share_to_feed: true
+        [isVideo ? 'video_url' : 'image_url']: mediaUrls[0]
       };
 
       if (isVideo) {
         containerPayload.media_type = 'REELS';
+        containerPayload.share_to_feed = true;
       }
 
       const containerRes = await fetch(`https://graph.facebook.com/v21.0/${igAccountId}/media`, {

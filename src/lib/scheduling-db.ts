@@ -185,6 +185,7 @@ export async function getChannelById(id: string): Promise<Channel | undefined> {
     avatarUrl: data.avatar_url,
     accessToken: data.access_token,
     refreshToken: data.refresh_token,
+    metadata: data.metadata || {},
     isActive: data.is_active,
     connectedAt: data.connected_at
   };
