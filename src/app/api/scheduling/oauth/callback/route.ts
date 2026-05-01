@@ -41,7 +41,10 @@ export async function GET(request: NextRequest) {
         else if (apiProvider === 'tiktok') tokenData = await exchangeTikTokToken(code, request);
         else throw new Error(`Unsupported API provider: ${apiProvider}`);
 
-        if (!tokenData?.access_token) throw new Error('Failed to obtain access token.');
+        if (!tokenData?.access_token) {
+            console.error("Token Exchange Failed. Response:", tokenData);
+            throw new Error(`Token API Response: ${JSON.stringify(tokenData)}`);
+        }
 
         // 4. Persistence for background use
         if (userEmail) {
@@ -217,8 +220,22 @@ async function exchangeTikTokToken(code, req) {
     const proto = req.headers.get('x-forwarded-proto') || 'http';
     const host = req.headers.get('host') || 'localhost:3000';
     const callbackUri = `${process.env.NEXT_PUBLIC_URL_OVERRIDE || (proto+'://'+host)}/api/scheduling/oauth/callback`;
-    const res = await fetch('https://open.tiktokapis.com/v2/oauth/token/', { method: 'POST', body: new URLSearchParams({ client_key: process.env.TIKTOK_CLIENT_KEY || '', client_secret: process.env.TIKTOK_CLIENT_SECRET || '', code, grant_type: 'authorization_code', redirect_uri: callbackUri }) });
-    return await res.json();
+    const res = await fetch('https://open.tiktokapis.com/v2/oauth/token/', { 
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Cache-Control': 'no-cache' },
+        body: new URLSearchParams({ 
+            client_key: process.env.TIKTOK_CLIENT_KEY || '', 
+            client_secret: process.env.TIKTOK_CLIENT_SECRET || '', 
+            code, 
+            grant_type: 'authorization_code', 
+            redirect_uri: callbackUri 
+        }) 
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+        console.error("TikTok Token Exchange Error:", data);
+    }
+    return data;
 }
 
 function renderHTML(title, message, status, redirectTo, profile?, token?) {
