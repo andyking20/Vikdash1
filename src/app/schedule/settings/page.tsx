@@ -18,7 +18,7 @@ import {
 import PlatformLogo from '@/components/scheduling/PlatformLogo';
 import { PLATFORM_CONFIGS, Channel } from '@/types/scheduling';
 
-type SettingsTab = 'platforms' | 'posting-sets' | 'signatures' | 'rss' | 'delays' | 'webhooks' | 'cross-posting' | 'groups';
+type SettingsTab = 'platforms' | 'groups';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -26,10 +26,26 @@ export default function SettingsPage() {
   const [channels, setChannels] = React.useState<Channel[]>([]);
   const [testingId, setTestingId] = useState<string | null>(null);
   const [testResults, setTestResults] = useState<Record<string, { success: boolean; message: string }>>({});
+  
+  // Custom Groups State
+  const [groups, setGroups] = useState<{ id: string, name: string, channelIds: string[] }[]>([]);
+  const [showGroupModal, setShowGroupModal] = useState(false);
+  const [newGroupName, setNewGroupName] = useState('');
+  const [newGroupChannels, setNewGroupChannels] = useState<string[]>([]);
 
   React.useEffect(() => {
     fetch('/api/scheduling/channels').then(r => r.json()).then(d => setChannels(d.channels || []));
+    // Try loading groups from localStorage
+    try {
+        const saved = localStorage.getItem('vikdash_custom_groups');
+        if (saved) setGroups(JSON.parse(saved));
+    } catch(e) {}
   }, []);
+
+  const saveGroups = (newGroups: typeof groups) => {
+      setGroups(newGroups);
+      localStorage.setItem('vikdash_custom_groups', JSON.stringify(newGroups));
+  };
 
   const disconnectChannel = async (id: string) => {
     await fetch('/api/scheduling/channels?id=' + id, { method: 'DELETE' });
@@ -90,13 +106,7 @@ export default function SettingsPage() {
 
   const settingsTabs = [
     { id: 'platforms' as const, label: 'Connected Platforms', icon: <Wifi size={14} /> },
-    { id: 'posting-sets' as const, label: 'Posting Sets', icon: <Layers size={14} /> },
-    { id: 'signatures' as const, label: 'Signatures', icon: <FileSignature size={14} /> },
-    { id: 'rss' as const, label: 'RSS Auto-Post', icon: <Rss size={14} /> },
-    { id: 'delays' as const, label: 'Post Delays', icon: <Clock size={14} /> },
-    { id: 'cross-posting' as const, label: 'Cross Posting', icon: <Share2 size={14} /> },
-    { id: 'webhooks' as const, label: 'Webhooks', icon: <Webhook size={14} /> },
-    { id: 'groups' as const, label: 'Customer Groups', icon: <Users size={14} /> },
+    { id: 'groups' as const, label: 'Custom Groups', icon: <Users size={14} /> },
   ];
 
   return (
@@ -223,184 +233,7 @@ export default function SettingsPage() {
                 </div>
               )}
 
-              {/* Posting Sets */}
-              {activeTab === 'posting-sets' && (
-                <div style={{
-                  background: 'var(--bg-card)', borderRadius: '12px',
-                  border: '1px solid var(--border-default)', padding: '24px',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                    <div>
-                      <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>Posting Sets</h3>
-                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                        Group posts with specific posting schedules
-                      </p>
-                    </div>
-                    <button style={{
-                      display: 'flex', alignItems: 'center', gap: '6px',
-                      padding: '8px 14px', borderRadius: '8px', border: 'none',
-                      background: '#8B5CF6', color: 'white', fontSize: '12px', cursor: 'pointer',
-                    }}>
-                      <Plus size={14} /> Create Set
-                    </button>
-                  </div>
-                  <div style={{
-                    textAlign: 'center', padding: '40px', color: 'var(--text-muted)',
-                    fontSize: '13px', borderRadius: '8px', background: 'var(--bg-elevated)',
-                  }}>
-                    <Layers size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
-                    <p>No posting sets yet. Create one to organize your posting schedule.</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Signatures */}
-              {activeTab === 'signatures' && (
-                <div style={{
-                  background: 'var(--bg-card)', borderRadius: '12px',
-                  border: '1px solid var(--border-default)', padding: '24px',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                    <div>
-                      <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>Signatures</h3>
-                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                        Auto-append text or hashtags to your posts
-                      </p>
-                    </div>
-                    <button style={{
-                      display: 'flex', alignItems: 'center', gap: '6px',
-                      padding: '8px 14px', borderRadius: '8px', border: 'none',
-                      background: '#8B5CF6', color: 'white', fontSize: '12px', cursor: 'pointer',
-                    }}>
-                      <Plus size={14} /> Add Signature
-                    </button>
-                  </div>
-                  <div style={{
-                    textAlign: 'center', padding: '40px', color: 'var(--text-muted)',
-                    fontSize: '13px', borderRadius: '8px', background: 'var(--bg-elevated)',
-                  }}>
-                    <FileSignature size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
-                    <p>No signatures yet. Add one to auto-append text to your posts.</p>
-                  </div>
-                </div>
-              )}
-
-              {/* RSS Auto-Post */}
-              {activeTab === 'rss' && (
-                <div style={{
-                  background: 'var(--bg-card)', borderRadius: '12px',
-                  border: '1px solid var(--border-default)', padding: '24px',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                    <div>
-                      <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>RSS Auto-Post</h3>
-                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                        Automatically create posts from RSS feeds
-                      </p>
-                    </div>
-                    <button style={{
-                      display: 'flex', alignItems: 'center', gap: '6px',
-                      padding: '8px 14px', borderRadius: '8px', border: 'none',
-                      background: '#8B5CF6', color: 'white', fontSize: '12px', cursor: 'pointer',
-                    }}>
-                      <Plus size={14} /> Add Feed
-                    </button>
-                  </div>
-                  <div style={{
-                    textAlign: 'center', padding: '40px', color: 'var(--text-muted)',
-                    fontSize: '13px', borderRadius: '8px', background: 'var(--bg-elevated)',
-                  }}>
-                    <Rss size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
-                    <p>No RSS feeds configured. Add a feed URL to auto-post content.</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Post Delays */}
-              {activeTab === 'delays' && (
-                <div style={{
-                  background: 'var(--bg-card)', borderRadius: '12px',
-                  border: '1px solid var(--border-default)', padding: '24px',
-                }}>
-                  <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>Post Delays</h3>
-                  <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '20px' }}>
-                    Set minimum delay between posts per channel to avoid spam detection
-                  </p>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <label style={{ fontSize: '13px', color: 'var(--text-secondary)', minWidth: '120px' }}>Default Delay</label>
-                      <input type="number" defaultValue={5} min={0} max={120} style={{
-                        width: '100px', padding: '8px 12px', borderRadius: '8px',
-                        border: '1px solid var(--border-default)', background: 'var(--bg-main)',
-                        color: 'var(--text-primary)', fontSize: '13px', outline: 'none',
-                      }} />
-                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>minutes</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <label style={{ fontSize: '13px', color: 'var(--text-secondary)', minWidth: '120px' }}>Max Posts/Hour</label>
-                      <input type="number" defaultValue={10} min={1} max={100} style={{
-                        width: '100px', padding: '8px 12px', borderRadius: '8px',
-                        border: '1px solid var(--border-default)', background: 'var(--bg-main)',
-                        color: 'var(--text-primary)', fontSize: '13px', outline: 'none',
-                      }} />
-                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>per channel</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Cross Posting */}
-              {activeTab === 'cross-posting' && (
-                <div style={{
-                  background: 'var(--bg-card)', borderRadius: '12px',
-                  border: '1px solid var(--border-default)', padding: '24px',
-                }}>
-                  <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>Cross Posting</h3>
-                  <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '20px' }}>
-                    Automatically publish to multiple platforms when posting to one
-                  </p>
-                  <div style={{
-                    textAlign: 'center', padding: '40px', color: 'var(--text-muted)',
-                    fontSize: '13px', borderRadius: '8px', background: 'var(--bg-elevated)',
-                  }}>
-                    <Share2 size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
-                    <p>No cross-posting rules configured. Set up rules to auto-publish across platforms.</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Webhooks */}
-              {activeTab === 'webhooks' && (
-                <div style={{
-                  background: 'var(--bg-card)', borderRadius: '12px',
-                  border: '1px solid var(--border-default)', padding: '24px',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                    <div>
-                      <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>Webhooks</h3>
-                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                        Send HTTP notifications to external services
-                      </p>
-                    </div>
-                    <button style={{
-                      display: 'flex', alignItems: 'center', gap: '6px',
-                      padding: '8px 14px', borderRadius: '8px', border: 'none',
-                      background: '#8B5CF6', color: 'white', fontSize: '12px', cursor: 'pointer',
-                    }}>
-                      <Plus size={14} /> Add Webhook
-                    </button>
-                  </div>
-                  <div style={{
-                    textAlign: 'center', padding: '40px', color: 'var(--text-muted)',
-                    fontSize: '13px', borderRadius: '8px', background: 'var(--bg-elevated)',
-                  }}>
-                    <Webhook size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
-                    <p>No webhooks configured.</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Customer Groups */}
+              {/* Custom Groups */}
               {activeTab === 'groups' && (
                 <div style={{
                   background: 'var(--bg-card)', borderRadius: '12px',
@@ -408,32 +241,126 @@ export default function SettingsPage() {
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
                     <div>
-                      <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>Customer Groups</h3>
+                      <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>Custom Groups</h3>
                       <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                        Group your channels for organized management
+                        Group your social media channels by brand or client so Marko AI knows where to post.
                       </p>
                     </div>
-                    <button style={{
-                      display: 'flex', alignItems: 'center', gap: '6px',
-                      padding: '8px 14px', borderRadius: '8px', border: 'none',
-                      background: '#8B5CF6', color: 'white', fontSize: '12px', cursor: 'pointer',
-                    }}>
+                    <button 
+                      onClick={() => setShowGroupModal(true)}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: '6px',
+                        padding: '8px 14px', borderRadius: '8px', border: 'none',
+                        background: '#8B5CF6', color: 'white', fontSize: '12px', cursor: 'pointer',
+                      }}>
                       <Plus size={14} /> Create Group
                     </button>
                   </div>
-                  <div style={{
-                    textAlign: 'center', padding: '40px', color: 'var(--text-muted)',
-                    fontSize: '13px', borderRadius: '8px', background: 'var(--bg-elevated)',
-                  }}>
-                    <Users size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
-                    <p>No customer groups yet.</p>
-                  </div>
+                  
+                  {groups.length === 0 ? (
+                      <div style={{
+                        textAlign: 'center', padding: '40px', color: 'var(--text-muted)',
+                        fontSize: '13px', borderRadius: '8px', background: 'var(--bg-elevated)',
+                      }}>
+                        <Users size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
+                        <p>No custom groups yet. Click "Create Group" to organize your channels.</p>
+                      </div>
+                  ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                          {groups.map(g => (
+                              <div key={g.id} style={{ padding: '16px', background: 'var(--bg-elevated)', borderRadius: '10px', border: '1px solid var(--border-default)' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                                      <h4 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)' }}>{g.name}</h4>
+                                      <button 
+                                          onClick={() => {
+                                              if(confirm('Delete group?')) saveGroups(groups.filter(x => x.id !== g.id));
+                                          }}
+                                          style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
+                                          <Trash2 size={14} />
+                                      </button>
+                                  </div>
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                                      {g.channelIds.map(cid => {
+                                          const ch = channels.find(c => c.id === cid);
+                                          if (!ch) return null;
+                                          return (
+                                              <div key={cid} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 10px', background: 'var(--bg-main)', borderRadius: '6px', border: '1px solid var(--border-default)', fontSize: '12px' }}>
+                                                  <PlatformLogo platformId={ch.platformId} size={14} />
+                                                  <span style={{ color: 'var(--text-primary)' }}>{ch.accountName}</span>
+                                              </div>
+                                          );
+                                      })}
+                                      {g.channelIds.length === 0 && <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>No channels added.</span>}
+                                  </div>
+                              </div>
+                          ))}
+                      </div>
+                  )}
                 </div>
               )}
             </div>
           </div>
         </div>
       </div>
+
+      {/* Create Group Modal */}
+      {showGroupModal && (
+          <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.8)' }}>
+              <div style={{ width: '400px', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--border-default)', padding: '20px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                      <h3 style={{ fontSize: '16px', fontWeight: 600 }}>Create Custom Group</h3>
+                      <button onClick={() => { setShowGroupModal(false); setNewGroupName(''); setNewGroupChannels([]); }} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><X size={18} /></button>
+                  </div>
+                  
+                  <div style={{ marginBottom: '16px' }}>
+                      <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Brand / Group Name</label>
+                      <input 
+                          type="text" 
+                          value={newGroupName} 
+                          onChange={e => setNewGroupName(e.target.value)}
+                          placeholder="e.g. VikDash Marketing"
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-default)', background: 'var(--bg-main)', color: 'white', fontSize: '13px', outline: 'none' }}
+                      />
+                  </div>
+
+                  <div style={{ marginBottom: '20px' }}>
+                      <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Select Channels</label>
+                      <div style={{ maxHeight: '200px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                          {channels.length === 0 ? <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>No channels connected yet.</div> : channels.map(ch => {
+                              const isSelected = newGroupChannels.includes(ch.id);
+                              return (
+                                  <div 
+                                      key={ch.id} 
+                                      onClick={() => {
+                                          setNewGroupChannels(prev => isSelected ? prev.filter(id => id !== ch.id) : [...prev, ch.id]);
+                                      }}
+                                      style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', background: isSelected ? 'rgba(139, 92, 246, 0.1)' : 'var(--bg-elevated)', border: `1px solid ${isSelected ? '#8B5CF6' : 'var(--border-default)'}`, borderRadius: '8px', cursor: 'pointer' }}>
+                                      <PlatformLogo platformId={ch.platformId} size={16} />
+                                      <span style={{ fontSize: '13px', color: 'white', flex: 1 }}>{ch.accountName}</span>
+                                      <div style={{ width: '16px', height: '16px', borderRadius: '4px', border: `1px solid ${isSelected ? '#8B5CF6' : 'var(--text-muted)'}`, background: isSelected ? '#8B5CF6' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                          {isSelected && <Check size={12} color="white" />}
+                                      </div>
+                                  </div>
+                              );
+                          })}
+                      </div>
+                  </div>
+
+                  <button 
+                      onClick={() => {
+                          if (!newGroupName.trim()) return;
+                          saveGroups([...groups, { id: Date.now().toString(), name: newGroupName.trim(), channelIds: newGroupChannels }]);
+                          setShowGroupModal(false);
+                          setNewGroupName('');
+                          setNewGroupChannels([]);
+                      }}
+                      disabled={!newGroupName.trim()}
+                      style={{ width: '100%', padding: '10px', borderRadius: '8px', background: newGroupName.trim() ? '#8B5CF6' : 'var(--bg-elevated)', color: newGroupName.trim() ? 'white' : 'var(--text-muted)', border: 'none', cursor: newGroupName.trim() ? 'pointer' : 'not-allowed', fontWeight: 600 }}>
+                      Save Group
+                  </button>
+              </div>
+          </div>
+      )}
     </div>
   );
 }

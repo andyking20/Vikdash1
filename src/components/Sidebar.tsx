@@ -38,12 +38,12 @@ const Sidebar: React.FC = () => {
 
     const mainNavItems: NavItem[] = [
         { icon: <HomeIcon />, label: 'Home', href: '/' },
-        { icon: <InsightsIcon />, label: 'Insights', href: '/insights', badge: 'New' },
-        { icon: <SpacesIcon />, label: 'Workplaces', href: '/spaces', badge: 'New' },
+        { icon: <InsightsIcon />, label: 'Insights', href: '/insights' },
+        { icon: <SpacesIcon />, label: 'Workplaces', href: '/spaces' },
         { icon: <ReportsIcon />, label: 'Reports', href: '/reports' },
         { icon: <AnalyzerIcon />, label: 'Public Analyzer', href: '/public/analyzer', badge: 'Free' },
         { icon: <MarkoIcon />, label: 'Marko AI', href: '/marko', badge: 'AI' },
-        { icon: <ScheduleIcon />, label: 'Scheduler', href: '/schedule', badge: 'New' }
+        { icon: <ScheduleIcon />, label: 'Scheduler', href: '/schedule' }
     ];
 
     const adsItems: NavItem[] = [

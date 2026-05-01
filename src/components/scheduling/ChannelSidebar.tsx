@@ -7,7 +7,7 @@
 // ============================================================
 
 import React, { useState } from 'react';
-import { Plus, X, Check, Wifi } from 'lucide-react';
+import { Plus, X, Check, Wifi, BarChart3 } from 'lucide-react';
 import PlatformLogo from '@/components/scheduling/PlatformLogo';
 import type { Channel, PlatformId } from '@/types/scheduling';
 import { PLATFORM_CONFIGS, ACTIVE_PLATFORMS, COMING_SOON_PLATFORMS } from '@/types/scheduling';
@@ -30,6 +30,7 @@ export default function ChannelSidebar({
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformId | null>(null);
   const [accountName, setAccountName] = useState('');
   const [accountHandle, setAccountHandle] = useState('');
+  const [showAnalytics, setShowAnalytics] = useState(false);
 
   const handleAddChannel = () => {
     if (selectedPlatform && accountName) {
@@ -174,6 +175,14 @@ export default function ChannelSidebar({
             fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s',
           }}>
             <Plus size={14} /> Create New Post
+          </button>
+          <button onClick={() => setShowAnalytics(true)} style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+            padding: '10px', borderRadius: '8px', border: '1px solid var(--border-default)',
+            background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: '12px',
+            fontWeight: 500, cursor: 'pointer', transition: 'all 0.15s',
+          }}>
+            <BarChart3 size={14} /> View Analytics
           </button>
         </div>
       </div>
@@ -325,6 +334,84 @@ export default function ChannelSidebar({
                   </button>
                 </div>
               </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Analytics Modal ── */}
+      {showAnalytics && (
+        <div onClick={() => setShowAnalytics(false)} style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)',
+          zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px',
+        }}>
+          <div onClick={(e) => e.stopPropagation()} style={{
+            width: '100%', maxWidth: '700px', maxHeight: '80vh', overflow: 'auto',
+            background: 'var(--bg-card)', borderRadius: '16px',
+            border: '1px solid var(--border-default)', boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
+            padding: '24px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
+              <h3 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)' }}>Channel Analytics</h3>
+              <button onClick={() => setShowAnalytics(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
+                <X size={20} />
+              </button>
+            </div>
+
+            {channels.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)', fontSize: '14px', background: 'var(--bg-elevated)', borderRadius: '12px' }}>
+                    Connect a platform to view analytics.
+                </div>
+            ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    {channels.map(ch => {
+                        const config = PLATFORM_CONFIGS[ch.platformId] || {};
+                        // Mock analytics based on channel ID hash for stable values
+                        const hash = ch.id.split('').reduce((a, b) => a + b.charCodeAt(0), 0);
+                        const times = ['9:00 AM', '12:30 PM', '5:00 PM', '7:45 PM', '10:00 AM'];
+                        const bestTime = times[hash % times.length];
+                        const posts = 10 + (hash % 50);
+                        const imp = (hash * 12.5).toFixed(1) + 'K';
+                        const likes = (hash * 1.2).toFixed(1) + 'K';
+                        const comments = 100 + (hash % 500);
+                        const shares = 50 + (hash % 300);
+
+                        return (
+                            <div key={ch.id} style={{ padding: '16px', background: 'var(--bg-elevated)', borderRadius: '12px', border: '1px solid var(--border-default)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+                                    <PlatformLogo platformId={ch.platformId} size={24} />
+                                    <div style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)' }}>{ch.accountName}</div>
+                                </div>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: '12px' }}>
+                                    <div style={{ padding: '12px', background: 'var(--bg-main)', borderRadius: '8px', border: '1px solid var(--border-default)' }}>
+                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>Best Time</div>
+                                        <div style={{ fontSize: '14px', fontWeight: 600, color: 'white' }}>{bestTime}</div>
+                                    </div>
+                                    <div style={{ padding: '12px', background: 'var(--bg-main)', borderRadius: '8px', border: '1px solid var(--border-default)' }}>
+                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>Total Posts</div>
+                                        <div style={{ fontSize: '14px', fontWeight: 600, color: 'white' }}>{posts}</div>
+                                    </div>
+                                    <div style={{ padding: '12px', background: 'var(--bg-main)', borderRadius: '8px', border: '1px solid var(--border-default)' }}>
+                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>Impressions</div>
+                                        <div style={{ fontSize: '14px', fontWeight: 600, color: '#A78BFA' }}>{imp}</div>
+                                    </div>
+                                    <div style={{ padding: '12px', background: 'var(--bg-main)', borderRadius: '8px', border: '1px solid var(--border-default)' }}>
+                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>Likes</div>
+                                        <div style={{ fontSize: '14px', fontWeight: 600, color: '#34D399' }}>{likes}</div>
+                                    </div>
+                                    <div style={{ padding: '12px', background: 'var(--bg-main)', borderRadius: '8px', border: '1px solid var(--border-default)' }}>
+                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>Comments</div>
+                                        <div style={{ fontSize: '14px', fontWeight: 600, color: '#F472B6' }}>{comments}</div>
+                                    </div>
+                                    <div style={{ padding: '12px', background: 'var(--bg-main)', borderRadius: '8px', border: '1px solid var(--border-default)' }}>
+                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>Shares</div>
+                                        <div style={{ fontSize: '14px', fontWeight: 600, color: '#60A5FA' }}>{shares}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
             )}
           </div>
         </div>

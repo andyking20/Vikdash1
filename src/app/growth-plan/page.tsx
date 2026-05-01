@@ -339,15 +339,25 @@ export default function GrowthPlanPage() {
                                     {/* CTA Button */}
                                     <button onClick={() => handleCheckout(plan.id)} disabled={loadingPlan === plan.id}
                                         style={{
-                                            width: '100%', padding: '14px 20px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)',
+                                            width: '100%', padding: '14px 20px', borderRadius: '12px',
+                                            border: `1px solid ${plan.color}80`,
                                             background: '#09090B',
                                             color: '#FFFFFF',
                                             fontWeight: 600, fontSize: '15px', cursor: 'pointer',
-                                            transition: 'all 0.2s', boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                                            transition: 'all 0.2s',
+                                            boxShadow: `0 4px 16px ${plan.color}20, inset 0 0 8px ${plan.color}10`,
                                             marginBottom: '24px',
                                         }}
-                                        onMouseEnter={e => { e.currentTarget.style.background = '#18181B'; }}
-                                        onMouseLeave={e => { e.currentTarget.style.background = '#09090B'; }}
+                                        onMouseEnter={e => {
+                                            e.currentTarget.style.background = '#18181B';
+                                            e.currentTarget.style.boxShadow = `0 6px 20px ${plan.color}40, inset 0 0 12px ${plan.color}20`;
+                                            e.currentTarget.style.borderColor = plan.color;
+                                        }}
+                                        onMouseLeave={e => {
+                                            e.currentTarget.style.background = '#09090B';
+                                            e.currentTarget.style.boxShadow = `0 4px 16px ${plan.color}20, inset 0 0 8px ${plan.color}10`;
+                                            e.currentTarget.style.borderColor = `${plan.color}80`;
+                                        }}
                                         >
                                         {loadingPlan === plan.id ? '⏳ Processing...' : plan.cta}
                                     </button>
