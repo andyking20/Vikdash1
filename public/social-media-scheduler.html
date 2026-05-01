@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-5PPSGHC6');</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Social Media Autopilot — AI-Powered Scheduling & Publishing | VikDash</title>
+<meta name="description" content="Automate your social media with Marko AI. Schedule, generate captions, and publish to Instagram, YouTube, TikTok, Facebook, X & Threads — all from one dashboard.">
+<meta property="og:title" content="Social Media Autopilot — AI Scheduling | VikDash">
+<meta property="og:description" content="Let Marko AI handle your social media. Auto-generate captions, schedule posts, and publish across 7 platforms instantly.">
+<meta property="og:url" content="https://vikdash.com/social-media-scheduler">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.sms-gradient-text{background:linear-gradient(135deg,#FF0000,#FF6B00,#FFD700);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.sms-cta-btn{display:inline-flex;align-items:center;gap:10px;padding:16px 36px;border-radius:14px;background:linear-gradient(135deg,#FF0000,#FF6B00);color:white;font-weight:700;font-size:17px;text-decoration:none;transition:all 0.3s;box-shadow:0 8px 32px rgba(255,0,0,0.3);}
+.sms-cta-btn:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(255,0,0,0.4);}
+.sms-feature-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:32px;transition:all 0.3s;}
+.sms-feature-card:hover{border-color:rgba(255,107,0,0.3);background:rgba(255,255,255,0.05);transform:translateY(-4px);}
+.sms-glow-bg{background:radial-gradient(ellipse 600px 400px at 20% 30%,rgba(255,0,0,0.06) 0%,transparent 70%),radial-gradient(ellipse 500px 350px at 80% 60%,rgba(255,107,0,0.04) 0%,transparent 70%),radial-gradient(ellipse 400px 300px at 50% 50%,rgba(255,215,0,0.025) 0%,transparent 70%);}
+.sms-platform-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border-radius:99px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);font-size:14px;font-weight:600;transition:all 0.2s;}
+.sms-platform-badge:hover{border-color:rgba(255,255,255,0.2);transform:scale(1.05);}
+.marko-chat-bubble{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:20px 24px;position:relative;}
+.marko-chat-bubble::before{content:'';position:absolute;bottom:-8px;left:24px;width:16px;height:16px;background:rgba(255,255,255,0.04);border-right:1px solid rgba(255,255,255,0.1);border-bottom:1px solid rgba(255,255,255,0.1);transform:rotate(45deg);}
+.sms-step{counter-increment:steps;position:relative;}
+.sms-step::before{content:counter(steps);position:absolute;left:-60px;top:0;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#FF0000,#FF6B00);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:white;}
+.sms-steps{counter-reset:steps;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.float-anim{animation:float 3s ease-in-out infinite;}
+@media(max-width:768px){.sms-step::before{left:0;position:relative;margin-bottom:12px;}.sms-steps .sms-step{padding-left:0;}}
+</style>
+</head>
+<body class="bg-[#050505] text-white font-sans overflow-x-hidden">
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5PPSGHC6" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+<!-- HEADER -->
+<header class="fixed top-0 left-0 w-full z-50 bg-[#050505]/80 backdrop-blur-md border-b border-white/5">
+<div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+<a href="/" class="flex items-center gap-2 group"><img src="logo.png" alt="VikDash" class="w-10 h-10 object-contain"><div class="font-semibold text-xl">VikDash</div></a>
+<nav class="hidden lg:flex items-center gap-8">
+<a href="https://vikdash.com/features" class="text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors">Features</a>
+<a href="https://vikdash.com/marko-ai" class="text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors inline-flex items-center gap-1">Marko AI <iconify-icon icon="lucide:sparkles" class="text-xs" style="color:#833AB4"></iconify-icon></a>
+<a href="https://vikdash.com/#experience" class="text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors">Experience</a>
+<a href="https://vikdash.com/pricing" class="text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors">Pricing</a>
+</nav>
+<div class="flex items-center gap-3">
+<a href="https://www.vikdash.com/login" class="hidden md:inline-flex h-10 px-4 rounded-lg text-sm font-medium text-white hover:text-[#9CA3AF] transition-colors items-center">Login</a>
+<a href="https://www.vikdash.com/login" class="inline-flex h-10 px-5 rounded-lg bg-[#FF2A2A] hover:bg-[#ff4444] text-white text-sm font-semibold items-center justify-center shadow-[0_0_18px_rgba(255,42,42,0.30)] transition-all">Start Free</a>
+</div>
+</div>
+</header>
+
+<main class="pt-28 pb-20 px-6">
+<div class="max-w-6xl mx-auto">
+
+<!-- ═══ HERO ═══ -->
+<section class="text-center mb-24">
+<div class="mb-8">
+<span class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest" style="background:rgba(255,107,0,0.1);border:1px solid rgba(255,107,0,0.2);color:#FF6B00;">
+<iconify-icon icon="lucide:zap"></iconify-icon> AI-Powered • 7 Platforms Supported
+</span>
+</div>
+
+<!-- Platform Icons -->
+<div class="flex flex-wrap justify-center gap-3 mb-10">
+<span class="sms-platform-badge"><iconify-icon icon="mdi:instagram" style="color:#E1306C;font-size:20px"></iconify-icon> Instagram</span>
+<span class="sms-platform-badge"><iconify-icon icon="mdi:youtube" style="color:#FF0000;font-size:20px"></iconify-icon> YouTube</span>
+<span class="sms-platform-badge"><iconify-icon icon="mdi:linkedin" style="color:#0A66C2;font-size:20px"></iconify-icon> LinkedIn</span>
+<span class="sms-platform-badge"><iconify-icon icon="ic:baseline-tiktok" style="color:#00F2EA;font-size:20px"></iconify-icon> TikTok</span>
+<span class="sms-platform-badge"><iconify-icon icon="mdi:facebook" style="color:#1877F2;font-size:20px"></iconify-icon> Facebook</span>
+<span class="sms-platform-badge"><iconify-icon icon="ri:twitter-x-fill" style="color:white;font-size:18px"></iconify-icon> X</span>
+<span class="sms-platform-badge"><iconify-icon icon="ri:threads-fill" style="color:white;font-size:18px"></iconify-icon> Threads</span>
+</div>
+
+<h1 class="text-5xl md:text-7xl font-black tracking-tight mb-6 leading-tight">
+Your Social Media<br>
+<span class="sms-gradient-text">On Autopilot</span>
+</h1>
+
+<p class="text-xl text-[#9CA3AF] leading-relaxed max-w-3xl mx-auto mb-10">
+Plan, generate captions, and publish posts automatically across all your social media platforms.
+Just tell <strong class="text-white">Marko AI</strong> what to post — and it handles the rest.
+</p>
+
+<a href="https://www.vikdash.com/login" class="sms-cta-btn">
+Start 7-Day Free Trial <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+</a>
+</section>
+
+<!-- ═══ MARKO AI SHOWCASE ═══ -->
+<section class="mb-24 sms-glow-bg rounded-3xl p-10 md:p-16" style="border:1px solid rgba(255,255,255,0.06);">
+<div class="text-center mb-12">
+<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-4" style="background:rgba(255,0,0,0.1);border:1px solid rgba(255,0,0,0.2);color:#FF2A2A;">
+<iconify-icon icon="lucide:sparkles"></iconify-icon> MVP Feature
+</span>
+<h2 class="text-4xl font-bold mb-4">Just Ask <span class="sms-gradient-text">Marko AI</span></h2>
+<p class="text-[#9CA3AF] max-w-2xl mx-auto text-lg">Stop manually juggling multiple platforms. Simply tell Marko what you want to post, and your AI marketing agent schedules and publishes it for you — across every connected platform.</p>
+</div>
+
+<div class="max-w-3xl mx-auto space-y-6">
+<!-- User message -->
+<div class="flex items-start gap-4 justify-end">
+<div class="bg-gradient-to-br from-[#FF2A2A]/15 to-[#FF6B00]/10 border border-[#FF2A2A]/20 rounded-2xl p-5 max-w-lg">
+<p class="text-white text-sm leading-relaxed">"Hey Marko, schedule this product launch video to Instagram, TikTok and Facebook tomorrow at 10am. Use an engaging caption with relevant hashtags."</p>
+</div>
+<div class="w-10 h-10 rounded-full bg-white/10 border border-white/10 flex items-center justify-center flex-shrink-0">
+<iconify-icon icon="lucide:user" class="text-white"></iconify-icon>
+</div>
+</div>
+
+<!-- Marko response -->
+<div class="flex items-start gap-4">
+<div class="w-10 h-10 rounded-full flex-shrink-0 overflow-hidden">
+<img src="icons/marko-logo.png" alt="Marko AI" class="w-full h-full object-contain">
+</div>
+<div class="bg-white/[0.04] border border-white/10 rounded-2xl p-5 max-w-lg">
+<p class="text-white text-sm leading-relaxed mb-3">Done! I've scheduled your product launch video:</p>
+<div class="space-y-2 text-sm">
+<div class="flex items-center gap-2 text-[#9CA3AF]"><iconify-icon icon="mdi:instagram" style="color:#E1306C"></iconify-icon> <span>Instagram — Tomorrow, 10:00 AM</span> <span class="ml-auto text-green-400 text-xs font-semibold">✓ Scheduled</span></div>
+<div class="flex items-center gap-2 text-[#9CA3AF]"><iconify-icon icon="ic:baseline-tiktok" style="color:#00F2EA"></iconify-icon> <span>TikTok — Tomorrow, 10:00 AM</span> <span class="ml-auto text-green-400 text-xs font-semibold">✓ Scheduled</span></div>
+<div class="flex items-center gap-2 text-[#9CA3AF]"><iconify-icon icon="mdi:facebook" style="color:#1877F2"></iconify-icon> <span>Facebook — Tomorrow, 10:00 AM</span> <span class="ml-auto text-green-400 text-xs font-semibold">✓ Scheduled</span></div>
+</div>
+<p class="text-[#9CA3AF] text-xs mt-3">Caption: "The wait is over 🚀 Our newest product is here..." <span class="text-white">#LaunchDay #NewProduct</span></p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ═══ KEY FEATURES ═══ -->
+<section class="mb-24">
+<h2 class="text-4xl font-bold text-center mb-4">Everything You Need to <span class="sms-gradient-text">Dominate Social</span></h2>
+<p class="text-[#9CA3AF] text-center mb-14 max-w-2xl mx-auto">From AI-generated captions to multi-platform publishing — VikDash puts your entire social media strategy on autopilot.</p>
+
+<div class="grid md:grid-cols-3 gap-8">
+<div class="sms-feature-card">
+<iconify-icon icon="lucide:bot" class="text-3xl mb-5" style="color:#FF6B00"></iconify-icon>
+<h3 class="text-xl font-bold mb-3">AI Caption Generation</h3>
+<p class="text-[#9CA3AF] text-sm leading-relaxed">Marko AI writes platform-optimized captions with trending hashtags. Edit or approve — your content, your control.</p>
+</div>
+<div class="sms-feature-card">
+<iconify-icon icon="lucide:calendar-clock" class="text-3xl mb-5" style="color:#FFD700"></iconify-icon>
+<h3 class="text-xl font-bold mb-3">Visual Calendar</h3>
+<p class="text-[#9CA3AF] text-sm leading-relaxed">Drag-and-drop scheduling with a beautiful calendar view. See all your planned posts across every platform at a glance.</p>
+</div>
+<div class="sms-feature-card">
+<iconify-icon icon="lucide:send" class="text-3xl mb-5" style="color:#00E676"></iconify-icon>
+<h3 class="text-xl font-bold mb-3">One-Click Multi-Publish</h3>
+<p class="text-[#9CA3AF] text-sm leading-relaxed">Post to Instagram, YouTube, TikTok, Facebook, X, LinkedIn & Threads simultaneously. No more switching between apps.</p>
+</div>
+<div class="sms-feature-card">
+<iconify-icon icon="lucide:image-plus" class="text-3xl mb-5" style="color:#E1306C"></iconify-icon>
+<h3 class="text-xl font-bold mb-3">Media Upload & Preview</h3>
+<p class="text-[#9CA3AF] text-sm leading-relaxed">Upload images, videos, and carousels. Preview exactly how your post will look on each platform before publishing.</p>
+</div>
+<div class="sms-feature-card">
+<iconify-icon icon="lucide:bar-chart-3" class="text-3xl mb-5" style="color:#1DA1F2"></iconify-icon>
+<h3 class="text-xl font-bold mb-3">Post Analytics</h3>
+<p class="text-[#9CA3AF] text-sm leading-relaxed">Track impressions, engagement, and reach for every published post. Know what's working and double down on winning content.</p>
+</div>
+<div class="sms-feature-card">
+<iconify-icon icon="lucide:shield-check" class="text-3xl mb-5" style="color:#7B61FF"></iconify-icon>
+<h3 class="text-xl font-bold mb-3">Secure & Private</h3>
+<p class="text-[#9CA3AF] text-sm leading-relaxed">Enterprise-grade OAuth connections. Your credentials are never stored — we use official platform APIs with encrypted tokens.</p>
+</div>
+</div>
+</section>
+
+<!-- ═══ HOW IT WORKS ═══ -->
+<section class="mb-24 sms-glow-bg rounded-3xl p-10 md:p-16">
+<h2 class="text-4xl font-bold text-center mb-4">How It Works</h2>
+<p class="text-[#9CA3AF] text-center mb-14 max-w-2xl mx-auto">Get your social media on autopilot in 3 simple steps.</p>
+<div class="sms-steps max-w-2xl mx-auto space-y-14">
+<div class="sms-step pl-16 md:pl-20">
+<h3 class="text-2xl font-bold mb-2">Connect Your Platforms</h3>
+<p class="text-[#9CA3AF] leading-relaxed">Link your Instagram, YouTube, TikTok, Facebook, X, LinkedIn, or Threads accounts with secure OAuth. Takes under 30 seconds per platform.</p>
+</div>
+<div class="sms-step pl-16 md:pl-20">
+<h3 class="text-2xl font-bold mb-2">Create or Ask Marko</h3>
+<p class="text-[#9CA3AF] leading-relaxed">Upload your media and write a caption manually — or simply tell Marko AI what you want to post and let it generate everything for you, including hashtags and optimal posting times.</p>
+</div>
+<div class="sms-step pl-16 md:pl-20">
+<h3 class="text-2xl font-bold mb-2">Schedule & Publish</h3>
+<p class="text-[#9CA3AF] leading-relaxed">Pick a date and time, select your platforms, and hit schedule. Marko publishes your post automatically — or post immediately with one click.</p>
+</div>
+</div>
+</section>
+
+<!-- ═══ WHO IS IT FOR ═══ -->
+<section class="mb-24">
+<h2 class="text-4xl font-bold text-center mb-14">Built For <span class="sms-gradient-text">Every Creator</span></h2>
+<div class="grid md:grid-cols-3 gap-8">
+<div class="sms-feature-card">
+<iconify-icon icon="lucide:star" class="text-3xl mb-5" style="color:#FFD700"></iconify-icon>
+<h3 class="text-xl font-bold mb-3">Content Creators</h3>
+<p class="text-[#9CA3AF] text-sm leading-relaxed">Stop spending hours posting manually. Schedule a week's content in minutes and focus on creating, not publishing.</p>
+</div>
+<div class="sms-feature-card">
+<iconify-icon icon="lucide:building" class="text-3xl mb-5" style="color:#1877F2"></iconify-icon>
+<h3 class="text-xl font-bold mb-3">Brands & Businesses</h3>
+<p class="text-[#9CA3AF] text-sm leading-relaxed">Maintain a consistent posting schedule across all channels. Let Marko AI ensure your brand voice stays on point everywhere.</p>
+</div>
+<div class="sms-feature-card">
+<iconify-icon icon="lucide:users" class="text-3xl mb-5" style="color:#00E676"></iconify-icon>
+<h3 class="text-xl font-bold mb-3">Marketing Agencies</h3>
+<p class="text-[#9CA3AF] text-sm leading-relaxed">Manage multiple client accounts from one dashboard. Workspace-level permissions keep every brand's content organized and secure.</p>
+</div>
+</div>
+</section>
+
+<!-- ═══ CTA ═══ -->
+<section class="text-center py-20 rounded-3xl relative overflow-hidden" style="background:linear-gradient(135deg,rgba(255,0,0,0.08),rgba(255,107,0,0.06));">
+<div style="position:absolute;top:-50%;left:50%;transform:translateX(-50%);width:400px;height:300px;background:radial-gradient(circle,rgba(255,0,0,0.1),transparent 70%);pointer-events:none;"></div>
+<img src="logo.png" alt="VikDash" style="width:80px;height:80px;object-fit:contain;margin:0 auto 24px;" class="animate-pulse">
+<h2 class="text-4xl md:text-5xl font-black mb-4">Ready to Go on <span class="sms-gradient-text">Autopilot?</span></h2>
+<p class="text-[#9CA3AF] text-lg mb-8 max-w-xl mx-auto">Put your social media on autopilot with Marko AI. Start your free 7-day trial — no credit card required.</p>
+<a href="https://www.vikdash.com/login" class="sms-cta-btn">
+Start 7-Day Free Trial <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+</a>
+</section>
+
+</div>
+</main>
+
+<!-- FOOTER -->
+<footer class="pt-20 pb-10 border-t border-white/5 bg-[#050505]">
+<div class="max-w-7xl mx-auto px-6">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-12 mb-16 px-4 md:px-0">
+<div><h4 class="text-white font-semibold mb-6">Product</h4><ul class="space-y-4 text-sm text-[#9CA3AF]"><li><a href="https://vikdash.com/features" class="hover:text-white transition-colors">Features</a></li><li><a href="https://vikdash.com/marko-ai" class="hover:text-white transition-colors">Marko AI</a></li><li><a href="https://vikdash.com/social-media-scheduler" class="hover:text-white transition-colors text-[#FF6B00]">Social Media Autopilot</a></li><li><a href="https://vikdash.com/social-score" class="hover:text-white transition-colors">Social Score</a></li><li><a href="https://vikdash.com/automated-reports" class="hover:text-white transition-colors">Automated Reports</a></li><li><a href="https://vikdash.com/workspaces" class="hover:text-white transition-colors">Workspaces</a></li></ul></div>
+<div><h4 class="text-white font-semibold mb-6">Company</h4><ul class="space-y-4 text-sm text-[#9CA3AF]"><li><a href="https://vikdash.com/about" class="hover:text-white transition-colors">About</a></li><li><a href="https://vikdash.com/blog" class="hover:text-white transition-colors">Blog</a></li><li><a href="https://www.vikdash.com/contact-us" class="hover:text-white transition-colors">Contact Us</a></li></ul></div>
+<div><h4 class="text-white font-semibold mb-6">Resources</h4><ul class="space-y-4 text-sm text-[#9CA3AF]"><li><a href="https://vikdash.com/documentation" class="hover:text-white transition-colors">Documentation</a></li><li><a href="https://vikdash.com/api-docs" class="hover:text-white transition-colors">API Docs</a></li><li><a href="https://vikdash.com/help-center" class="hover:text-white transition-colors">Help Center</a></li></ul></div>
+<div><h4 class="text-white font-semibold mb-6">Legal</h4><ul class="space-y-4 text-sm text-[#9CA3AF]"><li><a href="https://www.vikdash.com/privacy-policy" class="hover:text-white transition-colors">Privacy Policy</a></li><li><a href="https://www.vikdash.com/terms-of-service" class="hover:text-white transition-colors">Terms of Service</a></li><li><a href="https://www.vikdash.com/refund-policy" class="hover:text-white transition-colors">Refund Policy</a></li></ul></div>
+</div>
+<div class="pt-12 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-8">
+<div class="flex items-center gap-3"><img src="logo.png" alt="VikDash" class="w-8 h-8 object-contain"><div><div class="font-semibold text-white">VikDash</div><div class="text-xs text-[#9CA3AF]">© 2026 VikDash. All rights reserved.</div></div></div>
+</div>
+</div>
+</footer>
+</body>
+</html>
