@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { InstagramIcon, YouTubeIcon, TikTokIcon, FacebookIcon, XTwitterIcon } from '@/components/PlatformIcons';
 
 // Note: metadata is exported from a separate file (metadata.ts) since this is a client component
 
@@ -50,10 +51,25 @@ const CONTAIN_SLIDES = new Set([11]);
 
 /* ─── Slide 6: Social Media Autopilot ─── */
 function AutopilotSlide() {
+  const LinkedInIcon = ({size=18}: {size?: number}) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="#0A66C2">
+      <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+    </svg>
+  );
+  const ThreadsIcon = ({size=18}: {size?: number}) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="white">
+      <path d="M14.167 11.583c-.056 1.24-.939 2.213-2.177 2.213-1.22 0-2.156-.964-2.156-2.213 0-1.252.946-2.217 2.156-2.217.812 0 1.46.404 1.844 1.042.084-.186.133-.395.133-.612 0-.898-.727-1.63-1.628-1.63-.899 0-1.628.733-1.628 1.63 0 .899.729 1.63 1.628 1.63.338 0 .652-.106.913-.287.203.492.699.832 1.264.832.754 0 1.364-.61 1.364-1.364 0-.753-.61-1.364-1.364-1.364-.347 0-.663.133-.904.351-.258-.534-.793-.895-1.407-.895-.863 0-1.562.7-1.562 1.562 0 .864.7 1.563 1.562 1.563.351 0 .673-.115.937-.312.267.385.705.627 1.197.627 1.24 0 2.246-1.006 2.246-2.246 0-1.238-1.006-2.245-2.246-2.245-.939 0-1.744.577-2.069 1.391-.153-.835-.747-1.491-1.525-1.745a3.175 3.175 0 0 0 .42-1.597c0-1.754-1.425-3.18-3.18-3.18S3.62 4.417 3.62 6.17c0 1.756 1.424 3.18 3.18 3.18.892 0 1.71-.383 2.266-1 1.011 0 1.942.42 2.613 1.104.773.784 1.26 1.878 1.26 3.084 0 2.404-1.95 4.353-4.353 4.353-2.4 0-4.353-1.95-4.353-4.353 0-2.4 1.953-4.354 4.353-4.354.764 0 1.49.198 2.12.551.155-.837.747-1.492 1.525-1.745a3.175 3.175 0 0 0-.42-1.597c0-1.754 1.425-3.18 3.18-3.18S18 4.417 18 6.17c0 1.756-1.424 3.18-3.18 3.18-.892 0-1.71-.383-2.266-1-1.011 0-1.942-.42-2.613-1.104-.773-.784-1.26-1.878-1.26-3.084 0-2.404 1.95-4.353 4.353-4.353 2.4 0 4.353 1.95 4.353 4.353 0 2.4-1.953 4.354-4.354 4.354Z"/>
+    </svg>
+  );
+
   const platforms = [
-    { name:'Instagram', color:'#E1306C' }, { name:'YouTube', color:'#FF0000' },
-    { name:'LinkedIn', color:'#0A66C2' }, { name:'TikTok', color:'#000' },
-    { name:'Facebook', color:'#1877F2' }, { name:'X (Twitter)', color:'#000' }, { name:'Threads', color:'#000' },
+    { name:'Instagram', icon: <InstagramIcon size={18} /> },
+    { name:'YouTube', icon: <YouTubeIcon size={18} /> },
+    { name:'LinkedIn', icon: <LinkedInIcon size={18} /> },
+    { name:'TikTok', icon: <TikTokIcon size={18} /> },
+    { name:'Facebook', icon: <FacebookIcon size={18} /> },
+    { name:'X', icon: <XTwitterIcon size={18} /> },
+    { name:'Threads', icon: <ThreadsIcon size={18} /> },
   ];
   return (
     <div style={{ width:'100%', height:'100%', background:'#faf8f5', display:'flex', flexDirection:'column', fontFamily:'Georgia, serif', padding:'3.5% 5.5%', boxSizing:'border-box', overflow:'hidden' }}>
@@ -69,10 +85,10 @@ function AutopilotSlide() {
         Plan, generate captions, and publish posts automatically across all your connected platforms. Powered by <strong style={{ color:'#1a1a1a' }}>Marko AI</strong> — your intelligent marketing agent.
       </p>
       {/* Platform row */}
-      <div style={{ display:'flex', gap:'18px', flexWrap:'wrap', marginBottom:'20px' }}>
+      <div style={{ display:'flex', gap:'12px', flexWrap:'wrap', marginBottom:'24px' }}>
         {platforms.map(p => (
-          <span key={p.name} style={{ display:'flex', alignItems:'center', gap:'7px', fontSize:'clamp(13px, 1.3vw, 16px)', fontWeight:600, color:'#333' }}>
-            <span style={{ width:'12px', height:'12px', borderRadius:'50%', background: p.color, display:'inline-block', flexShrink:0 }} />
+          <span key={p.name} style={{ display:'flex', alignItems:'center', gap:'8px', fontSize:'clamp(13px, 1.3vw, 16px)', fontWeight:600, color:'#fff', background:'#1a1a1a', padding:'8px 16px', borderRadius:'24px', border:'1px solid #333' }}>
+            {p.icon}
             {p.name}
           </span>
         ))}
@@ -168,7 +184,7 @@ function GrowthPlanSlide() {
             {p.popular && <div style={{ position:'absolute', top:'-14px', left:'50%', transform:'translateX(-50%)', background:'#FF6B35', color:'#fff', fontSize:'clamp(11px, 1vw, 14px)', fontWeight:700, padding:'5px 16px', borderRadius:'14px', whiteSpace:'nowrap' }}>Most Popular</div>}
             <div style={{ color: p.color, fontSize:'clamp(20px, 2vw, 26px)', fontWeight:800, marginBottom:'8px' }}>{p.name}</div>
             <div style={{ display:'flex', alignItems:'baseline', gap:'4px', marginBottom:'12px' }}>
-              <span style={{ fontSize:'clamp(36px, 4vw, 52px)', fontWeight:900, color:'#1a1a1a' }}>{p.price}</span>
+              <span style={{ fontSize:'clamp(42px, 4.5vw, 58px)', fontWeight:900, color:'#1a1a1a', fontFamily:'"Times New Roman", Times, serif', fontVariantNumeric:'lining-nums', letterSpacing:'-1px' }}>{p.price}</span>
               {p.price !== 'Custom' && <span style={{ color:'#999', fontSize:'clamp(14px, 1.2vw, 17px)' }}>/month</span>}
             </div>
             <div style={{ background:'#1a1a1a', color:'#fff', textAlign:'center', padding:'12px', borderRadius:'10px', fontSize:'clamp(13px, 1.2vw, 16px)', fontWeight:600, marginBottom:'14px', cursor:'pointer' }}>{p.btn}</div>
@@ -211,8 +227,8 @@ function TheAskSlide() {
       <div style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'30px', width:'100%', maxWidth:'900px', marginBottom:'40px' }}>
         {allocations.map(a => (
           <div key={a.label} style={{ textAlign:'center' }}>
-            <div style={{ fontSize:'clamp(44px, 6.5vw, 80px)', fontWeight:900, color:'#1a1a1a', lineHeight:1 }}>{a.pct}</div>
-            <div style={{ fontSize:'clamp(14px, 1.5vw, 20px)', fontWeight:700, color:'#333', marginTop:'8px' }}>{a.label}</div>
+            <div style={{ fontSize:'clamp(50px, 7vw, 90px)', fontWeight:900, color:'#1a1a1a', lineHeight:1, fontFamily:'"Times New Roman", Times, serif', fontVariantNumeric:'lining-nums', letterSpacing:'-2px' }}>{a.pct}</div>
+            <div style={{ fontSize:'clamp(15px, 1.6vw, 22px)', fontWeight:700, color:'#333', marginTop:'8px' }}>{a.label}</div>
           </div>
         ))}
       </div>
@@ -220,8 +236,8 @@ function TheAskSlide() {
       <div style={{ display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:'40px', width:'100%', maxWidth:'800px' }}>
         {bottom.map(b => (
           <div key={b.label} style={{ textAlign:'center' }}>
-            <div style={{ fontSize:'clamp(36px, 5.5vw, 68px)', fontWeight:900, color:'#1a1a1a', lineHeight:1 }}>{b.val}</div>
-            <div style={{ fontSize:'clamp(14px, 1.5vw, 20px)', fontWeight:600, color:'#555', marginTop:'8px' }}>{b.label}</div>
+            <div style={{ fontSize:'clamp(42px, 6vw, 76px)', fontWeight:900, color:'#1a1a1a', lineHeight:1, fontFamily:'"Times New Roman", Times, serif', fontVariantNumeric:'lining-nums', letterSpacing:'-2px' }}>{b.val}</div>
+            <div style={{ fontSize:'clamp(15px, 1.6vw, 22px)', fontWeight:600, color:'#555', marginTop:'8px' }}>{b.label}</div>
           </div>
         ))}
       </div>
