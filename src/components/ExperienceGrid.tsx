@@ -84,64 +84,7 @@ export default function ExperienceGrid() {
                         </div>
                     </article>
 
-                    {/* ========= WINDOW 2: Social Score ========= */}
-                    <article className="glow-window" data-glow="">
-                        <div className="glow-inner glass-panel rounded-3xl p-6">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-xl bg-[#FFD700]/15 border border-[#FFD700]/25 flex items-center justify-center shadow-[0_0_18px_rgba(255,215,0,0.22)]">
-                                        <iconify-icon icon="lucide:star" className="text-[#FFD700] text-xl"></iconify-icon>
-                                    </div>
-                                    <div>
-                                        <div className="text-sm font-semibold text-white">Social Score</div>
-                                        <div className="text-xs text-[#9CA3AF]">Global ranking & influence</div>
-                                    </div>
-                                </div>
-                                <span className="text-xs px-2.5 py-1 rounded-full text-green-400 font-bold" style={{background:'rgba(0,230,118,0.1)',border:'1px solid rgba(0,230,118,0.25)'}}>FREE</span>
-                            </div>
 
-                            <div className="mt-5 rounded-2xl bg-[#0b0b0b] border border-white/10 p-4">
-                                <div className="text-xs font-bold mb-1" style={{color:'#FF6B00'}}>Your Score</div>
-                                <div className="flex items-center justify-between mb-3">
-                                    <div className="text-[10px] text-[#9CA3AF]">Out of 100 on 5 platforms</div>
-                                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-400/15 text-green-400 border border-green-400/20 font-bold">TOP 10%</span>
-                                </div>
-
-                                <div className="flex justify-center my-4">
-                                    <div className="relative w-[120px] h-[120px]">
-                                        <svg viewBox="0 0 120 120" width="120" height="120">
-                                            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
-                                            <circle cx="60" cy="60" r="52" fill="none" strokeWidth="8" strokeLinecap="round" strokeDasharray="255 327" transform="rotate(-90 60 60)" style={{stroke:'url(#ssGrad)'}} />
-                                            <defs><linearGradient id="ssGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#FF0000"/><stop offset="50%" stopColor="#FF6B00"/><stop offset="100%" stopColor="#FFD700"/></linearGradient></defs>
-                                        </svg>
-                                        <div className="absolute inset-0 flex items-center justify-center">
-                                            <span className="text-3xl font-black" style={{background:'linear-gradient(135deg,#FF0000,#FF6B00,#FFD700)',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent'}}>78</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-2 mt-2">
-                                    <div className="rounded-xl bg-white/5 border border-white/10 p-3">
-                                        <div className="text-[10px] text-[#9CA3AF]">Strongest Platform</div>
-                                        <div className="text-sm font-semibold text-white flex items-center gap-1"><iconify-icon icon="mdi:youtube" style={{color:'#FF0000',fontSize:'14px'}}></iconify-icon> YouTube (85)</div>
-                                    </div>
-                                    <div className="rounded-xl bg-white/5 border border-white/10 p-3">
-                                        <div className="text-[10px] text-[#9CA3AF]">Influence Tier</div>
-                                        <div className="text-sm font-semibold text-white flex items-center gap-1"><iconify-icon icon="lucide:trophy" style={{color:'#FFD700',fontSize:'14px'}}></iconify-icon> Gold Badge</div>
-                                    </div>
-                                </div>
-
-                                <a href="/social-score" className="mt-3 w-full h-11 rounded-xl font-semibold transition-all flex items-center justify-center gap-2 text-white text-sm" style={{background:'linear-gradient(135deg,#FF0000,#FF6B00)',boxShadow:'0 4px 20px rgba(255,0,0,0.25)'}}>
-                                    Calculate My Score <iconify-icon icon="lucide:arrow-right"></iconify-icon>
-                                </a>
-                            </div>
-
-                            <h3 className="mt-6 text-2xl font-semibold tracking-tight text-white">Compare & Analyze Influence</h3>
-                            <p className="mt-2 text-[#9CA3AF]">
-                                Calculate your global social ranking, benchmark against competitors, and generate beautiful score cards to prove your brand value.
-                            </p>
-                        </div>
-                    </article>
 
                     {/* ========= WINDOW 3: Public Analyzer ========= */}
                     <article className="glow-window" data-glow="">
@@ -400,11 +343,10 @@ export default function ExperienceGrid() {
                                     </div>
                                 </div>
 
-                                {/* CTA */}
                                 <div className="mt-4">
-                                    <button type="button" className="w-full h-11 rounded-xl bg-white text-black font-semibold hover:bg-gray-200 transition-colors">
+                                    <a href="/login" className="w-full h-11 rounded-xl bg-white text-black font-semibold hover:bg-gray-200 transition-colors flex items-center justify-center">
                                         Create Another Report
-                                    </button>
+                                    </a>
                                 </div>
                             </div>
 
