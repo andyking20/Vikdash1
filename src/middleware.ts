@@ -29,6 +29,11 @@ export function middleware(req: NextRequest) {
         return NextResponse.rewrite(new URL('/social-score.html', req.url));
     }
 
+    // Serve public Social Media Scheduler page for unauthenticated users
+    if (pathname === '/social-media-scheduler' && !hasSession) {
+        return NextResponse.rewrite(new URL('/social-media-scheduler.html', req.url));
+    }
+
     // Public paths and API routes that DO NOT require authentication
     if (
         pathname === '/' || // Allow the landing/hero page
@@ -51,6 +56,7 @@ export function middleware(req: NextRequest) {
         pathname.startsWith('/view/score') || // Public social score share pages (backward compat)
         pathname.startsWith('/social-score/share') || // New public social score share pages
         pathname === '/social-score' || // Public social score feature page
+        pathname === '/social-media-scheduler' || // Public social media scheduler page
         pathname.startsWith('/workspaces') ||
         pathname.startsWith('/docs') || // Public scheduling documentation
         pathname.startsWith('/documentation') ||
