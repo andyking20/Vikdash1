@@ -128,20 +128,20 @@ function AutopilotSlide() {
           <p style={{ color:'#888', fontSize:'clamp(12px, 1.1vw, 15px)', margin:'0 0 14px', lineHeight:1.4 }}>
             AI-generated captions to multi-platform publishing — your entire social media strategy on autopilot.
           </p>
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px', flex:1 }}>
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'12px', flex:1 }}>
             {[
-              { t:'AI Caption Generation', d:'Platform-optimized captions with trending hashtags, generated instantly.' },
-              { t:'Visual Calendar', d:'Drag-and-drop scheduling across every platform at a glance.' },
-              { t:'One-Click Multi-Publish', d:'Post to all 7 platforms simultaneously — no switching.' },
-              { t:'Media Upload & Preview', d:'Upload images, videos, carousels. Preview before publishing.' },
-              { t:'Post Analytics', d:'Track impressions, engagement, and reach for every post.' },
-              { t:'Image Generation', d:'AI-powered image creation for social posts, stories, and ads.' },
-              { t:'Video Generation', d:'Generate short-form videos with AI for Reels, Shorts & TikTok.' },
-              { t:'Secure & Private', d:'Enterprise-grade OAuth. Official APIs with encrypted tokens.' },
+              { t:'AI Caption Generation', d:'Platform-optimized captions with trending hashtags, generated instantly. Marko AI analyzes your brand voice to craft engaging copy tailored for each audience. Never struggle with writer\'s block again.' },
+              { t:'Visual Calendar', d:'Drag-and-drop scheduling across every platform at a glance. Easily visualize your entire content strategy for the month and reschedule posts instantly to maintain a consistent presence.' },
+              { t:'One-Click Multi-Publish', d:'Post to all 7 platforms simultaneously — no switching between tabs. VikDash automatically formats your content to meet the unique requirements of Instagram, TikTok, LinkedIn, and more.' },
+              { t:'Media Upload & Preview', d:'Upload images, videos, and carousels. Preview exactly how your content will look on each platform before hitting publish. Ensure perfect cropping and layout every time.' },
+              { t:'Post Analytics', d:'Track impressions, engagement, and reach for every post in real-time. Identify your highest-performing content and optimize your future strategy based on actionable data insights.' },
+              { t:'Image Generation', d:'AI-powered image creation for social posts, stories, and ads. Generate stunning, brand-aligned visuals from simple text prompts. Say goodbye to expensive stock photos.' },
+              { t:'Video Generation', d:'Generate dynamic short-form videos with AI tailored for Reels, Shorts, and TikTok. Transform text or static images into viral-ready video content that commands attention.' },
+              { t:'Secure & Private', d:'Enterprise-grade OAuth ensures your social accounts remain completely safe. We use official, approved APIs with end-to-end encrypted tokens. Your credentials are never stored.' },
             ].map(f => (
-              <div key={f.t} style={{ background:'#fff', border:'1px solid #e5e2dc', borderRadius:'10px', padding:'12px 14px' }}>
-                <div style={{ fontSize:'clamp(12px, 1.2vw, 16px)', fontWeight:700, color:'#1a1a1a', marginBottom:'4px' }}>{f.t}</div>
-                <div style={{ fontSize:'clamp(10px, 1vw, 13px)', color:'#777', lineHeight:1.4 }}>{f.d}</div>
+              <div key={f.t} style={{ background:'#fff', border:'1px solid #e5e2dc', borderRadius:'12px', padding:'16px 20px', display:'flex', flexDirection:'column' }}>
+                <div style={{ fontSize:'clamp(14px, 1.4vw, 19px)', fontWeight:800, color:'#1a1a1a', marginBottom:'6px' }}>{f.t}</div>
+                <div style={{ fontSize:'clamp(12px, 1.2vw, 16px)', color:'#555', lineHeight:1.5 }}>{f.d}</div>
               </div>
             ))}
           </div>
