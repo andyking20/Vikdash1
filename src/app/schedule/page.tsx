@@ -268,6 +268,12 @@ export default function SchedulePage() {
                 onCreatePost={handleCreatePost}
                 selectedChannelIds={selectedChannelIds}
                 onToggleChannel={handleToggleChannel}
+                onAddPlatformClick={() => {
+                  if (!hasSchedulerAccess) {
+                    setShowSubscribeModal(true);
+                    return false;
+                  }
+                }}
               />
             </div>
 

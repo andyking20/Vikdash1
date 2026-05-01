@@ -336,27 +336,19 @@ export default function GrowthPlanPage() {
 
                                     <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '16px', lineHeight: '1.5' }}>{plan.description}</p>
 
-                                    {/* Report Highlight Badge */}
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 16px', borderRadius: '12px', background: `${plan.color}08`, border: `1px solid ${plan.color}20`, marginBottom: '16px' }}>
-                                        <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: plan.gradient, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', flexShrink: 0 }}>
-                                            📊
-                                        </div>
-                                        <div>
-                                            <div style={{ fontSize: '14px', fontWeight: 700, color: plan.color }}>{plan.reportLimit} Reports</div>
-                                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>per billing month</div>
-                                        </div>
-                                    </div>
-
                                     {/* CTA Button */}
                                     <button onClick={() => handleCheckout(plan.id)} disabled={loadingPlan === plan.id}
                                         style={{
-                                            width: '100%', padding: '14px 20px', borderRadius: '12px', border: 'none',
-                                            background: plan.highlight ? plan.gradient : `${plan.color}12`,
-                                            color: plan.highlight ? 'white' : plan.color,
-                                            fontWeight: 700, fontSize: '15px', cursor: 'pointer',
-                                            transition: 'all 0.2s', boxShadow: plan.highlight ? `0 4px 16px ${plan.color}30` : 'none',
-                                            marginBottom: '16px',
-                                        }}>
+                                            width: '100%', padding: '14px 20px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)',
+                                            background: '#09090B',
+                                            color: '#FFFFFF',
+                                            fontWeight: 600, fontSize: '15px', cursor: 'pointer',
+                                            transition: 'all 0.2s', boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                                            marginBottom: '24px',
+                                        }}
+                                        onMouseEnter={e => { e.currentTarget.style.background = '#18181B'; }}
+                                        onMouseLeave={e => { e.currentTarget.style.background = '#09090B'; }}
+                                        >
                                         {loadingPlan === plan.id ? '⏳ Processing...' : plan.cta}
                                     </button>
 

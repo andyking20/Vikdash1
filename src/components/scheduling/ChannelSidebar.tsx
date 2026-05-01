@@ -19,10 +19,11 @@ interface ChannelSidebarProps {
   onCreatePost: () => void;
   selectedChannelIds: string[];
   onToggleChannel: (id: string) => void;
+  onAddPlatformClick?: () => boolean | void; // Return false to prevent default behavior
 }
 
 export default function ChannelSidebar({
-  channels, onAddChannel, onRemoveChannel, onCreatePost, selectedChannelIds, onToggleChannel,
+  channels, onAddChannel, onRemoveChannel, onCreatePost, selectedChannelIds, onToggleChannel, onAddPlatformClick
 }: ChannelSidebarProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [addStep, setAddStep] = useState<'select' | 'details'>('select');
@@ -152,7 +153,13 @@ export default function ChannelSidebar({
 
         {/* Action Buttons */}
         <div style={{ padding: '12px', borderTop: '1px solid var(--border-default)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <button onClick={() => setShowAddModal(true)} style={{
+          <button onClick={() => {
+            if (onAddPlatformClick) {
+              const result = onAddPlatformClick();
+              if (result === false) return;
+            }
+            setShowAddModal(true);
+          }} style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
             padding: '10px', borderRadius: '8px', border: '1px solid var(--border-default)',
             background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: '12px',
