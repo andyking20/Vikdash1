@@ -56,76 +56,76 @@ function AutopilotSlide() {
     { name:'Facebook', color:'#1877F2' }, { name:'X (Twitter)', color:'#000' }, { name:'Threads', color:'#000' },
   ];
   return (
-    <div style={{ width:'100%', height:'100%', background:'#faf8f5', display:'flex', flexDirection:'column', fontFamily:'Georgia, serif', padding:'3% 5%', boxSizing:'border-box', overflow:'hidden' }}>
+    <div style={{ width:'100%', height:'100%', background:'#faf8f5', display:'flex', flexDirection:'column', fontFamily:'Georgia, serif', padding:'3.5% 5.5%', boxSizing:'border-box', overflow:'hidden' }}>
       {/* Section tag */}
-      <div style={{ marginBottom:'6px' }}>
-        <span style={{ color:'#FF6B35', fontSize:'clamp(10px, 1vw, 13px)', fontWeight:700, letterSpacing:'2px', textTransform:'uppercase' }}>SOCIAL MEDIA AUTOPILOT</span>
+      <div style={{ marginBottom:'8px' }}>
+        <span style={{ color:'#7B4BB8', fontSize:'clamp(13px, 1.4vw, 16px)', fontWeight:700, letterSpacing:'2.5px', textTransform:'uppercase' }}>SOCIAL MEDIA AUTOPILOT</span>
       </div>
       {/* Main heading */}
-      <h1 style={{ fontSize:'clamp(26px, 3.8vw, 50px)', fontWeight:800, color:'#1a1a1a', margin:'0 0 4px', lineHeight:1.15 }}>
+      <h1 style={{ fontSize:'clamp(36px, 5vw, 62px)', fontWeight:800, color:'#1a1a1a', margin:'0 0 8px', lineHeight:1.1 }}>
         Your Social Media, <span style={{ color:'#FF6B35' }}>On Autopilot</span>
       </h1>
-      <p style={{ color:'#555', fontSize:'clamp(11px, 1.2vw, 16px)', margin:'0 0 14px', maxWidth:'700px', lineHeight:1.5 }}>
+      <p style={{ color:'#555', fontSize:'clamp(15px, 1.6vw, 20px)', margin:'0 0 16px', maxWidth:'850px', lineHeight:1.5 }}>
         Plan, generate captions, and publish posts automatically across all your connected platforms. Powered by <strong style={{ color:'#1a1a1a' }}>Marko AI</strong> — your intelligent marketing agent.
       </p>
       {/* Platform row */}
-      <div style={{ display:'flex', gap:'12px', flexWrap:'wrap', marginBottom:'16px' }}>
+      <div style={{ display:'flex', gap:'18px', flexWrap:'wrap', marginBottom:'20px' }}>
         {platforms.map(p => (
-          <span key={p.name} style={{ display:'flex', alignItems:'center', gap:'5px', fontSize:'clamp(10px, 0.9vw, 13px)', fontWeight:600, color:'#333' }}>
-            <span style={{ width:'10px', height:'10px', borderRadius:'50%', background: p.color, display:'inline-block', flexShrink:0 }} />
+          <span key={p.name} style={{ display:'flex', alignItems:'center', gap:'7px', fontSize:'clamp(13px, 1.3vw, 16px)', fontWeight:600, color:'#333' }}>
+            <span style={{ width:'12px', height:'12px', borderRadius:'50%', background: p.color, display:'inline-block', flexShrink:0 }} />
             {p.name}
           </span>
         ))}
       </div>
       {/* Two column layout */}
-      <div style={{ display:'flex', gap:'3%', flex:1, minHeight:0 }}>
+      <div style={{ display:'flex', gap:'4%', flex:1, minHeight:0 }}>
         {/* Left: Just Ask Marko AI */}
-        <div style={{ flex:'1 1 48%', display:'flex', flexDirection:'column' }}>
-          <h2 style={{ fontSize:'clamp(18px, 2.4vw, 32px)', fontWeight:800, color:'#1a1a1a', margin:'0 0 6px' }}>
+        <div style={{ flex:'1 1 46%', display:'flex', flexDirection:'column' }}>
+          <h2 style={{ fontSize:'clamp(24px, 3.2vw, 42px)', fontWeight:800, color:'#1a1a1a', margin:'0 0 8px' }}>
             Just Ask <span style={{ color:'#FF6B35' }}>Marko AI</span>
           </h2>
-          <p style={{ color:'#666', fontSize:'clamp(9px, 0.95vw, 13px)', margin:'0 0 12px', lineHeight:1.5 }}>
-            Stop manually juggling multiple platforms. Simply tell Marko what you want to post, and your AI marketing agent schedules and publishes it for you.
+          <p style={{ color:'#666', fontSize:'clamp(13px, 1.3vw, 17px)', margin:'0 0 14px', lineHeight:1.5 }}>
+            Stop manually juggling multiple platforms. Simply tell Marko what you want to post, and your AI marketing agent schedules and publishes it for you — across every connected platform.
           </p>
           {/* Chat example */}
-          <div style={{ background:'#fff', border:'1px solid #e5e2dc', borderRadius:'12px', padding:'14px 16px', marginBottom:'10px' }}>
-            <div style={{ background:'linear-gradient(135deg, #FF6B35, #FF8C42)', borderRadius:'8px', padding:'10px 14px', marginBottom:'10px' }}>
-              <p style={{ color:'#fff', fontSize:'clamp(9px, 0.85vw, 12px)', margin:0, lineHeight:1.5, fontStyle:'italic' }}>
+          <div style={{ background:'#fff', border:'1px solid #e5e2dc', borderRadius:'14px', padding:'18px 20px', flex:1 }}>
+            <div style={{ background:'linear-gradient(135deg, #FF6B35, #FF8C42)', borderRadius:'10px', padding:'14px 18px', marginBottom:'14px' }}>
+              <p style={{ color:'#fff', fontSize:'clamp(12px, 1.2vw, 16px)', margin:0, lineHeight:1.5, fontStyle:'italic' }}>
                 &ldquo;Hey Marko, schedule this product launch video to Instagram, TikTok and Facebook tomorrow at 10am. Use an engaging caption with relevant hashtags.&rdquo;
               </p>
             </div>
-            <p style={{ fontSize:'clamp(9px, 0.85vw, 12px)', fontWeight:700, color:'#1a1a1a', margin:'0 0 6px' }}>Done! I&apos;ve scheduled your product launch video:</p>
+            <p style={{ fontSize:'clamp(13px, 1.2vw, 16px)', fontWeight:700, color:'#1a1a1a', margin:'0 0 10px' }}>Done! I&apos;ve scheduled your product launch video:</p>
             {[{p:'Instagram',c:'#E1306C'},{p:'TikTok',c:'#000'},{p:'Facebook',c:'#1877F2'}].map(x => (
-              <div key={x.p} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'3px 0' }}>
-                <span style={{ color:'#333', fontSize:'clamp(8px, 0.8vw, 11px)' }}><span style={{ color:x.c, marginRight:'5px', fontSize:'8px' }}>●</span>{x.p} — Tomorrow, 10:00 AM</span>
-                <span style={{ color:'#4CAF50', fontSize:'clamp(8px, 0.75vw, 10px)', fontWeight:600 }}>✓ Scheduled</span>
+              <div key={x.p} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'5px 0' }}>
+                <span style={{ color:'#333', fontSize:'clamp(12px, 1.1vw, 15px)' }}><span style={{ color:x.c, marginRight:'6px' }}>●</span>{x.p} — Tomorrow, 10:00 AM</span>
+                <span style={{ color:'#4CAF50', fontSize:'clamp(11px, 1vw, 14px)', fontWeight:700 }}>✓ Scheduled</span>
               </div>
             ))}
-            <p style={{ color:'#888', fontSize:'clamp(7px, 0.7vw, 9px)', margin:'6px 0 0' }}>Caption: &ldquo;The wait is over 🚀 Our newest product is here...&rdquo; #LaunchDay #NewProduct</p>
+            <p style={{ color:'#888', fontSize:'clamp(11px, 1vw, 14px)', margin:'10px 0 0' }}>Caption: &ldquo;The wait is over 🚀 Our newest product is here...&rdquo; <span style={{ color:'#7B4BB8' }}>#LaunchDay #NewProduct</span></p>
           </div>
         </div>
         {/* Right: Features */}
-        <div style={{ flex:'1 1 48%', display:'flex', flexDirection:'column' }}>
-          <h3 style={{ fontSize:'clamp(16px, 2vw, 26px)', fontWeight:800, color:'#1a1a1a', margin:'0 0 4px' }}>
+        <div style={{ flex:'1 1 50%', display:'flex', flexDirection:'column' }}>
+          <h3 style={{ fontSize:'clamp(22px, 2.8vw, 36px)', fontWeight:800, color:'#1a1a1a', margin:'0 0 6px' }}>
             Everything You Need to <span style={{ color:'#FF4444' }}>Dominate Social</span>
           </h3>
-          <p style={{ color:'#888', fontSize:'clamp(8px, 0.8vw, 11px)', margin:'0 0 10px' }}>
-            From AI-generated captions to multi-platform publishing — VikDash puts your entire social media strategy on autopilot.
+          <p style={{ color:'#888', fontSize:'clamp(12px, 1.1vw, 15px)', margin:'0 0 14px', lineHeight:1.4 }}>
+            AI-generated captions to multi-platform publishing — your entire social media strategy on autopilot.
           </p>
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'8px' }}>
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px', flex:1 }}>
             {[
               { t:'AI Caption Generation', d:'Platform-optimized captions with trending hashtags, generated instantly.' },
               { t:'Visual Calendar', d:'Drag-and-drop scheduling across every platform at a glance.' },
-              { t:'One-Click Multi-Publish', d:'Post to all 7 platforms simultaneously — no more app switching.' },
+              { t:'One-Click Multi-Publish', d:'Post to all 7 platforms simultaneously — no switching.' },
               { t:'Media Upload & Preview', d:'Upload images, videos, carousels. Preview before publishing.' },
-              { t:'Post Analytics', d:'Track impressions, engagement, and reach for every published post.' },
+              { t:'Post Analytics', d:'Track impressions, engagement, and reach for every post.' },
               { t:'Image Generation', d:'AI-powered image creation for social posts, stories, and ads.' },
-              { t:'Video Generation', d:'Generate short-form videos with AI models for Reels, Shorts & TikTok.' },
-              { t:'Secure & Private', d:'Enterprise-grade OAuth. Official platform APIs with encrypted tokens.' },
+              { t:'Video Generation', d:'Generate short-form videos with AI for Reels, Shorts & TikTok.' },
+              { t:'Secure & Private', d:'Enterprise-grade OAuth. Official APIs with encrypted tokens.' },
             ].map(f => (
-              <div key={f.t} style={{ background:'#fff', border:'1px solid #e5e2dc', borderRadius:'8px', padding:'8px 10px' }}>
-                <div style={{ fontSize:'clamp(9px, 0.9vw, 12px)', fontWeight:700, color:'#1a1a1a', marginBottom:'2px' }}>{f.t}</div>
-                <div style={{ fontSize:'clamp(7px, 0.7vw, 10px)', color:'#777', lineHeight:1.35 }}>{f.d}</div>
+              <div key={f.t} style={{ background:'#fff', border:'1px solid #e5e2dc', borderRadius:'10px', padding:'12px 14px' }}>
+                <div style={{ fontSize:'clamp(12px, 1.2vw, 16px)', fontWeight:700, color:'#1a1a1a', marginBottom:'4px' }}>{f.t}</div>
+                <div style={{ fontSize:'clamp(10px, 1vw, 13px)', color:'#777', lineHeight:1.4 }}>{f.d}</div>
               </div>
             ))}
           </div>
@@ -139,39 +139,42 @@ function AutopilotSlide() {
 function GrowthPlanSlide() {
   const plans = [
     { name:'Starter', color:'#FF6B6B', price:'$20', btn:'Get Started',
-      features:['Public Analyzer (40/mo)','Report Downloads (CSV)','Marko File Upload & Extracts','Team Workspace (1 member)','4 connected platforms','60-day data range','4 Social Media Platforms','500 Posts per month','Marko Co-Pilot','Advanced Image Editor','Social Media Calendar'] },
+      features:['Public Analyzer (40/mo)','Report Downloads (CSV)','Marko File Upload & Extracts','Team Workspace (1 member)','4 connected platforms','60-day data range','4 Social Media Platforms','500 Posts/month','Marko Co-Pilot','Advanced Image Editor'] },
     { name:'Basic', color:'#FFB347', price:'$49', btn:'Upgrade to Basic',
-      features:['Public Analyzer (Unlimited)','Report Downloads (CSV, Excel)','Marko File Upload & Extracts','Team Workspace (up to 3)','8 connected platforms','30-day data range','8 Social Media Platforms','Unlimited Posts per month','Unlimited Team Members','Marko Co-Pilot','Advanced Image Editor'] },
+      features:['Public Analyzer (Unlimited)','Report Downloads (CSV, Excel)','Marko File Upload & Extracts','Team Workspace (up to 3)','8 connected platforms','30-day data range','8 Social Media Platforms','Unlimited Posts/month','Unlimited Team Members','Marko Co-Pilot'] },
     { name:'Pro', color:'#AB47BC', price:'$199', btn:'Upgrade to Pro', popular:true,
-      features:['Public Analyzer (Unlimited)','Report Downloads (All formats)','Team Templates (Unlimited)','Team Workspace (up to 10)','Unlimited platforms','2-year data range','Unlimited Social Platforms','Unlimited Posts per month','Unlimited Team Members','Unlimited Image Generation','Marko Co-Pilot'] },
+      features:['Public Analyzer (Unlimited)','Report Downloads (All formats)','Team Templates (Unlimited)','Team Workspace (up to 10)','Unlimited platforms','2-year data range','Unlimited Social Platforms','Unlimited Posts/month','Unlimited Image Generation','Marko Co-Pilot'] },
     { name:'Enterprise', color:'#4FC3F7', price:'Custom', btn:'Contact Sales',
-      features:['Public Analyzer (Unlimited)','Report Downloads (All formats)','Team Templates (Unlimited)','Team Workspace (Unlimited)','Unlimited platforms','3-year+ data retention','Unlimited Social Platforms','Unlimited Posts per month','Unlimited Image Generation','Social Media Webhook','Social Media API Access'] },
+      features:['Public Analyzer (Unlimited)','Report Downloads (All formats)','Team Templates (Unlimited)','Team Workspace (Unlimited)','Unlimited platforms','3-year+ data retention','Unlimited Social Platforms','Unlimited Posts/month','Unlimited Image Generation','Social Media API Access'] },
   ];
   return (
-    <div style={{ width:'100%', height:'100%', background:'#faf8f5', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', fontFamily:'Georgia, serif', padding:'3% 4%', boxSizing:'border-box', overflow:'hidden' }}>
-      <h1 style={{ fontSize:'clamp(30px, 4.5vw, 56px)', fontWeight:800, margin:'0 0 6px', textAlign:'center' }}>
+    <div style={{ width:'100%', height:'100%', background:'#faf8f5', display:'flex', flexDirection:'column', alignItems:'center', fontFamily:'Georgia, serif', padding:'3% 4%', boxSizing:'border-box', overflow:'hidden' }}>
+      <div style={{ marginBottom:'6px' }}>
+        <span style={{ color:'#7B4BB8', fontSize:'clamp(13px, 1.4vw, 16px)', fontWeight:700, letterSpacing:'2.5px', textTransform:'uppercase' }}>PRICING</span>
+      </div>
+      <h1 style={{ fontSize:'clamp(36px, 5vw, 64px)', fontWeight:800, margin:'0 0 8px', textAlign:'center' }}>
         <span style={{ color:'#FF6B35' }}>Choose Your</span> <span style={{ background:'linear-gradient(135deg, #4CAF50, #2E7D32)', WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent' }}>Growth Plan</span>
       </h1>
-      <p style={{ color:'#666', fontSize:'clamp(12px, 1.3vw, 18px)', textAlign:'center', margin:'0 0 14px' }}>
+      <p style={{ color:'#555', fontSize:'clamp(14px, 1.5vw, 20px)', textAlign:'center', margin:'0 0 14px' }}>
         Scale your marketing with AI-powered analytics & social media scheduling. No hidden fees.
       </p>
       <div style={{ display:'flex', gap:'8px', marginBottom:'18px', background:'#f0ede8', borderRadius:'24px', padding:'4px' }}>
-        <span style={{ background:'#1a1a1a', color:'#fff', borderRadius:'20px', padding:'6px 20px', fontSize:'clamp(11px, 1vw, 14px)', fontWeight:600 }}>Monthly</span>
-        <span style={{ color:'#666', borderRadius:'20px', padding:'6px 20px', fontSize:'clamp(11px, 1vw, 14px)', fontWeight:500 }}>Yearly <span style={{ color:'#4CAF50', fontWeight:700 }}>Save 5%</span></span>
+        <span style={{ background:'#1a1a1a', color:'#fff', borderRadius:'20px', padding:'8px 22px', fontSize:'clamp(13px, 1.2vw, 16px)', fontWeight:600 }}>Monthly</span>
+        <span style={{ color:'#666', borderRadius:'20px', padding:'8px 22px', fontSize:'clamp(13px, 1.2vw, 16px)', fontWeight:500 }}>Yearly <span style={{ color:'#4CAF50', fontWeight:700 }}>Save 5%</span></span>
       </div>
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'14px', width:'100%', maxWidth:'1000px', flex:'1', minHeight:0 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'16px', width:'100%', flex:1, minHeight:0 }}>
         {plans.map(p => (
-          <div key={p.name} style={{ background:'#fff', border: p.popular ? '2px solid #AB47BC' : '1px solid #e5e2dc', borderRadius:'16px', padding:'18px 16px', position:'relative', display:'flex', flexDirection:'column' }}>
-            {p.popular && <div style={{ position:'absolute', top:'-12px', left:'50%', transform:'translateX(-50%)', background:'#FF6B35', color:'#fff', fontSize:'clamp(9px, 0.8vw, 11px)', fontWeight:700, padding:'4px 14px', borderRadius:'12px', whiteSpace:'nowrap' }}>Most Popular</div>}
-            <div style={{ color: p.color, fontSize:'clamp(16px, 1.6vw, 22px)', fontWeight:800, marginBottom:'6px' }}>{p.name}</div>
-            <div style={{ display:'flex', alignItems:'baseline', gap:'3px', marginBottom:'10px' }}>
-              <span style={{ fontSize:'clamp(28px, 3.5vw, 44px)', fontWeight:900, color:'#1a1a1a' }}>{p.price}</span>
-              {p.price !== 'Custom' && <span style={{ color:'#999', fontSize:'clamp(11px, 1vw, 14px)' }}>/month</span>}
+          <div key={p.name} style={{ background:'#fff', border: p.popular ? '2px solid #AB47BC' : '1px solid #e5e2dc', borderRadius:'16px', padding:'20px 18px', position:'relative', display:'flex', flexDirection:'column' }}>
+            {p.popular && <div style={{ position:'absolute', top:'-14px', left:'50%', transform:'translateX(-50%)', background:'#FF6B35', color:'#fff', fontSize:'clamp(11px, 1vw, 14px)', fontWeight:700, padding:'5px 16px', borderRadius:'14px', whiteSpace:'nowrap' }}>Most Popular</div>}
+            <div style={{ color: p.color, fontSize:'clamp(20px, 2vw, 26px)', fontWeight:800, marginBottom:'8px' }}>{p.name}</div>
+            <div style={{ display:'flex', alignItems:'baseline', gap:'4px', marginBottom:'12px' }}>
+              <span style={{ fontSize:'clamp(36px, 4vw, 52px)', fontWeight:900, color:'#1a1a1a' }}>{p.price}</span>
+              {p.price !== 'Custom' && <span style={{ color:'#999', fontSize:'clamp(14px, 1.2vw, 17px)' }}>/month</span>}
             </div>
-            <div style={{ background:'#1a1a1a', color:'#fff', textAlign:'center', padding:'10px', borderRadius:'10px', fontSize:'clamp(11px, 1vw, 14px)', fontWeight:600, marginBottom:'12px', cursor:'pointer' }}>{p.btn}</div>
+            <div style={{ background:'#1a1a1a', color:'#fff', textAlign:'center', padding:'12px', borderRadius:'10px', fontSize:'clamp(13px, 1.2vw, 16px)', fontWeight:600, marginBottom:'14px', cursor:'pointer' }}>{p.btn}</div>
             {p.features.map(f => (
-              <div key={f} style={{ fontSize:'clamp(9px, 0.85vw, 12px)', color:'#555', padding:'2px 0', display:'flex', alignItems:'center', gap:'5px' }}>
-                <span style={{ color:'#4CAF50', fontSize:'clamp(9px, 0.85vw, 12px)', flexShrink:0 }}>✓</span> {f}
+              <div key={f} style={{ fontSize:'clamp(11px, 1.05vw, 14px)', color:'#555', padding:'3px 0', display:'flex', alignItems:'center', gap:'6px' }}>
+                <span style={{ color:'#4CAF50', fontSize:'clamp(11px, 1vw, 14px)', flexShrink:0 }}>✓</span> {f}
               </div>
             ))}
           </div>
@@ -195,27 +198,30 @@ function TheAskSlide() {
     { val: '10%', label: 'Dilution' },
   ];
   return (
-    <div style={{ width:'100%', height:'100%', background:'#faf8f5', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', fontFamily:'Georgia, serif', padding:'5% 8%', boxSizing:'border-box' }}>
-      <h1 style={{ fontSize:'clamp(28px, 4vw, 54px)', fontWeight:800, background:'linear-gradient(135deg, #FF6B6B, #FFB347, #FF8C42)', WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent', margin:'0 0 8px', textAlign:'center' }}>
+    <div style={{ width:'100%', height:'100%', background:'#faf8f5', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', fontFamily:'Georgia, serif', padding:'5% 6%', boxSizing:'border-box' }}>
+      <div style={{ marginBottom:'10px' }}>
+        <span style={{ color:'#7B4BB8', fontSize:'clamp(13px, 1.4vw, 16px)', fontWeight:700, letterSpacing:'2.5px', textTransform:'uppercase' }}>THE ASK</span>
+      </div>
+      <h1 style={{ fontSize:'clamp(40px, 6vw, 72px)', fontWeight:800, background:'linear-gradient(135deg, #FF6B6B, #FFB347, #FF8C42)', WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent', margin:'0 0 10px', textAlign:'center' }}>
         Raising $500K
       </h1>
-      <p style={{ fontSize:'clamp(14px, 1.5vw, 20px)', fontWeight:700, color:'#1a1a1a', margin:'0 0 30px', textAlign:'center' }}>
+      <p style={{ fontSize:'clamp(18px, 2vw, 26px)', fontWeight:700, color:'#1a1a1a', margin:'0 0 40px', textAlign:'center' }}>
         Pre-Seed Round at $5M Valuation
       </p>
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'24px', width:'100%', maxWidth:'800px', marginBottom:'36px' }}>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'30px', width:'100%', maxWidth:'900px', marginBottom:'40px' }}>
         {allocations.map(a => (
           <div key={a.label} style={{ textAlign:'center' }}>
-            <div style={{ fontSize:'clamp(32px, 5vw, 64px)', fontWeight:900, color:'#1a1a1a', lineHeight:1 }}>{a.pct}</div>
-            <div style={{ fontSize:'clamp(11px, 1.1vw, 16px)', fontWeight:700, color:'#333', marginTop:'6px' }}>{a.label}</div>
+            <div style={{ fontSize:'clamp(44px, 6.5vw, 80px)', fontWeight:900, color:'#1a1a1a', lineHeight:1 }}>{a.pct}</div>
+            <div style={{ fontSize:'clamp(14px, 1.5vw, 20px)', fontWeight:700, color:'#333', marginTop:'8px' }}>{a.label}</div>
           </div>
         ))}
       </div>
-      <div style={{ width:'60%', height:'1px', background:'#e0dcd6', marginBottom:'28px' }} />
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:'36px', width:'100%', maxWidth:'700px' }}>
+      <div style={{ width:'60%', height:'2px', background:'#e0dcd6', marginBottom:'36px' }} />
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:'40px', width:'100%', maxWidth:'800px' }}>
         {bottom.map(b => (
           <div key={b.label} style={{ textAlign:'center' }}>
-            <div style={{ fontSize:'clamp(28px, 4vw, 56px)', fontWeight:900, color:'#1a1a1a', lineHeight:1 }}>{b.val}</div>
-            <div style={{ fontSize:'clamp(11px, 1.1vw, 16px)', fontWeight:600, color:'#555', marginTop:'6px' }}>{b.label}</div>
+            <div style={{ fontSize:'clamp(36px, 5.5vw, 68px)', fontWeight:900, color:'#1a1a1a', lineHeight:1 }}>{b.val}</div>
+            <div style={{ fontSize:'clamp(14px, 1.5vw, 20px)', fontWeight:600, color:'#555', marginTop:'8px' }}>{b.label}</div>
           </div>
         ))}
       </div>
@@ -226,20 +232,20 @@ function TheAskSlide() {
 /* ─── Slide 15: Thank You / Closing ─── */
 function ClosingSlide() {
   return (
-    <div style={{ width:'100%', height:'100%', background:'#faf8f5', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', fontFamily:'Georgia, serif', padding:'8% 10%', boxSizing:'border-box', textAlign:'center' }}>
-      <h2 style={{ fontSize:'clamp(24px, 3.5vw, 48px)', fontWeight:800, color:'#FF6B35', margin:'0 0 30px', letterSpacing:'-0.5px' }}>Thank You</h2>
+    <div style={{ width:'100%', height:'100%', background:'#faf8f5', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', fontFamily:'Georgia, serif', padding:'6% 8%', boxSizing:'border-box', textAlign:'center' }}>
       {/* VikDash logo */}
-      <div style={{ marginBottom:'24px' }}>
-        <video src="/logo-anim.mp4" autoPlay loop muted playsInline style={{ width:'80px', height:'80px', objectFit:'contain', filter:'invert(1)', mixBlendMode:'multiply' }} />
+      <div style={{ marginBottom:'28px' }}>
+        <video src="/logo-anim.mp4" autoPlay loop muted playsInline style={{ width:'120px', height:'120px', objectFit:'contain', filter:'invert(1)', mixBlendMode:'multiply' }} />
       </div>
-      <h1 style={{ fontSize:'clamp(22px, 3vw, 42px)', fontWeight:800, color:'#1a1a1a', margin:'0 0 10px', lineHeight:1.3, maxWidth:'700px' }}>
+      <h1 style={{ fontSize:'clamp(30px, 4.5vw, 56px)', fontWeight:800, color:'#1a1a1a', margin:'0 0 16px', lineHeight:1.25, maxWidth:'850px' }}>
         &ldquo;Marketing decisions should be <span style={{ color:'#FF6B35' }}>intelligent</span> and <span style={{ color:'#7B4BB8' }}>agentic</span>.<br />VikDash will make them.&rdquo;
       </h1>
-      <p style={{ fontSize:'clamp(14px, 1.5vw, 20px)', color:'#555', margin:'0 0 30px' }}>Let&apos;s build the future of marketing intelligence.</p>
-      <div style={{ display:'flex', gap:'30px', alignItems:'center', justifyContent:'center' }}>
-        <span style={{ fontSize:'clamp(13px, 1.3vw, 18px)', color:'#333', fontWeight:600 }}>🌐 vikdash.com</span>
-        <span style={{ fontSize:'clamp(13px, 1.3vw, 18px)', color:'#333', fontWeight:600 }}>✉️ support@vikdash.com</span>
+      <p style={{ fontSize:'clamp(18px, 2vw, 26px)', color:'#555', margin:'0 0 40px', fontWeight:500 }}>Let&apos;s build the future of marketing intelligence.</p>
+      <div style={{ display:'flex', gap:'40px', alignItems:'center', justifyContent:'center', marginBottom:'30px' }}>
+        <span style={{ fontSize:'clamp(16px, 1.8vw, 22px)', color:'#333', fontWeight:600 }}>🌐 vikdash.com</span>
+        <span style={{ fontSize:'clamp(16px, 1.8vw, 22px)', color:'#333', fontWeight:600 }}>✉️ support@vikdash.com</span>
       </div>
+      <h2 style={{ fontSize:'clamp(32px, 4.5vw, 64px)', fontWeight:800, color:'#FF6B35', margin:0, letterSpacing:'-0.5px' }}>Thank You</h2>
     </div>
   );
 }
