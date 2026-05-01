@@ -36,7 +36,10 @@ export async function POST(req: Request) {
         let amountUSD = 0;
         let pName = '';
 
-        if (planId === 'basic') {
+        if (planId === 'starter') {
+            amountUSD = isAnnual ? 19 * 12 : 20;
+            pName = `Starter ${isAnnual ? 'Annual' : 'Monthly'}`;
+        } else if (planId === 'basic') {
             amountUSD = isAnnual ? 46 * 12 : 49;
             pName = `Basic ${isAnnual ? 'Annual' : 'Monthly'}`;
         } else if (planId === 'pro') {

@@ -59,7 +59,6 @@ const Sidebar: React.FC = () => {
     const subItems: NavItem[] = [
         { icon: <GrowthPlanIcon />, label: 'Subscriptions', href: '/growth-plan' },
         { icon: <HomeIcon />, label: 'Profile', href: '/settings' },
-        { icon: <Trash2 size={20} />, label: 'Data Deletion', href: '/data-deletion' }
     ];
 
     return (

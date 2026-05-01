@@ -108,7 +108,7 @@ const ROLE_COLORS: Record<string, string> = { Owner: '#FF0000', Admin: '#FFD600'
 // --- Space Detail View --------------------------------------------
 function SpaceDetail({ space, allSpaces, onBack, onUpdate, onDelete, userPlan, currentUserVikDashId, currentUserName }: {
     space: Space; allSpaces: Space[]; onBack: () => void; onUpdate: (s: Space) => void; onDelete: () => void;
-    userPlan: 'basic' | 'pro' | 'enterprise' | 'max' | 'free'; currentUserVikDashId: string; currentUserName: string;
+    userPlan: 'starter' | 'basic' | 'pro' | 'enterprise' | 'max' | 'free'; currentUserVikDashId: string; currentUserName: string;
 }) {
     const [tab, setTab] = useState<'overview' | 'members' | 'reports' | 'chat' | 'files'>('overview');
     const [showSettings, setShowSettings] = useState(false);
@@ -1045,7 +1045,7 @@ export default function SpacesPage() {
 
     // VikDash ID for current user
     const [myVikDashId, setMyVikDashId] = useState('');
-    const [userPlan, setUserPlan] = useState<'basic' | 'pro' | 'enterprise' | 'max' | 'free'>('free');
+    const [userPlan, setUserPlan] = useState<'starter' | 'basic' | 'pro' | 'enterprise' | 'max' | 'free'>('free');
 
     useEffect(() => {
         let currentId = '';

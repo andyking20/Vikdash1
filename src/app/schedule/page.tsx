@@ -8,15 +8,21 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import CalendarView from '@/components/scheduling/CalendarView';
 import ChannelSidebar from '@/components/scheduling/ChannelSidebar';
-import { Calendar, BarChart3, Settings2, Plug, PenSquare } from 'lucide-react';
+import { Calendar, BarChart3, Settings2, PenSquare, Sparkles, Lock } from 'lucide-react';
+import { getUserPlan, canUseScheduler } from '@/lib/planUtils';
 import type { CalendarViewType, CalendarEvent, Channel, PlatformId } from '@/types/scheduling';
 
 export default function SchedulePage() {
   const router = useRouter();
+  const { data: session } = useSession();
+  const userPlan = getUserPlan(session?.user?.email, (session?.user as any)?.plan, (session?.user as any)?.planEndsAt);
+  const hasSchedulerAccess = canUseScheduler(userPlan);
+  const [showSubscribeModal, setShowSubscribeModal] = useState(false);
   const [view, setView] = useState<CalendarViewType>('week');
   const [currentDate, setCurrentDate] = useState(new Date());
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -97,6 +103,10 @@ export default function SchedulePage() {
   // ---------------------------------
 
   const handleAddChannel = async (platformId: PlatformId, name: string, handle: string) => {
+    if (!hasSchedulerAccess) {
+      setShowSubscribeModal(true);
+      return;
+    }
     try {
       const res = await fetch('/api/scheduling/channels', {
         method: 'POST',
@@ -145,21 +155,28 @@ export default function SchedulePage() {
   };
 
   const handleSlotClick = (date: Date, hour: number) => {
+    if (!hasSchedulerAccess) {
+      setShowSubscribeModal(true);
+      return;
+    }
     const scheduledAt = new Date(date);
     scheduledAt.setHours(hour, 0, 0, 0);
     router.push(`/schedule/create?scheduledAt=${scheduledAt.toISOString()}`);
   };
 
   const handleCreatePost = () => {
+    if (!hasSchedulerAccess) {
+      setShowSubscribeModal(true);
+      return;
+    }
     router.push('/schedule/create');
   };
 
-  // Sub-navigation tabs
+  // Sub-navigation tabs (Plugs removed)
   const subTabs = [
     { label: 'Calendar', href: '/schedule', icon: <Calendar size={14} /> },
     { label: 'Create Post', href: '/schedule/create', icon: <PenSquare size={14} /> },
     { label: 'Analytics', href: '/schedule/analytics', icon: <BarChart3 size={14} /> },
-    { label: 'Plugs', href: '/schedule/plugs', icon: <Plug size={14} /> },
     { label: 'Settings', href: '/schedule/settings', icon: <Settings2 size={14} /> },
   ];
 
@@ -556,6 +573,25 @@ export default function SchedulePage() {
                     {selectedPost?.status !== 'published' && (
                         <button onClick={() => router.push(`/schedule/create?edit=${selectedEvent?.postId}`)} style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#8B5CF6', color: 'white', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>Edit Post</button>
                     )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Free User Subscribe Modal */}
+          {showSubscribeModal && (
+            <div style={{ position: 'fixed', inset: 0, zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)' }} onClick={() => setShowSubscribeModal(false)}>
+              <div onClick={e => e.stopPropagation()} style={{ width: '440px', maxWidth: '92%', background: 'var(--bg-card)', borderRadius: '24px', border: '1px solid rgba(139, 92, 246, 0.3)', padding: '40px 32px', textAlign: 'center', boxShadow: '0 30px 80px rgba(139, 92, 246, 0.2)' }}>
+                <div style={{ width: '72px', height: '72px', borderRadius: '50%', background: 'linear-gradient(135deg, #8B5CF6, #6D28D9)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', boxShadow: '0 8px 30px rgba(139, 92, 246, 0.4)' }}>
+                  <Sparkles size={32} color="white" />
+                </div>
+                <h2 style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '10px' }}>Unlock AI-Powered Scheduling</h2>
+                <p style={{ fontSize: '14px', color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: '24px', maxWidth: '340px', margin: '0 auto 24px' }}>
+                  Schedule posts across Instagram, Facebook, YouTube, TikTok & more — all powered by our AI Marko Co-Pilot. Start at just <strong style={{ color: '#8B5CF6' }}>$20/month</strong>.
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <button onClick={() => router.push('/growth-plan')} style={{ padding: '14px 24px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8B5CF6, #7C3AED)', color: 'white', fontWeight: 700, fontSize: '15px', cursor: 'pointer', boxShadow: '0 4px 20px rgba(139, 92, 246, 0.4)' }}>🚀 View Plans & Subscribe</button>
+                  <button onClick={() => setShowSubscribeModal(false)} style={{ padding: '10px', borderRadius: '10px', border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-muted)', fontSize: '13px', cursor: 'pointer' }}>Maybe Later</button>
                 </div>
               </div>
             </div>

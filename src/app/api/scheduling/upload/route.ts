@@ -8,6 +8,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getUserEmailFromRequest } from '@/lib/session-utils';
+import { auth } from '@/app/api/auth/[...nextauth]/route';
+import { getUserPlan, canUseScheduler } from '@/lib/planUtils';
 
 const SUPA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const SUPA_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -85,6 +87,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    const session = await auth();
+    const userPlan = getUserPlan(email, (session?.user as any)?.plan, (session?.user as any)?.planEndsAt);
+    if (!canUseScheduler(userPlan)) {
+      return NextResponse.json({ error: 'Subscription required' }, { status: 403 });
+    }
+
     // Ensure bucket exists with correct settings
     await ensureBucket();
 

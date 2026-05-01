@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 
 // --- Plan Limits ---
-const PLAN_LIMITS: Record<string, number> = { free: 1, basic: 2, pro: 5, max: 999999, enterprise: 999999 };
+const PLAN_LIMITS: Record<string, number> = { free: 1, starter: 2, basic: 2, pro: 5, max: 999999, enterprise: 999999 };
 
 // --- Multi-account storage helpers ---
 type SavedAccount = { username: string; data: any; lastFetched: string };

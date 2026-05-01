@@ -8,6 +8,8 @@
 
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
+import { getUserPlan, canUseScheduler } from '@/lib/planUtils';
 import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import PlatformLogo from '@/components/scheduling/PlatformLogo';
@@ -30,6 +32,15 @@ const supaClient = supaUrl && supaKey ? createClient(supaUrl, supaKey) : null;
 function PostCreatorInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { data: session } = useSession();
+  const userPlan = getUserPlan(session?.user?.email, (session?.user as any)?.plan, (session?.user as any)?.planEndsAt);
+  const hasSchedulerAccess = canUseScheduler(userPlan);
+  const [showSubscribeModal, setShowSubscribeModal] = useState(false);
+
+  const gatedAction = (action: () => void) => {
+    if (!hasSchedulerAccess) { setShowSubscribeModal(true); return; }
+    action();
+  };
   const editPostId = searchParams.get('edit');
   const presetSchedule = searchParams.get('scheduledAt');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -453,7 +464,6 @@ function PostCreatorInner() {
     { label: 'Calendar', href: '/schedule', icon: <Calendar size={14} /> },
     { label: 'Create Post', href: '/schedule/create', icon: <PenSquare size={14} /> },
     { label: 'Analytics', href: '/schedule/analytics', icon: <BarChart3 size={14} /> },
-    { label: 'Plugs', href: '/schedule/plugs', icon: <Plug size={14} /> },
     { label: 'Settings', href: '/schedule/settings', icon: <Settings2 size={14} /> },
   ];
 
@@ -762,7 +772,7 @@ function PostCreatorInner() {
 
               {/* Media & Action Buttons */}
               <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border-default)', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                <button onClick={() => fileInputRef.current?.click()} style={{
+                <button onClick={() => gatedAction(() => fileInputRef.current?.click())} style={{
                   display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px',
                   borderRadius: '8px', border: '1px solid var(--border-default)',
                   background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: '12px', cursor: 'pointer',
@@ -773,7 +783,7 @@ function PostCreatorInner() {
                 >
                   <Upload size={14} /> Insert Media
                 </button>
-                <button onClick={() => videoInputRef.current?.click()} style={{
+                <button onClick={() => gatedAction(() => videoInputRef.current?.click())} style={{
                   display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px',
                   borderRadius: '8px', border: '1px solid var(--border-default)',
                   background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: '12px', cursor: 'pointer',
@@ -784,7 +794,7 @@ function PostCreatorInner() {
                 >
                   <Film size={14} /> Add Video
                 </button>
-                <button onClick={() => setShowAiPanel(!showAiPanel)} style={{
+                <button onClick={() => gatedAction(() => setShowAiPanel(!showAiPanel))} style={{
                   display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px',
                   borderRadius: '8px', border: `1px solid ${showAiPanel ? '#8B5CF6' : 'rgba(139, 92, 246, 0.3)'}`,
                   background: showAiPanel ? 'rgba(139, 92, 246, 0.2)' : 'rgba(139, 92, 246, 0.1)',
@@ -916,7 +926,7 @@ function PostCreatorInner() {
                 padding: '16px 20px', borderTop: '1px solid var(--border-default)',
                 display: 'flex', gap: '8px', justifyContent: 'flex-end', flexShrink: 0, flexWrap: 'wrap',
               }}>
-                <button onClick={() => handleSave('draft')} disabled={saving || !postText}
+                <button onClick={() => gatedAction(() => handleSave('draft'))} disabled={saving || !postText}
                   style={{
                     padding: '10px 20px', borderRadius: '8px', border: '1px solid var(--border-default)',
                     background: 'var(--bg-elevated)', color: 'var(--text-primary)', fontSize: '13px',
@@ -926,7 +936,7 @@ function PostCreatorInner() {
                   <Save size={14} /> Save Draft
                 </button>
                 <button
-                  onClick={() => scheduledDate ? handleSave('scheduled') : handlePublishNow()}
+                  onClick={() => gatedAction(() => scheduledDate ? handleSave('scheduled') : handlePublishNow())}
                   disabled={saving || !postText || selectedChannelIds.length === 0}
                   style={{
                     padding: '10px 20px', borderRadius: '8px', border: 'none',
@@ -1102,9 +1112,36 @@ function PostCreatorInner() {
             </div>
           </div>
         </div>
+        <SubscribeModal show={showSubscribeModal} onClose={() => setShowSubscribeModal(false)} router={router} />
       </div>
     </div>
   );
+}
+
+// Subscribe Modal for free users
+function SubscribeModal({ show, onClose, router }: { show: boolean; onClose: () => void; router: any }) {
+  if (!show) return null;
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)' }} onClick={onClose}>
+      <div onClick={e => e.stopPropagation()} style={{ width: '440px', maxWidth: '92%', background: 'var(--bg-card)', borderRadius: '24px', border: '1px solid rgba(139, 92, 246, 0.3)', padding: '40px 32px', textAlign: 'center', boxShadow: '0 30px 80px rgba(139, 92, 246, 0.2)' }}>
+        <div style={{ width: '72px', height: '72px', borderRadius: '50%', background: 'linear-gradient(135deg, #8B5CF6, #6D28D9)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', boxShadow: '0 8px 30px rgba(139, 92, 246, 0.4)' }}>
+          <span style={{ fontSize: '32px' }}>✨</span>
+        </div>
+        <h2 style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '10px' }}>Subscription Required</h2>
+        <p style={{ fontSize: '14px', color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: '24px', maxWidth: '340px', margin: '0 auto 24px' }}>
+          Upgrade to our <strong style={{ color: '#8B5CF6' }}>Starter Plan ($20/mo)</strong> to create posts, upload media, and schedule content across all your platforms.
+        </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <button onClick={() => router.push('/growth-plan')} style={{ padding: '14px 24px', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #8B5CF6, #7C3AED)', color: 'white', fontWeight: 700, fontSize: '15px', cursor: 'pointer', boxShadow: '0 4px 20px rgba(139, 92, 246, 0.4)' }}>🚀 View Plans & Subscribe</button>
+          <button onClick={onClose} style={{ padding: '10px', borderRadius: '10px', border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-muted)', fontSize: '13px', cursor: 'pointer' }}>Maybe Later</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PostCreatorWithModal() {
+  return <PostCreatorInner />;
 }
 
 export default function CreatePostPage() {

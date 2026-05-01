@@ -8,7 +8,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getChannels, addChannel, updateChannel, deleteChannel, getChannelById } from '@/lib/scheduling-db';
 import type { PlatformId } from '@/types/scheduling';
 import { getUserEmailFromRequest } from '@/lib/session-utils';
-
+import { auth } from '@/app/api/auth/[...nextauth]/route';
+import { getUserPlan, canUseScheduler } from '@/lib/planUtils';
 
 export async function GET(req: NextRequest) {
   const email = await getUserEmailFromRequest(req);
@@ -27,6 +28,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    const session = await auth();
+    const userPlan = getUserPlan(email, (session?.user as any)?.plan, (session?.user as any)?.planEndsAt);
+    if (!canUseScheduler(userPlan)) {
+      return NextResponse.json({ error: 'Subscription required' }, { status: 403 });
+    }
+
     const body = await req.json();
     const { platformId, accountName, accountHandle, avatarUrl, accessToken, refreshToken } = body;
 

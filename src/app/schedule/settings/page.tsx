@@ -11,7 +11,7 @@ import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import {
-  Calendar, PenSquare, BarChart3, Plug, Settings2,
+  Calendar, PenSquare, BarChart3, Settings2,
   Plus, Trash2, X, Check, Layers, FileSignature, Rss,
   Clock, Repeat, Share2, Webhook, Users, Wifi
 } from 'lucide-react';
@@ -85,7 +85,6 @@ export default function SettingsPage() {
     { label: 'Calendar', href: '/schedule', icon: <Calendar size={14} /> },
     { label: 'Create Post', href: '/schedule/create', icon: <PenSquare size={14} /> },
     { label: 'Analytics', href: '/schedule/analytics', icon: <BarChart3 size={14} /> },
-    { label: 'Plugs', href: '/schedule/plugs', icon: <Plug size={14} /> },
     { label: 'Settings', href: '/schedule/settings', icon: <Settings2 size={14} /> },
   ];
 

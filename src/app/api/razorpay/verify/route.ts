@@ -35,7 +35,7 @@ export async function POST(req: Request) {
 
         // Verification Step 3: Success! The payment was legitimately from Razorpay.
         // Let's set the subscription time-frames in our secure backend schema
-        const plan = planId === 'enterprise' ? 'max' : planId;
+        const plan = planId === 'enterprise' ? 'max' : planId; // starter, basic, pro pass through; enterprise → max
         const now = new Date();
         const cycleDays = isAnnual === true ? 365 : 30; // Auto-renewal respects real cycle size natively
         const endCycle = new Date(now.getTime() + cycleDays * 24 * 60 * 60 * 1000);

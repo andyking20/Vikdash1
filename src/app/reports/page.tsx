@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
@@ -46,6 +46,7 @@ interface AutomatedReport {
 // Plan limits (Enforced)
 const PLAN_LIMITS: Record<string, { maxReports: number; label: string }> = {
     free: { maxReports: 0, label: 'Free' },
+    starter: { maxReports: 30, label: 'Starter' },
     basic: { maxReports: 30, label: 'Basic' },
     pro: { maxReports: 100, label: 'Pro' },
     max: { maxReports: 999999, label: 'Enterprise' },
