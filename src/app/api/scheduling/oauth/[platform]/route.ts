@@ -79,8 +79,14 @@ export async function GET(
         redirectUrl = `https://www.facebook.com/v21.0/dialog/oauth?client_id=${META_CLIENT_ID}&redirect_uri=${encodeURIComponent(callbackUri)}&scope=${scopes}&response_type=code&state=${state}`;
 
     } else if (platform === 'linkedin') {
-        const LINKEDIN_CLIENT_ID = process.env.LINKEDIN_CLIENT_ID;
-        const callbackUri = `${baseUrl}/api/scheduling/oauth/callback`;
+        const LINKEDIN_CLIENT_ID = process.env.LINKEDIN_CLIENT_ID || '779rv0xypykq23';
+        
+        // LinkedIn requires EXACT match for redirect URI. 
+        // Force the production URL if not on localhost.
+        const isLocal = host.includes('localhost');
+        const callbackUri = isLocal 
+            ? 'http://localhost:3000/api/scheduling/oauth/callback'
+            : 'https://vikdash.com/api/scheduling/oauth/callback';
         
         // LinkedIn OAuth 2.0 — "Share on LinkedIn" + OpenID Connect
         const scopes = [

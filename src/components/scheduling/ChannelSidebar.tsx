@@ -176,14 +176,7 @@ export default function ChannelSidebar({
           }}>
             <Plus size={14} /> Create New Post
           </button>
-          <button onClick={() => setShowAnalytics(true)} style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
-            padding: '10px', borderRadius: '8px', border: '1px solid var(--border-default)',
-            background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: '12px',
-            fontWeight: 500, cursor: 'pointer', transition: 'all 0.15s',
-          }}>
-            <BarChart3 size={14} /> View Analytics
-          </button>
+
         </div>
       </div>
 
