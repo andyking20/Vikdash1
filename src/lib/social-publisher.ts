@@ -1,6 +1,6 @@
 // ============================================================
 // VikDash — Real Social Media Publisher
-// Publishes posts to Instagram, Facebook, Threads via Graph API
+// Publishes posts to Instagram, Facebook, Threads, LinkedIn via APIs
 // © VikDash. All rights reserved.
 // ============================================================
 
@@ -445,6 +445,126 @@ async function publishToTikTok(
   }
 }
 
+// ─── LinkedIn Publishing ───
+// Uses LinkedIn Posts API (REST) with the w_member_social scope
+// Requires LinkedIn-Version header (YYYYMM format)
+async function publishToLinkedIn(
+  accessToken: string,
+  text: string,
+  mediaUrls: string[],
+  linkedinSub?: string
+): Promise<{ success: boolean; message: string; postId?: string; postUrl?: string }> {
+  try {
+    // 1. Resolve the member's LinkedIn URN (person ID)
+    let authorUrn = linkedinSub ? `urn:li:person:${linkedinSub}` : '';
+    if (!authorUrn) {
+      const meRes = await fetch('https://api.linkedin.com/v2/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      if (meRes.ok) {
+        const meData = await meRes.json();
+        authorUrn = `urn:li:person:${meData.sub}`;
+      } else {
+        return { success: false, message: 'Failed to retrieve LinkedIn user identity.' };
+      }
+    }
+
+    // LinkedIn API version header — required for all REST API calls
+    const linkedinVersion = new Date().toISOString().slice(0, 7).replace('-', ''); // YYYYMM
+    const headers: Record<string, string> = {
+      'Authorization': `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+      'LinkedIn-Version': linkedinVersion,
+      'X-Restli-Protocol-Version': '2.0.0',
+    };
+
+    // 2. Handle image upload if media is present
+    let imageUrn: string | null = null;
+    if (mediaUrls.length > 0 && mediaUrls[0]) {
+      const mediaUrl = mediaUrls[0];
+      const isVideo = mediaUrl.match(/\.(mp4|mov|avi|webm)(\?|$)/i);
+
+      if (!isVideo) {
+        // Step A: Initialize the image upload
+        const initRes = await fetch('https://api.linkedin.com/rest/images?action=initializeUpload', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            initializeUploadRequest: {
+              owner: authorUrn
+            }
+          }),
+        });
+        const initData = await initRes.json();
+        const uploadUrl = initData?.value?.uploadUrl;
+        imageUrn = initData?.value?.image;
+
+        if (uploadUrl && imageUrn) {
+          // Step B: Download the image from our URL and upload to LinkedIn
+          const imageRes = await fetch(mediaUrl);
+          if (imageRes.ok) {
+            const imageBuffer = await imageRes.arrayBuffer();
+            await fetch(uploadUrl, {
+              method: 'PUT',
+              headers: {
+                'Authorization': `Bearer ${accessToken}`,
+                'Content-Type': imageRes.headers.get('content-type') || 'image/jpeg',
+              },
+              body: imageBuffer,
+            });
+          }
+        }
+      }
+      // Video upload is more complex (multi-part). For now, fall back to text + link
+    }
+
+    // 3. Create the post
+    const postPayload: any = {
+      author: authorUrn,
+      lifecycleState: 'PUBLISHED',
+      visibility: 'PUBLIC',
+      commentary: text,
+      distribution: {
+        feedDistribution: 'MAIN_FEED',
+        targetEntities: [],
+        thirdPartyDistributionChannels: [],
+      },
+    };
+
+    // Attach image if uploaded
+    if (imageUrn) {
+      postPayload.content = {
+        media: {
+          title: 'Shared via VikDash',
+          id: imageUrn,
+        },
+      };
+    }
+
+    const postRes = await fetch('https://api.linkedin.com/rest/posts', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(postPayload),
+    });
+
+    if (postRes.status === 201 || postRes.ok) {
+      // LinkedIn returns the post ID in the x-restli-id header
+      const postId = postRes.headers.get('x-restli-id') || `li_${Date.now()}`;
+      return {
+        success: true,
+        message: 'Published to LinkedIn',
+        postId,
+        postUrl: `https://www.linkedin.com/feed/update/${postId}/`,
+      };
+    }
+
+    const errorData = await postRes.json().catch(() => ({}));
+    return { success: false, message: `LinkedIn post failed (${postRes.status}): ${JSON.stringify(errorData)}` };
+  } catch (err: any) {
+    return { success: false, message: `LinkedIn error: ${err.message}` };
+  }
+}
+
 // ─── Main Publisher Dispatcher ───
 export async function publishToChannel(
   platformId: string,
@@ -462,6 +582,7 @@ export async function publishToChannel(
     case 'threads': return publishToThreads(accessToken, text, mediaUrls);
     case 'tiktok': return publishToTikTok(accessToken, text, mediaUrls, mediaType, tiktokMetadata);
     case 'youtube': return publishToYouTube(accessToken, text, mediaUrls, mediaType);
+    case 'linkedin': return publishToLinkedIn(accessToken, text, mediaUrls);
     default: return { success: false, message: `Platform ${platformId} not supported.` };
   }
 }

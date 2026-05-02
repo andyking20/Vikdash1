@@ -78,6 +78,19 @@ export async function GET(
         
         redirectUrl = `https://www.facebook.com/v21.0/dialog/oauth?client_id=${META_CLIENT_ID}&redirect_uri=${encodeURIComponent(callbackUri)}&scope=${scopes}&response_type=code&state=${state}`;
 
+    } else if (platform === 'linkedin') {
+        const LINKEDIN_CLIENT_ID = process.env.LINKEDIN_CLIENT_ID;
+        const callbackUri = `${baseUrl}/api/scheduling/oauth/callback`;
+        
+        // LinkedIn OAuth 2.0 — "Share on LinkedIn" + OpenID Connect
+        const scopes = [
+            'openid',
+            'profile',
+            'email',
+            'w_member_social',
+        ].join(' ');
+        redirectUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${LINKEDIN_CLIENT_ID}&redirect_uri=${encodeURIComponent(callbackUri)}&scope=${encodeURIComponent(scopes)}&state=${state}`;
+
     } else if (platform === 'twitter') {
         const TWITTER_CLIENT_ID = process.env.TWITTER_CLIENT_ID;
         const callbackUri = `${baseUrl}/api/scheduling/oauth/callback`;

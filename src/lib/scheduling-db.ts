@@ -471,7 +471,7 @@ export async function getAccessTokenForPlatform(userId: string, platformId: stri
 
   // Check vikdash_provider_tokens table
   if (!isMock) {
-    const providerName = platformId === 'instagram' || platformId === 'facebook' || platformId === 'threads' ? 'facebook' : platformId;
+    const providerName = platformId === 'instagram' || platformId === 'facebook' || platformId === 'threads' ? 'facebook' : (platformId === 'linkedin' ? 'linkedin' : platformId);
     const { data } = await supabase
       .from('vikdash_provider_tokens')
       .select('access_token')

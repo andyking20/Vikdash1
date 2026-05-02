@@ -39,6 +39,7 @@ export async function GET(request: NextRequest) {
         if (apiProvider === 'meta') tokenData = await exchangeMetaToken(code, request);
         else if (apiProvider === 'youtube') tokenData = await exchangeGoogleToken(code, request);
         else if (apiProvider === 'tiktok') tokenData = await exchangeTikTokToken(code, request);
+        else if (apiProvider === 'linkedin') tokenData = await exchangeLinkedInToken(code, request);
         else throw new Error(`Unsupported API provider: ${apiProvider}`);
 
         if (!tokenData?.access_token) {
@@ -183,6 +184,28 @@ export async function GET(request: NextRequest) {
                     metadata: { providerUserId, refreshToken: tokenData.refresh_token }
                 });
             }
+        } else if (apiProvider === 'linkedin') {
+            // LinkedIn uses OpenID Connect /userinfo endpoint
+            const res = await fetch('https://api.linkedin.com/v2/userinfo', {
+                headers: { Authorization: `Bearer ${tokenData.access_token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                userName = data.name || data.given_name || 'LinkedIn User';
+                providerUserId = data.sub; // LinkedIn's unique user ID from OIDC
+                userPicture = data.picture || '';
+            }
+            if (userEmail) {
+                await addChannel({
+                    userId: userEmail,
+                    platformId: 'linkedin',
+                    accountName: userName + ' (LinkedIn)',
+                    accountHandle: '@' + userName.toLowerCase().replace(/\s+/g, ''),
+                    avatarUrl: userPicture,
+                    accessToken: tokenData.access_token,
+                    metadata: { providerUserId, linkedinSub: providerUserId }
+                });
+            }
         }
 
         return new NextResponse(renderHTML(
@@ -234,6 +257,28 @@ async function exchangeTikTokToken(code, req) {
     const data = await res.json();
     if (!res.ok || data.error) {
         console.error("TikTok Token Exchange Error:", data);
+    }
+    return data;
+}
+
+async function exchangeLinkedInToken(code, req) {
+    const proto = req.headers.get('x-forwarded-proto') || 'http';
+    const host = req.headers.get('host') || 'localhost:3000';
+    const callbackUri = `${process.env.NEXT_PUBLIC_URL_OVERRIDE || (proto+'://'+host)}/api/scheduling/oauth/callback`;
+    const res = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+            grant_type: 'authorization_code',
+            code,
+            client_id: process.env.LINKEDIN_CLIENT_ID || '',
+            client_secret: process.env.LINKEDIN_CLIENT_SECRET || '',
+            redirect_uri: callbackUri,
+        }).toString(),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+        console.error("LinkedIn Token Exchange Error:", data);
     }
     return data;
 }

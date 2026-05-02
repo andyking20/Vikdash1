@@ -397,7 +397,7 @@ export const PLATFORM_CONFIGS: Record<PlatformId, PlatformConfig> = {
     name: 'LinkedIn',
     icon: '/icons/platforms/linkedin.svg',
     color: '#0A66C2',
-    status: 'coming_soon',
+    status: 'active',
     maxCharsPerPost: 3000,
     supportsMedia: true,
     supportsVideo: true,
@@ -481,13 +481,13 @@ export const PLATFORM_CONFIGS: Record<PlatformId, PlatformConfig> = {
 
 // Active platforms (have developer accounts)
 export const ACTIVE_PLATFORMS: PlatformId[] = [
-  'instagram', 'youtube', 'tiktok', 'facebook', 'threads',
+  'instagram', 'youtube', 'tiktok', 'facebook', 'threads', 'linkedin',
 ];
 
 // Coming soon platforms (show in UI but greyed out)
 // Removed: google_business, dribbble, hashnode, kick, skool, devto, slack, reddit, whop
 export const COMING_SOON_PLATFORMS: PlatformId[] = [
-  'twitter', 'linkedin', 'discord', 'pinterest', 'twitch',
+  'twitter', 'discord', 'pinterest', 'twitch',
 ];
 
 // ── Platform Logo React component helper ──
