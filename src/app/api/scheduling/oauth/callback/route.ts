@@ -230,27 +230,29 @@ export async function GET(request: NextRequest) {
     }
 }
 
+function getStandardCallbackUri(req) {
+    const host = req.headers.get('host') || 'vikdash.com';
+    const isLocal = host.includes('localhost');
+    return isLocal 
+        ? 'http://localhost:3000/api/scheduling/oauth/callback'
+        : 'https://vikdash.com/api/scheduling/oauth/callback';
+}
+
 async function exchangeMetaToken(code, req) {
-    const proto = req.headers.get('x-forwarded-proto') || 'http';
-    const host = req.headers.get('host') || 'localhost:3000';
-    const callbackUri = `${process.env.NEXT_PUBLIC_URL_OVERRIDE || (proto+'://'+host)}/api/scheduling/oauth/callback`;
+    const callbackUri = getStandardCallbackUri(req);
     const res = await fetch(`https://graph.facebook.com/v21.0/oauth/access_token?client_id=${process.env.META_CLIENT_ID}&client_secret=${process.env.META_CLIENT_SECRET}&redirect_uri=${callbackUri}&code=${code}`);
     if (!res.ok) throw new Error('Meta API token exchange failed');
     return await res.json();
 }
 
 async function exchangeGoogleToken(code, req) {
-    const proto = req.headers.get('x-forwarded-proto') || 'http';
-    const host = req.headers.get('host') || 'localhost:3000';
-    const callbackUri = `${process.env.NEXT_PUBLIC_URL_OVERRIDE || (proto+'://'+host)}/api/scheduling/oauth/callback`;
+    const callbackUri = getStandardCallbackUri(req);
     const res = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ code, client_id: process.env.GOOGLE_CLIENT_ID || '', client_secret: process.env.GOOGLE_CLIENT_SECRET || '', redirect_uri: callbackUri, grant_type: 'authorization_code' }) });
     return await res.json();
 }
 
 async function exchangeTikTokToken(code, req) {
-    const proto = req.headers.get('x-forwarded-proto') || 'http';
-    const host = req.headers.get('host') || 'localhost:3000';
-    const callbackUri = `${process.env.NEXT_PUBLIC_URL_OVERRIDE || (proto+'://'+host)}/api/scheduling/oauth/callback`;
+    const callbackUri = getStandardCallbackUri(req);
     const res = await fetch('https://open.tiktokapis.com/v2/oauth/token/', { 
         method: 'POST', 
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Cache-Control': 'no-cache' },
@@ -270,9 +272,7 @@ async function exchangeTikTokToken(code, req) {
 }
 
 async function exchangeLinkedInToken(code, req) {
-    const proto = req.headers.get('x-forwarded-proto') || 'http';
-    const host = req.headers.get('host') || 'localhost:3000';
-    const callbackUri = `${process.env.NEXT_PUBLIC_URL_OVERRIDE || (proto+'://'+host)}/api/scheduling/oauth/callback`;
+    const callbackUri = getStandardCallbackUri(req);
     const res = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

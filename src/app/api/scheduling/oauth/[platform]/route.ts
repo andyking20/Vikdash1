@@ -17,8 +17,13 @@ export async function GET(
     const host = request.headers.get('host') || 'vikdash.com';
     const actualOrigin = `${protocol}://${host}`;
     
-    // For callback URI, we MUST use the Vercel URL if set, because OAuth providers require an exact match registered in their portal.
-    const vercelOverride = process.env.NEXT_PUBLIC_URL_OVERRIDE || actualOrigin;
+    // OAuth providers require an exact match registered in their portal.
+    // If we are on localhost, use localhost. Otherwise, FORCE the primary production domain
+    // to prevent redirect_uri mismatches on Vercel preview environments.
+    const isLocal = host.includes('localhost');
+    const standardCallbackUri = isLocal 
+        ? 'http://localhost:3000/api/scheduling/oauth/callback'
+        : 'https://vikdash.com/api/scheduling/oauth/callback';
     
     const requestedPlatform = request.nextUrl.searchParams.get('requested_platform') || platform;
     
@@ -48,17 +53,15 @@ export async function GET(
             'https://www.googleapis.com/auth/userinfo.profile',
         ].join(' ');
 
-        redirectUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${GOOGLE_CLIENT_ID}&redirect_uri=${encodeURIComponent(vercelOverride + '/api/scheduling/oauth/callback')}&response_type=code&scope=${encodeURIComponent(scopes)}&state=${encodeURIComponent(state)}&access_type=offline&prompt=consent`;
+        redirectUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${GOOGLE_CLIENT_ID}&redirect_uri=${encodeURIComponent(standardCallbackUri)}&response_type=code&scope=${encodeURIComponent(scopes)}&state=${encodeURIComponent(state)}&access_type=offline&prompt=consent`;
 
     } else if (platform === 'tiktok') {
         const TIKTOK_CLIENT_KEY = process.env.TIKTOK_CLIENT_KEY;
-        const callbackUri = `${vercelOverride}/api/scheduling/oauth/callback`;
         
-        redirectUrl = `https://www.tiktok.com/v2/auth/authorize/?client_key=${TIKTOK_CLIENT_KEY}&response_type=code&scope=user.info.basic,video.publish,video.upload&redirect_uri=${encodeURIComponent(callbackUri)}&state=${encodeURIComponent(state)}`;
+        redirectUrl = `https://www.tiktok.com/v2/auth/authorize/?client_key=${TIKTOK_CLIENT_KEY}&response_type=code&scope=user.info.basic,video.publish,video.upload&redirect_uri=${encodeURIComponent(standardCallbackUri)}&state=${encodeURIComponent(state)}`;
 
     } else if (platform === 'meta') {
         const META_CLIENT_ID = process.env.META_CLIENT_ID;
-        const callbackUri = `${vercelOverride}/api/scheduling/oauth/callback`;
         
         // ── Social Media Scheduler Permissions ──
         const scopes = [
@@ -73,14 +76,12 @@ export async function GET(
             'instagram_manage_comments',
             'instagram_manage_insights',
         ].join(',');
-        redirectUrl = `https://www.facebook.com/v21.0/dialog/oauth?client_id=${META_CLIENT_ID}&redirect_uri=${encodeURIComponent(callbackUri)}&scope=${scopes}&response_type=code&state=${encodeURIComponent(state)}`;
+        redirectUrl = `https://www.facebook.com/v21.0/dialog/oauth?client_id=${META_CLIENT_ID}&redirect_uri=${encodeURIComponent(standardCallbackUri)}&scope=${scopes}&response_type=code&state=${encodeURIComponent(state)}`;
 
     } else if (platform === 'threads') {
         const META_CLIENT_ID = process.env.META_CLIENT_ID;
-        const callbackUri = `${vercelOverride}/api/scheduling/oauth/callback`;
         
         // ── Threads Dedicated OAuth ──
-        // This makes the auth window specifically about Threads
         const scopes = [
             'threads_basic',
             'threads_content_publish',
@@ -88,17 +89,10 @@ export async function GET(
             'threads_read_insights'
         ].join(',');
         
-        redirectUrl = `https://www.facebook.com/v21.0/dialog/oauth?client_id=${META_CLIENT_ID}&redirect_uri=${encodeURIComponent(callbackUri)}&scope=${scopes}&response_type=code&state=${encodeURIComponent(state)}`;
+        redirectUrl = `https://www.facebook.com/v21.0/dialog/oauth?client_id=${META_CLIENT_ID}&redirect_uri=${encodeURIComponent(standardCallbackUri)}&scope=${scopes}&response_type=code&state=${encodeURIComponent(state)}`;
 
     } else if (platform === 'linkedin') {
         const LINKEDIN_CLIENT_ID = process.env.LINKEDIN_CLIENT_ID || '779rv0xypykq23';
-        
-        // LinkedIn requires EXACT match for redirect URI. 
-        // User has only registered the vercel.app URL in their portal
-        const isLocal = host.includes('localhost');
-        const callbackUri = isLocal 
-            ? 'http://localhost:3000/api/scheduling/oauth/callback'
-            : 'https://vikdash.vercel.app/api/scheduling/oauth/callback';
         
         // LinkedIn OAuth 2.0 — "Share on LinkedIn" + OpenID Connect
         const scopes = [
@@ -107,15 +101,14 @@ export async function GET(
             'email',
             'w_member_social',
         ].join(' ');
-        redirectUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${LINKEDIN_CLIENT_ID}&redirect_uri=${encodeURIComponent(callbackUri)}&scope=${encodeURIComponent(scopes)}&state=${encodeURIComponent(state)}`;
+        redirectUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${LINKEDIN_CLIENT_ID}&redirect_uri=${encodeURIComponent(standardCallbackUri)}&scope=${encodeURIComponent(scopes)}&state=${encodeURIComponent(state)}`;
 
     } else if (platform === 'twitter') {
         const TWITTER_CLIENT_ID = process.env.TWITTER_CLIENT_ID;
-        const callbackUri = `${vercelOverride}/api/scheduling/oauth/callback`;
         
         // PKCE and Scopes for Twitter scheduling
         const scopes = 'tweet.read tweet.write users.read offline.access';
-        redirectUrl = `https://twitter.com/i/oauth2/authorize?response_type=code&client_id=${TWITTER_CLIENT_ID}&redirect_uri=${encodeURIComponent(callbackUri)}&scope=${encodeURIComponent(scopes)}&state=${encodeURIComponent(state)}&code_challenge=challenge&code_challenge_method=plain`;
+        redirectUrl = `https://twitter.com/i/oauth2/authorize?response_type=code&client_id=${TWITTER_CLIENT_ID}&redirect_uri=${encodeURIComponent(standardCallbackUri)}&scope=${encodeURIComponent(scopes)}&state=${encodeURIComponent(state)}&code_challenge=challenge&code_challenge_method=plain`;
 
     } else {
         return NextResponse.json({ error: 'Unsupported platform' }, { status: 400 });
