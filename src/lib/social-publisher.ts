@@ -582,7 +582,7 @@ export async function publishToChannel(
     case 'threads': return publishToThreads(accessToken, text, mediaUrls);
     case 'tiktok': return publishToTikTok(accessToken, text, mediaUrls, mediaType, tiktokMetadata);
     case 'youtube': return publishToYouTube(accessToken, text, mediaUrls, mediaType);
-    case 'linkedin': return publishToLinkedIn(accessToken, text, mediaUrls);
+    case 'linkedin': return publishToLinkedIn(accessToken, text, mediaUrls, targetId);
     default: return { success: false, message: `Platform ${platformId} not supported.` };
   }
 }
