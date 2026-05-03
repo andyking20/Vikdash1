@@ -267,7 +267,7 @@ async function exchangeLinkedInToken(code, req) {
     const isLocal = host.includes('localhost');
     const callbackUri = isLocal
         ? 'http://localhost:3000/api/scheduling/oauth/callback'
-        : 'https://vikdash.com/api/scheduling/oauth/callback';
+        : 'https://vikdash.vercel.app/api/scheduling/oauth/callback';
     const res = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

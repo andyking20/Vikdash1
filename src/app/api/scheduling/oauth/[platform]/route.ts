@@ -86,7 +86,7 @@ export async function GET(
         const isLocal = host.includes('localhost');
         const callbackUri = isLocal 
             ? 'http://localhost:3000/api/scheduling/oauth/callback'
-            : 'https://vikdash.com/api/scheduling/oauth/callback';
+            : 'https://vikdash.vercel.app/api/scheduling/oauth/callback';
         
         // LinkedIn OAuth 2.0 — "Share on LinkedIn" + OpenID Connect
         const scopes = [
