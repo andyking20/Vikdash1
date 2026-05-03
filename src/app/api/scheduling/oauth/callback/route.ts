@@ -24,7 +24,14 @@ export async function GET(request: NextRequest) {
 
     // 1. Identify platforms from state
     const requestedPlatform = state.match(/__platform_([a-zA-Z0-9]+)/)?.[1] || 'facebook';
-    const redirectDest = state.includes('__dest_') ? Buffer.from(state.split('__dest_')[1], 'base64').toString('utf-8') : '/schedule/settings';
+    const redirectDest = state.includes('__dest_') ? Buffer.from(state.match(/__dest_([a-zA-Z0-9+=/]+)/)?.[1] || '', 'base64').toString('utf-8') : '/schedule/settings';
+    
+    // Bridge data parsing
+    const originHost = state.includes('__origin_') ? Buffer.from(state.match(/__origin_([a-zA-Z0-9+=/]+)/)?.[1] || '', 'base64').toString('utf-8') : '';
+    const bridgedUid = state.includes('__uid_') ? Buffer.from(state.match(/__uid_([a-zA-Z0-9+=/]+)/)?.[1] || '', 'base64').toString('utf-8') : '';
+    
+    // Final redirect destination (send user back to their original domain to preserve cookies)
+    const finalRedirect = originHost ? `${originHost}${redirectDest}` : redirectDest;
     
     // 2. Map requested platform to API provider (e.g. threads -> facebook API)
     let apiProvider = requestedPlatform;
@@ -32,7 +39,8 @@ export async function GET(request: NextRequest) {
 
     try {
         const session: any = await auth();
-        const userEmail = session?.user?.email || '';
+        // If session dropped due to cross-domain redirect, use the bridged UID from the state
+        const userEmail = session?.user?.email || bridgedUid || '';
 
         // 3. Exchange Token
         let tokenData: any = null;
@@ -212,13 +220,13 @@ export async function GET(request: NextRequest) {
             'Connection Success',
             `Your ${requestedPlatform.toUpperCase()} accounts are now connected.`,
             'success',
-            redirectDest,
+            finalRedirect,
             { userName, userPicture, platform: requestedPlatform },
             tokenData.access_token
         ), { headers: { 'Content-Type': 'text/html' } });
 
     } catch (err: any) {
-        return new NextResponse(renderHTML('❌ Connection Error', err.message, 'error', redirectDest), { headers: { 'Content-Type': 'text/html' } });
+        return new NextResponse(renderHTML('❌ Connection Error', err.message, 'error', finalRedirect), { headers: { 'Content-Type': 'text/html' } });
     }
 }
 

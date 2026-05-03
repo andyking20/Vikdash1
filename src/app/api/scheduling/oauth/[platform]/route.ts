@@ -1,4 +1,5 @@
 import { NextResponse, NextRequest } from 'next/server';
+import { auth } from '@/app/api/auth/[...nextauth]/route';
 
 export async function GET(
     request: NextRequest,
@@ -6,6 +7,10 @@ export async function GET(
 ) {
     const { platform } = await params;
     const dest = request.nextUrl.searchParams.get('redirect') || '/schedule/settings';
+    
+    // Grab session to bridge cross-domain auth drops
+    const session: any = await auth();
+    const userEmail = session?.user?.email || '';
     
     // Determine the exact current domain to prevent redirect_uri_mismatch on Vercel preview/production urls
     const protocol = request.headers.get('x-forwarded-proto') || 'http';
@@ -23,6 +28,12 @@ export async function GET(
     
     // Encode our destination into the state for routing after completion
     state += `__dest_${Buffer.from(dest).toString('base64')}`;
+    
+    // Bridge data to restore session if cross-domain drop occurs
+    state += `__origin_${Buffer.from(baseUrl).toString('base64')}`;
+    if (userEmail) {
+        state += `__uid_${Buffer.from(userEmail).toString('base64')}`;
+    }
 
     let redirectUrl = '';
 
@@ -82,9 +93,11 @@ export async function GET(
         const LINKEDIN_CLIENT_ID = process.env.LINKEDIN_CLIENT_ID || '779rv0xypykq23';
         
         // LinkedIn requires EXACT match for redirect URI. 
-        // Ensure you add both https://vikdash.com/... and https://vikdash.vercel.app/... 
-        // to your LinkedIn Developer Portal so this dynamic URL works flawlessly.
-        const callbackUri = process.env.NEXT_PUBLIC_URL_OVERRIDE || `${baseUrl}/api/scheduling/oauth/callback`;
+        // User has only registered the vercel.app URL in their portal
+        const isLocal = host.includes('localhost');
+        const callbackUri = isLocal 
+            ? 'http://localhost:3000/api/scheduling/oauth/callback'
+            : 'https://vikdash.vercel.app/api/scheduling/oauth/callback';
         
         // LinkedIn OAuth 2.0 — "Share on LinkedIn" + OpenID Connect
         const scopes = [
