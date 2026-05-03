@@ -447,7 +447,8 @@ async function publishToTikTok(
 
 // ─── LinkedIn Publishing ───
 // Uses LinkedIn Posts API (REST) with the w_member_social scope
-// Requires LinkedIn-Version header (YYYYMM format)
+// Requires LinkedIn-Version header (YYYYMM format) — must be a VALID released version
+// LinkedIn posts text, images, and videos DIRECTLY — no backend storage needed (like YouTube)
 async function publishToLinkedIn(
   accessToken: string,
   text: string,
@@ -469,22 +470,108 @@ async function publishToLinkedIn(
       }
     }
 
-    // LinkedIn API version header — required for all REST API calls
-    const linkedinVersion = new Date().toISOString().slice(0, 7).replace('-', ''); // YYYYMM
+    // LinkedIn API version header — MUST be a valid released version (YYYYMM).
+    // Using a stable known version. Do NOT dynamically generate from today's date,
+    // as future months may not be released yet, causing 426 NONEXISTENT_VERSION errors.
+    const LINKEDIN_API_VERSION = '202504';
     const headers: Record<string, string> = {
       'Authorization': `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
-      'LinkedIn-Version': linkedinVersion,
+      'LinkedIn-Version': LINKEDIN_API_VERSION,
       'X-Restli-Protocol-Version': '2.0.0',
     };
 
-    // 2. Handle image upload if media is present
-    let imageUrn: string | null = null;
+    // 2. Handle media upload if present
+    let mediaAssetUrn: string | null = null;
+    let mediaContentType: 'IMAGE' | 'VIDEO' | null = null;
+
     if (mediaUrls.length > 0 && mediaUrls[0]) {
       const mediaUrl = mediaUrls[0];
-      const isVideo = mediaUrl.match(/\.(mp4|mov|avi|webm)(\?|$)/i);
+      const isVideo = mediaUrl.match(/\.(mp4|mov|avi|webm|m4v)(\?|$)/i);
 
-      if (!isVideo) {
+      if (isVideo) {
+        // ═══ VIDEO UPLOAD via LinkedIn Videos API ═══
+        // Step A: Download video to get its size
+        const videoRes = await fetch(mediaUrl);
+        if (!videoRes.ok) {
+          console.error('[LinkedIn] Failed to download video from URL:', mediaUrl);
+          // Fall back to text-only post
+        } else {
+          const videoBuffer = await videoRes.arrayBuffer();
+          const fileSizeBytes = videoBuffer.byteLength;
+
+          // Step B: Initialize video upload
+          const initRes = await fetch('https://api.linkedin.com/rest/videos?action=initializeUpload', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              initializeUploadRequest: {
+                owner: authorUrn,
+                fileSizeBytes,
+                uploadCaptions: false,
+                uploadThumbnail: false,
+              }
+            }),
+          });
+          const initData = await initRes.json();
+          
+          if (!initRes.ok) {
+            console.error('[LinkedIn] Video init failed:', initData);
+          } else {
+            const uploadInstructions = initData?.value?.uploadInstructions || [];
+            const videoUrn = initData?.value?.video;
+            
+            if (uploadInstructions.length > 0 && videoUrn) {
+              // Step C: Upload video chunks
+              // LinkedIn may provide multiple chunk upload URLs for large files
+              let uploadSuccess = true;
+              for (const instruction of uploadInstructions) {
+                const uploadUrl = instruction.uploadUrl;
+                const firstByte = instruction.firstByte || 0;
+                const lastByte = instruction.lastByte || fileSizeBytes - 1;
+                const chunk = videoBuffer.slice(firstByte, lastByte + 1);
+
+                const uploadRes = await fetch(uploadUrl, {
+                  method: 'PUT',
+                  headers: {
+                    'Authorization': `Bearer ${accessToken}`,
+                    'Content-Type': 'application/octet-stream',
+                  },
+                  body: chunk,
+                });
+                if (!uploadRes.ok) {
+                  console.error(`[LinkedIn] Video chunk upload failed (${firstByte}-${lastByte}):`, uploadRes.status);
+                  uploadSuccess = false;
+                  break;
+                }
+              }
+
+              // Step D: Finalize the upload
+              if (uploadSuccess) {
+                const finalizeRes = await fetch('https://api.linkedin.com/rest/videos?action=finalizeUpload', {
+                  method: 'POST',
+                  headers,
+                  body: JSON.stringify({
+                    finalizeUploadRequest: {
+                      video: videoUrn,
+                      uploadToken: '',
+                      uploadedPartIds: [],
+                    }
+                  }),
+                });
+                // Finalize may return 200 or 204 on success
+                if (finalizeRes.ok || finalizeRes.status === 200 || finalizeRes.status === 204) {
+                  mediaAssetUrn = videoUrn;
+                  mediaContentType = 'VIDEO';
+                } else {
+                  console.error('[LinkedIn] Video finalize failed:', await finalizeRes.text().catch(() => ''));
+                }
+              }
+            }
+          }
+        }
+      } else {
+        // ═══ IMAGE UPLOAD via LinkedIn Images API ═══
         // Step A: Initialize the image upload
         const initRes = await fetch('https://api.linkedin.com/rest/images?action=initializeUpload', {
           method: 'POST',
@@ -497,7 +584,7 @@ async function publishToLinkedIn(
         });
         const initData = await initRes.json();
         const uploadUrl = initData?.value?.uploadUrl;
-        imageUrn = initData?.value?.image;
+        const imageUrn = initData?.value?.image;
 
         if (uploadUrl && imageUrn) {
           // Step B: Download the image from our URL and upload to LinkedIn
@@ -512,10 +599,11 @@ async function publishToLinkedIn(
               },
               body: imageBuffer,
             });
+            mediaAssetUrn = imageUrn;
+            mediaContentType = 'IMAGE';
           }
         }
       }
-      // Video upload is more complex (multi-part). For now, fall back to text + link
     }
 
     // 3. Create the post
@@ -531,12 +619,19 @@ async function publishToLinkedIn(
       },
     };
 
-    // Attach image if uploaded
-    if (imageUrn) {
+    // Attach media if uploaded (image or video)
+    if (mediaAssetUrn && mediaContentType === 'IMAGE') {
       postPayload.content = {
         media: {
           title: 'Shared via VikDash',
-          id: imageUrn,
+          id: mediaAssetUrn,
+        },
+      };
+    } else if (mediaAssetUrn && mediaContentType === 'VIDEO') {
+      postPayload.content = {
+        media: {
+          title: 'Shared via VikDash',
+          id: mediaAssetUrn,
         },
       };
     }
@@ -552,7 +647,7 @@ async function publishToLinkedIn(
       const postId = postRes.headers.get('x-restli-id') || `li_${Date.now()}`;
       return {
         success: true,
-        message: 'Published to LinkedIn',
+        message: `Published ${mediaContentType === 'VIDEO' ? 'video' : mediaContentType === 'IMAGE' ? 'image' : 'text'} to LinkedIn`,
         postId,
         postUrl: `https://www.linkedin.com/feed/update/${postId}/`,
       };
