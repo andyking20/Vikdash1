@@ -473,13 +473,21 @@ async function publishToLinkedIn(
     // LinkedIn API version header — MUST be a valid released version (YYYYMM).
     // Using a stable known version. Do NOT dynamically generate from today's date,
     // as future months may not be released yet, causing 426 NONEXISTENT_VERSION errors.
-    const LINKEDIN_API_VERSION = '202504';
-    const headers: Record<string, string> = {
+    // LinkedIn retires versions after ~12 months. Use a version from ~3-6 months ago to be safe.
+    // If this ever fails with 426 again, the post function will auto-retry with older versions.
+    function getLinkedInVersion(monthsBack = 3): string {
+      const d = new Date();
+      d.setMonth(d.getMonth() - monthsBack);
+      return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+    let LINKEDIN_API_VERSION = getLinkedInVersion(3); // ~3 months back from today
+    const makeHeaders = (version: string): Record<string, string> => ({
       'Authorization': `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
-      'LinkedIn-Version': LINKEDIN_API_VERSION,
+      'LinkedIn-Version': version,
       'X-Restli-Protocol-Version': '2.0.0',
-    };
+    });
+    let headers = makeHeaders(LINKEDIN_API_VERSION);
 
     // 2. Handle media upload if present
     let mediaAssetUrn: string | null = null;
@@ -636,25 +644,47 @@ async function publishToLinkedIn(
       };
     }
 
-    const postRes = await fetch('https://api.linkedin.com/rest/posts', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(postPayload),
-    });
+    // 4. Submit the post — with automatic version fallback on 426 errors
+    // If LinkedIn sunsets our version, we step back and retry with older versions
+    const versionAttempts = [3, 5, 7, 9]; // months back to try
+    let lastError: any = null;
 
-    if (postRes.status === 201 || postRes.ok) {
-      // LinkedIn returns the post ID in the x-restli-id header
-      const postId = postRes.headers.get('x-restli-id') || `li_${Date.now()}`;
-      return {
-        success: true,
-        message: `Published ${mediaContentType === 'VIDEO' ? 'video' : mediaContentType === 'IMAGE' ? 'image' : 'text'} to LinkedIn`,
-        postId,
-        postUrl: `https://www.linkedin.com/feed/update/${postId}/`,
-      };
+    for (const monthsBack of versionAttempts) {
+      LINKEDIN_API_VERSION = getLinkedInVersion(monthsBack);
+      headers = makeHeaders(LINKEDIN_API_VERSION);
+
+      const postRes = await fetch('https://api.linkedin.com/rest/posts', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(postPayload),
+      });
+
+      if (postRes.status === 201 || postRes.ok) {
+        // LinkedIn returns the post ID in the x-restli-id header
+        const postId = postRes.headers.get('x-restli-id') || `li_${Date.now()}`;
+        return {
+          success: true,
+          message: `Published ${mediaContentType === 'VIDEO' ? 'video' : mediaContentType === 'IMAGE' ? 'image' : 'text'} to LinkedIn`,
+          postId,
+          postUrl: `https://www.linkedin.com/feed/update/${postId}/`,
+        };
+      }
+
+      const errorData = await postRes.json().catch(() => ({}));
+      lastError = { status: postRes.status, data: errorData };
+
+      // If it's a 426 version error, try the next version
+      if (postRes.status === 426) {
+        console.warn(`[LinkedIn] Version ${LINKEDIN_API_VERSION} rejected (426), trying ${monthsBack + 2} months back...`);
+        continue;
+      }
+
+      // For any other error, don't retry — it's a real error
+      return { success: false, message: `LinkedIn post failed (${postRes.status}): ${JSON.stringify(errorData)}` };
     }
 
-    const errorData = await postRes.json().catch(() => ({}));
-    return { success: false, message: `LinkedIn post failed (${postRes.status}): ${JSON.stringify(errorData)}` };
+    // All version attempts exhausted
+    return { success: false, message: `LinkedIn post failed after version retries: ${JSON.stringify(lastError)}` };
   } catch (err: any) {
     return { success: false, message: `LinkedIn error: ${err.message}` };
   }
