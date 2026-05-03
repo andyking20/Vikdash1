@@ -528,11 +528,14 @@ async function publishToLinkedIn(
           } else {
             const uploadInstructions = initData?.value?.uploadInstructions || [];
             const videoUrn = initData?.value?.video;
+            const uploadToken = initData?.value?.uploadToken || '';
             
             if (uploadInstructions.length > 0 && videoUrn) {
               // Step C: Upload video chunks
               // LinkedIn may provide multiple chunk upload URLs for large files
               let uploadSuccess = true;
+              const uploadedPartIds: string[] = [];
+              
               for (const instruction of uploadInstructions) {
                 const uploadUrl = instruction.uploadUrl;
                 const firstByte = instruction.firstByte || 0;
@@ -552,6 +555,14 @@ async function publishToLinkedIn(
                   uploadSuccess = false;
                   break;
                 }
+                
+                // Get ETag for finalizeUpload
+                let etag = uploadRes.headers.get('etag') || uploadRes.headers.get('ETag');
+                if (etag) {
+                    uploadedPartIds.push(etag.replace(/"/g, ''));
+                } else {
+                    console.warn(`[LinkedIn] Missing ETag for chunk (${firstByte}-${lastByte})`);
+                }
               }
 
               // Step D: Finalize the upload
@@ -562,8 +573,8 @@ async function publishToLinkedIn(
                   body: JSON.stringify({
                     finalizeUploadRequest: {
                       video: videoUrn,
-                      uploadToken: '',
-                      uploadedPartIds: [],
+                      uploadToken: uploadToken,
+                      uploadedPartIds: uploadedPartIds,
                     }
                   }),
                 });
