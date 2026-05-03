@@ -264,10 +264,7 @@ async function exchangeTikTokToken(code, req) {
 async function exchangeLinkedInToken(code, req) {
     const proto = req.headers.get('x-forwarded-proto') || 'http';
     const host = req.headers.get('host') || 'localhost:3000';
-    const isLocal = host.includes('localhost');
-    const callbackUri = isLocal
-        ? 'http://localhost:3000/api/scheduling/oauth/callback'
-        : 'https://vikdash.vercel.app/api/scheduling/oauth/callback';
+    const callbackUri = `${process.env.NEXT_PUBLIC_URL_OVERRIDE || (proto+'://'+host)}/api/scheduling/oauth/callback`;
     const res = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

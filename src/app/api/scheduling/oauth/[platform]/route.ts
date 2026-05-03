@@ -82,11 +82,9 @@ export async function GET(
         const LINKEDIN_CLIENT_ID = process.env.LINKEDIN_CLIENT_ID || '779rv0xypykq23';
         
         // LinkedIn requires EXACT match for redirect URI. 
-        // Force the production URL if not on localhost.
-        const isLocal = host.includes('localhost');
-        const callbackUri = isLocal 
-            ? 'http://localhost:3000/api/scheduling/oauth/callback'
-            : 'https://vikdash.vercel.app/api/scheduling/oauth/callback';
+        // Ensure you add both https://vikdash.com/... and https://vikdash.vercel.app/... 
+        // to your LinkedIn Developer Portal so this dynamic URL works flawlessly.
+        const callbackUri = process.env.NEXT_PUBLIC_URL_OVERRIDE || `${baseUrl}/api/scheduling/oauth/callback`;
         
         // LinkedIn OAuth 2.0 — "Share on LinkedIn" + OpenID Connect
         const scopes = [

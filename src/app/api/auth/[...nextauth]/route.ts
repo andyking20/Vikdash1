@@ -22,8 +22,8 @@ async function getRequestClientInfo() {
 export const authOptions = {
     providers: [
         GoogleProvider({
-            clientId: process.env.GOOGLE_CLIENT_ID as string,
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+            clientId: (process.env.GOOGLE_CLIENT_ID || process.env.YOUTUBE_CLIENT_ID) as string,
+            clientSecret: (process.env.GOOGLE_CLIENT_SECRET || process.env.YOUTUBE_CLIENT_SECRET) as string,
             authorization: {
                 params: {
                     // Basic scopes only. Removing sensitive scopes (AdWords, YouTube) 
