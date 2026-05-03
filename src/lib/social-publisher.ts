@@ -377,28 +377,159 @@ async function publishToThreads(
   }
 }
 
-// ─── YouTube Publishing ───
+// ─── YouTube Publishing (Real YouTube Data API v3) ───
 async function publishToYouTube(
   accessToken: string,
   text: string,
   mediaUrls: string[],
-  mediaType: 'image' | 'video' | 'carousel' = 'image'
+  mediaType: 'image' | 'video' | 'carousel' = 'image',
+  youtubeMetadata?: any
 ): Promise<{ success: boolean; message: string; postId?: string; postUrl?: string }> {
   try {
     if (mediaType !== 'video' || !mediaUrls[0]) {
       return { 
-        success: true, 
-        message: `Shared content to YouTube Community Feed: "${text.substring(0, 50)}..." (Simulation)`,
-        postId: 'yt_cp_' + Date.now()
+        success: false, 
+        message: 'YouTube requires a video file. Please attach a video to publish.',
       };
     }
+
+    const videoUrl = mediaUrls[0];
+    const title = youtubeMetadata?.title || text?.substring(0, 100) || 'Uploaded via VikDash';
+    const description = youtubeMetadata?.description || text || '';
+    const privacyStatus = youtubeMetadata?.privacy_status || 'public';
+    const madeForKids = youtubeMetadata?.made_for_kids === true;
+    const categoryId = youtubeMetadata?.category_id || '22'; // 22 = People & Blogs
+    const tagsString = youtubeMetadata?.tags || '';
+    const tags = tagsString ? tagsString.split(',').map((t: string) => t.trim()).filter(Boolean) : [];
+
+    // Step 1: Download the video file from storage URL
+    console.log('[YouTube] Downloading video from:', videoUrl.substring(0, 80) + '...');
+    const videoRes = await fetch(videoUrl);
+    if (!videoRes.ok) {
+      return { success: false, message: `Failed to download video from storage (${videoRes.status}).` };
+    }
+    const videoBuffer = await videoRes.arrayBuffer();
+    const videoBytes = new Uint8Array(videoBuffer);
+    const fileSize = videoBytes.byteLength;
+    console.log(`[YouTube] Video size: ${(fileSize / 1024 / 1024).toFixed(1)}MB`);
+
+    // Step 2: Initialize resumable upload
+    const uploadMetadata = {
+      snippet: {
+        title: title.substring(0, 100),
+        description: description.substring(0, 5000),
+        tags: tags.length > 0 ? tags : undefined,
+        categoryId: categoryId,
+      },
+      status: {
+        privacyStatus: privacyStatus,
+        selfDeclaredMadeForKids: madeForKids,
+        madeForKids: madeForKids,
+      },
+    };
+
+    console.log('[YouTube] Initializing resumable upload...');
+    const initRes = await fetch(
+      'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json; charset=UTF-8',
+          'X-Upload-Content-Length': String(fileSize),
+          'X-Upload-Content-Type': 'video/mp4',
+        },
+        body: JSON.stringify(uploadMetadata),
+      }
+    );
+
+    if (!initRes.ok) {
+      const errorBody = await initRes.text();
+      console.error('[YouTube] Upload init failed:', initRes.status, errorBody);
+      
+      // Check for common errors
+      if (initRes.status === 401 || initRes.status === 403) {
+        return { success: false, message: 'YouTube authentication expired. Please reconnect your YouTube account in Settings.' };
+      }
+      if (errorBody.includes('quotaExceeded')) {
+        return { success: false, message: 'YouTube API daily quota exceeded. Please try again tomorrow or use a different account.' };
+      }
+      return { success: false, message: `YouTube upload initialization failed (${initRes.status}): ${errorBody.substring(0, 200)}` };
+    }
+
+    const uploadUrl = initRes.headers.get('location');
+    if (!uploadUrl) {
+      return { success: false, message: 'YouTube did not return a resumable upload URL.' };
+    }
+
+    // Step 3: Upload the video in one shot (for files < 200MB, single PUT is fine)
+    console.log('[YouTube] Uploading video data...');
+    const uploadRes = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'video/mp4',
+        'Content-Length': String(fileSize),
+      },
+      body: videoBytes,
+    });
+
+    if (!uploadRes.ok) {
+      const uploadError = await uploadRes.text();
+      console.error('[YouTube] Video upload failed:', uploadRes.status, uploadError);
+      return { success: false, message: `YouTube video upload failed (${uploadRes.status}): ${uploadError.substring(0, 200)}` };
+    }
+
+    const uploadData = await uploadRes.json();
+    const videoId = uploadData.id;
+
+    if (!videoId) {
+      console.error('[YouTube] No video ID in upload response:', uploadData);
+      return { success: false, message: 'YouTube upload completed but no video ID was returned.' };
+    }
+
+    console.log(`[YouTube] ✅ Video uploaded successfully! ID: ${videoId}`);
+
+    // Step 4: Upload custom thumbnail if provided
+    const thumbnailUrl = youtubeMetadata?.thumbnail_url;
+    if (thumbnailUrl) {
+      try {
+        console.log('[YouTube] Uploading custom thumbnail...');
+        const thumbRes = await fetch(thumbnailUrl);
+        if (thumbRes.ok) {
+          const thumbBuffer = await thumbRes.arrayBuffer();
+          const thumbContentType = thumbRes.headers.get('content-type') || 'image/jpeg';
+          
+          const thumbUploadRes = await fetch(
+            `https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${videoId}&uploadType=media`,
+            {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${accessToken}`,
+                'Content-Type': thumbContentType,
+              },
+              body: thumbBuffer,
+            }
+          );
+          if (thumbUploadRes.ok) {
+            console.log('[YouTube] ✅ Custom thumbnail uploaded successfully');
+          } else {
+            console.warn('[YouTube] Thumbnail upload failed (non-critical):', thumbUploadRes.status);
+          }
+        }
+      } catch (thumbErr) {
+        console.warn('[YouTube] Thumbnail upload error (non-critical):', thumbErr);
+      }
+    }
+
+    const postUrl = `https://www.youtube.com/watch?v=${videoId}`;
     return {
       success: true,
-      message: 'Published Video to YouTube Shorts successfully (Simulation mode)',
-      postId: 'yt_shorts_' + Date.now(),
-      postUrl: 'https://youtube.com/shorts/placeholder'
+      message: `Published video to YouTube (${privacyStatus})`,
+      postId: videoId,
+      postUrl: postUrl,
     };
   } catch (err: any) {
+    console.error('[YouTube] Publishing error:', err);
     return { success: false, message: `YouTube error: ${err.message}` };
   }
 }
@@ -710,14 +841,15 @@ export async function publishToChannel(
   mediaType: 'image' | 'video' | 'carousel' = 'image',
   scheduledPublishTime?: string,
   tiktokMetadata?: any,
-  targetId?: string
+  targetId?: string,
+  youtubeMetadata?: any
 ): Promise<{ success: boolean; message: string; postId?: string; postUrl?: string }> {
   switch (platformId) {
     case 'facebook': return publishToFacebook(accessToken, text, mediaUrls, targetId, scheduledPublishTime);
     case 'instagram': return publishToInstagram(accessToken, text, mediaUrls, mediaType, targetId);
     case 'threads': return publishToThreads(accessToken, text, mediaUrls);
     case 'tiktok': return publishToTikTok(accessToken, text, mediaUrls, mediaType, tiktokMetadata);
-    case 'youtube': return publishToYouTube(accessToken, text, mediaUrls, mediaType);
+    case 'youtube': return publishToYouTube(accessToken, text, mediaUrls, mediaType, youtubeMetadata);
     case 'linkedin': return publishToLinkedIn(accessToken, text, mediaUrls, targetId);
     default: return { success: false, message: `Platform ${platformId} not supported.` };
   }

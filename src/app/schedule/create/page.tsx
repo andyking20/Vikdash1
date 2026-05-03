@@ -115,6 +115,12 @@ function PostCreatorInner() {
   const [tiktokYourBrand, setTiktokYourBrand] = useState(false);
   const [tiktokDisclosure, setTiktokDisclosure] = useState(false); // Content disclosure toggle
 
+  // YouTube Mandatory UX States
+  const [youtubeTitle, setYoutubeTitle] = useState('');
+  const [youtubePrivacy, setYoutubePrivacy] = useState<'public'|'unlisted'|'private'>('public');
+  const [youtubeKids, setYoutubeKids] = useState<boolean | null>(null); // Mandatory to set true or false
+  const [youtubeCategory, setYoutubeCategory] = useState('22'); // 22 is default for People & Blogs
+
   // Fetch channels
   useEffect(() => {
     fetch('/api/scheduling/channels')
@@ -302,10 +308,11 @@ function PostCreatorInner() {
   const handleSave = async (status: 'draft' | 'scheduled') => {
     const selectedPlatforms = getSelectedChannels();
     const hasTikTok = selectedPlatforms.some(c => c.platformId === 'tiktok');
+    const hasYouTube = selectedPlatforms.some(c => c.platformId === 'youtube');
     const hasVideo = mediaFiles.some(m => m.type === 'video');
     const hasImage = mediaFiles.some(m => m.type === 'image' || m.type === 'gif');
 
-    // Support Multi-Media for Meta platforms while being safe for TikTok
+    // Support Multi-Media for Meta platforms while being safe for TikTok/YouTube
     if (hasTikTok && !hasVideo) {
       setValidationError('TikTok requires at least one video. Please upload a video to continue.');
       return;
@@ -313,6 +320,17 @@ function PostCreatorInner() {
     if (hasTikTok && !tiktokPrivacy) {
       setValidationError('Please select a visibility level (Everyone, Friends, or Only Me) for TikTok.');
       return;
+    }
+    
+    if (hasYouTube) {
+        if (!hasVideo) {
+            setValidationError('YouTube requires a video file. Please upload a video to continue.');
+            return;
+        }
+        if (youtubeKids === null) {
+            setValidationError('YouTube requires you to declare if this video is "Made for Kids". Please make a selection.');
+            return;
+        }
     }
 
     setSaving(true);
@@ -356,6 +374,14 @@ function PostCreatorInner() {
           brand_content: tiktokBranded,
           your_brand: tiktokYourBrand,
         } : undefined,
+        youtubeMetadata: hasYouTube ? {
+            title: youtubeTitle,
+            description: postText,
+            privacy_status: youtubePrivacy,
+            made_for_kids: youtubeKids,
+            category_id: youtubeCategory,
+            tags: hashtags.split(/[\s,]+/).filter(Boolean).map(h => h.replace('#', '')).join(','),
+        } : undefined,
       };
 
       const res = await fetch('/api/scheduling/posts', {
@@ -394,6 +420,7 @@ function PostCreatorInner() {
   const handlePublishNow = async () => {
     const selectedPlatforms = getSelectedChannels();
     const hasTikTok = selectedPlatforms.some(c => c.platformId === 'tiktok');
+    const hasYouTube = selectedPlatforms.some(c => c.platformId === 'youtube');
     const hasVideo = mediaFiles.some(m => m.type === 'video');
     const hasImage = mediaFiles.some(m => m.type === 'image' || m.type === 'gif');
 
@@ -408,6 +435,17 @@ function PostCreatorInner() {
     if (hasTikTok && !tiktokPrivacy) {
       setValidationError('Please select a visibility level (Everyone, Friends, or Only Me) for TikTok.');
       return;
+    }
+
+    if (hasYouTube) {
+        if (!hasVideo) {
+            setValidationError('YouTube requires a video file. Please upload a video to continue.');
+            return;
+        }
+        if (youtubeKids === null) {
+            setValidationError('YouTube requires you to declare if this video is "Made for Kids". Please make a selection.');
+            return;
+        }
     }
 
     setSaving(true);
@@ -429,6 +467,14 @@ function PostCreatorInner() {
           content_disclosure: tiktokDisclosure,
           brand_content: tiktokBranded,
           your_brand: tiktokYourBrand,
+        } : undefined,
+        youtubeMetadata: hasYouTube ? {
+            title: youtubeTitle,
+            description: postText,
+            privacy_status: youtubePrivacy,
+            made_for_kids: youtubeKids,
+            category_id: youtubeCategory,
+            tags: hashtags.split(/[\s,]+/).filter(Boolean).map(h => h.replace('#', '')).join(','),
         } : undefined,
       };
       const createRes = await fetch('/api/scheduling/posts', {
@@ -765,6 +811,107 @@ function PostCreatorInner() {
                         <br/><br/>
                         <span style={{ fontWeight: 600 }}>Note:</span> It may take a few minutes for the content to process and be visible on your profile after scheduling.
                       </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* YouTube Specific Settings (MANDATORY FOR AUDIT) */}
+              {selectedChannels.some(c => c.platformId === 'youtube') && (
+                <div style={{ padding: '20px', borderTop: '2px solid var(--border-default)', background: 'var(--bg-elevated)', borderBottom: '1px solid var(--border-default)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+                    <PlatformLogo platformId="youtube" size={20} />
+                    <h3 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>YouTube Upload Settings</h3>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    {/* Title */}
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: 500, marginBottom: '6px', color: 'var(--text-primary)' }}>
+                        Video Title (Optional, defaults to post text)
+                      </label>
+                      <input 
+                        type="text" 
+                        value={youtubeTitle} 
+                        onChange={(e) => setYoutubeTitle(e.target.value)}
+                        placeholder="Catchy video title..."
+                        maxLength={100}
+                        style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid var(--border-default)', background: 'var(--bg-main)', color: 'var(--text-primary)', outline: 'none', fontSize: '13px' }}
+                      />
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+                        {/* Privacy Selector */}
+                        <div style={{ flex: 1, minWidth: '200px' }}>
+                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 500, marginBottom: '6px', color: 'var(--text-primary)' }}>
+                            Visibility
+                        </label>
+                        <select 
+                            value={youtubePrivacy} 
+                            onChange={(e) => setYoutubePrivacy(e.target.value as any)}
+                            style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid var(--border-default)', background: 'var(--bg-main)', color: 'var(--text-primary)', outline: 'none', fontSize: '13px' }}
+                        >
+                            <option value="public">Public</option>
+                            <option value="unlisted">Unlisted</option>
+                            <option value="private">Private</option>
+                        </select>
+                        </div>
+
+                        {/* Category Selector */}
+                        <div style={{ flex: 1, minWidth: '200px' }}>
+                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 500, marginBottom: '6px', color: 'var(--text-primary)' }}>
+                            Category
+                        </label>
+                        <select 
+                            value={youtubeCategory} 
+                            onChange={(e) => setYoutubeCategory(e.target.value)}
+                            style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid var(--border-default)', background: 'var(--bg-main)', color: 'var(--text-primary)', outline: 'none', fontSize: '13px' }}
+                        >
+                            <option value="22">People & Blogs</option>
+                            <option value="1">Film & Animation</option>
+                            <option value="2">Autos & Vehicles</option>
+                            <option value="10">Music</option>
+                            <option value="15">Pets & Animals</option>
+                            <option value="17">Sports</option>
+                            <option value="20">Gaming</option>
+                            <option value="23">Comedy</option>
+                            <option value="24">Entertainment</option>
+                            <option value="25">News & Politics</option>
+                            <option value="26">Howto & Style</option>
+                            <option value="27">Education</option>
+                            <option value="28">Science & Technology</option>
+                        </select>
+                        </div>
+                    </div>
+
+                    {/* Made for Kids (COPPA Mandatory) */}
+                    <div style={{ background: 'var(--bg-main)', padding: '16px', borderRadius: '12px', border: youtubeKids === null ? '1px solid #EF4444' : '1px solid var(--border-default)' }}>
+                        <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}>Audience <span style={{ color: '#EF4444' }}>*</span></div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                            Regardless of your location, you're legally required to comply with the Children's Online Privacy Protection Act (COPPA) and/or other laws. You're required to tell us whether your videos are made for kids.
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                                <input 
+                                    type="radio" 
+                                    name="madeForKids" 
+                                    checked={youtubeKids === true} 
+                                    onChange={() => setYoutubeKids(true)} 
+                                    style={{ accentColor: '#8B5CF6' }}
+                                />
+                                <span style={{ fontSize: '13px', fontWeight: 500 }}>Yes, it's made for kids</span>
+                            </label>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                                <input 
+                                    type="radio" 
+                                    name="madeForKids" 
+                                    checked={youtubeKids === false} 
+                                    onChange={() => setYoutubeKids(false)} 
+                                    style={{ accentColor: '#8B5CF6' }}
+                                />
+                                <span style={{ fontSize: '13px', fontWeight: 500 }}>No, it's not made for kids</span>
+                            </label>
+                        </div>
                     </div>
                   </div>
                 </div>

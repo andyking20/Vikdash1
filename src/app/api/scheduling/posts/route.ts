@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { content, channelIds, scheduledAt, tags, title, status, repeatConfig, delayMinutes, signatureId, postingSetId, tiktokMetadata } = body;
+    const { content, channelIds, scheduledAt, tags, title, status, repeatConfig, delayMinutes, signatureId, postingSetId, tiktokMetadata, youtubeMetadata } = body;
 
     if (!content?.text && !content?.media?.length) {
       return NextResponse.json({ error: 'Post must have text or media' }, { status: 400 });
@@ -78,6 +78,7 @@ export async function POST(req: NextRequest) {
       repeatConfig: repeatConfig || undefined,
       delayMinutes: delayMinutes || undefined,
       tiktokMetadata: tiktokMetadata || undefined,
+      youtubeMetadata: youtubeMetadata || undefined,
     });
 
     // If scheduled for "now" or past time, trigger an instant cron execution

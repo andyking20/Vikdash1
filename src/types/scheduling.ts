@@ -114,6 +114,15 @@ export interface Post {
     brand_content: boolean;
     your_brand: boolean;
   };
+  youtubeMetadata?: {
+    title: string;
+    description: string;
+    privacy_status: 'public' | 'unlisted' | 'private';
+    made_for_kids: boolean;
+    category_id: string;
+    tags: string;
+    thumbnail_url?: string;
+  };
 }
 
 // ── Repeat Config ──

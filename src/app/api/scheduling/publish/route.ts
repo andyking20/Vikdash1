@@ -80,6 +80,7 @@ export async function POST(req: NextRequest) {
                 finalOutput = { channelId, platform: config?.name || channel.platformId, success: false, message: `Connection expired. Please reconnect.` };
               } else {
                   const tiktokMetadata = post.repeatConfig?.tiktokMetadata || post.tiktokMetadata || (post as any).tiktokMetadata;
+                  const youtubeMetadata = (post as any).youtubeMetadata;
                   const metadata = channel.metadata || {};
                   const targetId = metadata.pageId || metadata.igId || metadata.providerUserId || undefined;
         
@@ -92,7 +93,8 @@ export async function POST(req: NextRequest) {
                     mediaType as any,
                     undefined,
                     tiktokMetadata,
-                    targetId
+                    targetId,
+                    youtubeMetadata
                   );
         
                   finalOutput = { channelId, platform: config?.name || channel.platformId, success: result.success, message: result.message, postUrl: result.postUrl };
