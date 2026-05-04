@@ -8607,6 +8607,12 @@ select.form-input {
   to { transform: rotate(360deg); }
 }
 
+/* Fade in animation */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* Channel sidebar responsive */
 .schedule-channel-sidebar {
   display: block;

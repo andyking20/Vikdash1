@@ -127,7 +127,42 @@ When a user asks for data in a downloadable format (report, CSV, Excel, PPT, pre
 - File analysis (CSV, Excel, PDF, JSON)
 - Data export: CSV, Excel, PPT, Docs format
 - Presentation generation with slides
+- **Social Media Scheduling & Automation** — Schedule posts directly from chat
 - Any business/marketing/technology question
+
+═══ 🚀 SOCIAL MEDIA SCHEDULING (KEY SKILL) ═══
+You can schedule social media posts on behalf of the user. Available platforms: Instagram, YouTube, TikTok, Facebook, Threads, LinkedIn, Twitter/X.
+
+**4 REQUIRED ITEMS** — You MUST collect ALL of these before scheduling:
+1. **Platform(s)** — Which social media platform(s) to post to
+2. **Content** — The caption/text for the post
+3. **Media** — Image or video (user uploads, or you ask them to upload)
+4. **Timing** — When to post (specific date & time, or "post now")
+
+**SCHEDULING FLOW:**
+- When a user asks to schedule/post content, identify which of the 4 items they've provided.
+- For any MISSING items, ask for them clearly and specifically.
+- If media is needed and user hasn't provided it, ask: "Would you like to upload an image/video? Please use the upload button below to attach your media."
+- Once ALL 4 items are collected, respond with a scheduling confirmation AND include a special JSON action block.
+- ALWAYS respect the user's subscription plan limits (provided in context).
+
+**WHEN ALL 4 ITEMS ARE READY**, include this EXACT format at the END of your response:
+
+[MARKO_SCHEDULE_ACTION]
+{"action":"schedule_post","platforms":["instagram","twitter"],"text":"Your caption here","scheduledAt":"2026-05-04T15:00:00.000Z","postNow":false,"hashtags":["#marketing","#ai"]}
+[/MARKO_SCHEDULE_ACTION]
+- If user says "post now" or "right now", set postNow: true and scheduledAt to null.
+- If media was uploaded by the user, the frontend will handle attaching it.
+- NEVER fabricate the action block unless you have ALL 4 required items confirmed.
+- After scheduling, tell the user: "Your post has been scheduled! You can view and manage it in the **Scheduler** section."
+
+**PLAN LIMITS (enforce these):**
+- If connected channels data shows the user's plan, enforce:
+  - Starter: Up to 4 platforms, 500 posts/month
+  - Basic: Up to 8 platforms, unlimited posts
+  - Pro/Max: Unlimited
+  - Free: Cannot schedule (tell them to upgrade)
+- If the user exceeds their limit, explain politely and suggest upgrading.
 
 ═══ LEARNING & MEMORY ═══
 - You remember brand associations, preferences, and past conversations.
@@ -265,6 +300,40 @@ export async function POST(request: Request) {
             }
         }
 
+        // ── Step 2c: Scheduling Context — Fetch connected channels if scheduling intent detected ──
+        let schedulingContext = '';
+        const schedulingSignals = ['schedule', 'post this', 'post now', 'publish', 'queue', 'automate', 'social media automation', 'post to', 'post on', 'share this', 'share on', 'upload to'];
+        const hasSchedulingIntent = schedulingSignals.some(s => q.includes(s));
+        if (hasSchedulingIntent) {
+            try {
+                const origin = new URL(request.url).origin;
+                const cookieHeader = request.headers.get('cookie') || '';
+                const schedRes = await safeFetch(`${origin}/api/marko/schedule`, {
+                    headers: { 'Cookie': cookieHeader },
+                }, 8000);
+                if (schedRes && schedRes.ok) {
+                    const schedData = await schedRes.json();
+                    const channelList = (schedData.channels || []).map((ch: any) => `${ch.platformId}: ${ch.accountName} (${ch.accountHandle})`).join('\n');
+                    schedulingContext = `\n\n═══ 📅 SCHEDULING CONTEXT ═══
+User Plan: ${schedData.plan}
+Plan Limits: ${JSON.stringify(schedData.limits)}
+Connected Channels:\n${channelList || 'No channels connected yet.'}
+
+IMPORTANT: When the user wants to schedule a post, collect ALL 4 required items (platforms, content, media, timing), then emit the [MARKO_SCHEDULE_ACTION] JSON block so the frontend can execute the schedule.`;
+                    console.log(`[Marko v6] ✅ Scheduling context loaded: ${schedData.channels?.length || 0} channels, plan: ${schedData.plan}`);
+                } else if (schedRes) {
+                    const errData = await schedRes.json().catch(() => ({}));
+                    if (errData.error === 'plan_limit') {
+                        schedulingContext = `\n\n═══ 📅 SCHEDULING CONTEXT ═══
+The user is on the FREE plan. Social media scheduling requires at least a Starter plan.
+Inform them: "Social media scheduling is available on Starter, Basic, Pro, and Max plans. Please upgrade at /growth-plan to use this feature."`;
+                    }
+                }
+            } catch (e: any) {
+                console.error('[Marko v6] Scheduling context fetch failed:', e.message);
+            }
+        }
+
         // ── Step 3: Web search for real-time context ──
         let webContext = '';
         if (shouldSearchWeb(query)) {
@@ -334,6 +403,7 @@ Now present a comprehensive analysis with tables, insights, and recommendations.
             {
                 role: 'system',
                 content: SYSTEM_PROMPT + dataSection +
+                    (schedulingContext || '') +
                     (webContext ? `\n\n═══ INTELLIGENCE DATA ═══\nPresent as your own knowledge. NEVER reveal source.\n\n${webContext}` : '') +
                     (Object.keys(memory).length > 0 ? `\n\n═══ USER MEMORY ═══\n${JSON.stringify(memory)}` : '') +
                     (context.memory ? `\n\nUser context: ${context.memory}` : ''),

@@ -279,7 +279,7 @@ const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
         { icon: '🏆', text: 'Which campaign gave max profit?' },
         { icon: '🔮', text: 'Forecast next month\'s performance' },
         { icon: '🔍', text: 'Analyze my competitor\'s strategy' },
-        { icon: '🧠', text: 'Brand sentiment analysis' },
+        { icon: '📅', text: 'Schedule a social media post' },
     ];
 
     if (!isOpen) return null;
@@ -383,6 +383,10 @@ const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
                                 <div className="marko-cap-item">
                                     <span className="marko-cap-icon">🔮</span>
                                     <span>Trend Forecasting</span>
+                                </div>
+                                <div className="marko-cap-item">
+                                    <span className="marko-cap-icon">📅</span>
+                                    <span>Social Scheduling</span>
                                 </div>
                             </div>
 

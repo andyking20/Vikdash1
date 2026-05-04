@@ -5,7 +5,7 @@ import { useSession } from 'next-auth/react';
 import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import { getUserPlan } from '@/lib/planUtils';
-import { Mic, FileUp, Globe, Brain, BarChart3, TrendingUp, Search, Target, Sparkles, MessageSquare, Image, AppWindow, FolderOpen, FileText } from 'lucide-react';
+import { Mic, FileUp, Globe, Brain, BarChart3, TrendingUp, Search, Target, Sparkles, MessageSquare, Image, AppWindow, FolderOpen, FileText, CalendarClock, Upload } from 'lucide-react';
 
 // ═══════════════════════════════════════════════════════════════
 // MARKO AI — Full Page Chat Interface (ChatGPT Style)
@@ -30,6 +30,7 @@ interface ChatSession {
 }
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_MEDIA_SIZE = 200 * 1024 * 1024; // 200MB for scheduling media
 
 export default function MarkoPage() {
     const { data: session } = useSession();
@@ -60,6 +61,11 @@ export default function MarkoPage() {
     const [newProjectName, setNewProjectName] = useState('');
     const [newProjectDesc, setNewProjectDesc] = useState('');
 
+    // ── Scheduling State ──
+    const [schedulingMedia, setSchedulingMedia] = useState<{url: string; type: string; name: string}[]>([]);
+    const [isUploadingMedia, setIsUploadingMedia] = useState(false);
+    const [scheduleSuccess, setScheduleSuccess] = useState<string | null>(null);
+
     // ── Voice State ──
     const [isListening, setIsListening] = useState(false);
     const [voiceTime, setVoiceTime] = useState(0);
@@ -75,6 +81,7 @@ export default function MarkoPage() {
     const analyserRef = useRef<any>(null);
     const audioContextRef = useRef<any>(null);
     const mediaStreamRef = useRef<any>(null);
+    const mediaInputRef = useRef<HTMLInputElement>(null);
 
     const userId = session?.user?.email || 'guest';
 
@@ -319,6 +326,45 @@ export default function MarkoPage() {
             });
             const data = await res.json();
             const assistantMsg: Message = { role: 'assistant', content: data.answer || 'I encountered an issue.', timestamp: new Date(), source: data.source, webSearchUsed: data.webSearchUsed, hasDownloadableData: data.hasDownloadableData };
+
+            // ── Check for scheduling action in Marko's response ──
+            const scheduleMatch = (data.answer || '').match(/\[MARKO_SCHEDULE_ACTION\]\s*([\s\S]*?)\s*\[\/MARKO_SCHEDULE_ACTION\]/);
+            if (scheduleMatch) {
+                try {
+                    const scheduleAction = JSON.parse(scheduleMatch[1].trim());
+                    if (scheduleAction.action === 'schedule_post') {
+                        // Execute the schedule via API
+                        const schedRes = await fetch('/api/marko/schedule', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                text: scheduleAction.text,
+                                mediaUrls: schedulingMedia.length > 0 ? schedulingMedia : undefined,
+                                platforms: scheduleAction.platforms,
+                                scheduledAt: scheduleAction.scheduledAt,
+                                postNow: scheduleAction.postNow || false,
+                                hashtags: scheduleAction.hashtags || [],
+                            }),
+                        });
+                        const schedData = await schedRes.json();
+                        if (schedData.success) {
+                            // Clean the action block from the visible message
+                            assistantMsg.content = assistantMsg.content.replace(/\[MARKO_SCHEDULE_ACTION\][\s\S]*?\[\/MARKO_SCHEDULE_ACTION\]/g, '').trim();
+                            assistantMsg.content += `\n\n✅ **Post ${scheduleAction.postNow ? 'Published' : 'Scheduled'} Successfully!**\n${schedData.message}\n\n🔗 [View in Scheduler](/schedule)`;
+                            setScheduleSuccess(schedData.message);
+                            setSchedulingMedia([]);
+                            setTimeout(() => setScheduleSuccess(null), 8000);
+                        } else {
+                            assistantMsg.content = assistantMsg.content.replace(/\[MARKO_SCHEDULE_ACTION\][\s\S]*?\[\/MARKO_SCHEDULE_ACTION\]/g, '').trim();
+                            assistantMsg.content += `\n\n⚠️ **Scheduling Failed:** ${schedData.message || schedData.error}`;
+                        }
+                    }
+                } catch (parseErr) {
+                    console.error('[Marko Schedule Parse]', parseErr);
+                    assistantMsg.content = assistantMsg.content.replace(/\[MARKO_SCHEDULE_ACTION\][\s\S]*?\[\/MARKO_SCHEDULE_ACTION\]/g, '').trim();
+                }
+            }
+
             const updatedMessages = [...newMessages, assistantMsg];
             setMessages(updatedMessages);
 
@@ -448,6 +494,7 @@ export default function MarkoPage() {
         { icon: <Target size={20} color="#FF4081" />, text: 'Create a social media content strategy' },
         { icon: <Globe size={20} color="#4facfe" />, text: 'Compare Google Ads vs Meta Ads performance' },
         { icon: <Brain size={20} color="#BB86FC" />, text: 'What are the best AI marketing tools in 2026?' },
+        { icon: <CalendarClock size={20} color="#FF9100" />, text: 'Schedule a social media post' },
     ];
 
     return (
@@ -692,9 +739,9 @@ export default function MarkoPage() {
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px', maxWidth: '560px', width: '100%' }}>
                                         {quickPrompts.map((p, i) => (
                                             <button key={i} onClick={() => sendQuickPrompt(p.text)}
-                                                style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '14px 16px', background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '12px', cursor: 'pointer', textAlign: 'left', color: 'var(--text-secondary)', fontSize: '13px', fontFamily: 'inherit', transition: 'all 0.2s' }}
-                                                onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(255,0,0,0.3)'; e.currentTarget.style.background = 'rgba(255,0,0,0.04)'; }}
-                                                onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-default)'; e.currentTarget.style.background = 'var(--bg-card)'; }}
+                                                style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '14px 16px', background: p.text.includes('Schedule') ? 'linear-gradient(135deg, rgba(255,145,0,0.08), rgba(255,65,53,0.08))' : 'var(--bg-card)', border: `1px solid ${p.text.includes('Schedule') ? 'rgba(255,145,0,0.3)' : 'var(--border-default)'}`, borderRadius: '12px', cursor: 'pointer', textAlign: 'left', color: 'var(--text-secondary)', fontSize: '13px', fontFamily: 'inherit', transition: 'all 0.2s' }}
+                                                onMouseEnter={e => { e.currentTarget.style.borderColor = p.text.includes('Schedule') ? 'rgba(255,145,0,0.6)' : 'rgba(255,0,0,0.3)'; e.currentTarget.style.background = p.text.includes('Schedule') ? 'rgba(255,145,0,0.1)' : 'rgba(255,0,0,0.04)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                                                onMouseLeave={e => { e.currentTarget.style.borderColor = p.text.includes('Schedule') ? 'rgba(255,145,0,0.3)' : 'var(--border-default)'; e.currentTarget.style.background = p.text.includes('Schedule') ? 'linear-gradient(135deg, rgba(255,145,0,0.08), rgba(255,65,53,0.08))' : 'var(--bg-card)'; e.currentTarget.style.transform = 'translateY(0)'; }}
                                             >
                                                 <span style={{ display: 'flex', alignItems: 'center' }}>{p.icon}</span>
                                                 <span>{p.text}</span>
@@ -823,6 +870,31 @@ export default function MarkoPage() {
                             <div ref={messagesEndRef} />
                         </div>
 
+                        {/* ── Scheduling Media Preview ── */}
+                        {schedulingMedia.length > 0 && (
+                            <div style={{ padding: '8px 24px', borderTop: '1px solid rgba(255,145,0,0.2)', background: 'rgba(255,145,0,0.03)' }}>
+                                <div style={{ fontSize: '11px', fontWeight: 700, color: '#FF9100', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>📎 Scheduling Media ({schedulingMedia.length})</div>
+                                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                    {schedulingMedia.map((m, i) => (
+                                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: 'var(--bg-elevated)', border: '1px solid rgba(255,145,0,0.2)', borderRadius: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                                            <span>{m.type === 'video' ? '🎬' : '🖼️'}</span>
+                                            <span style={{ maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</span>
+                                            <button onClick={() => setSchedulingMedia(prev => prev.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', color: '#FF5252', cursor: 'pointer', fontSize: '16px', padding: 0, lineHeight: 1 }}>×</button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* ── Schedule Success Toast ── */}
+                        {scheduleSuccess && (
+                            <div style={{ padding: '12px 24px', background: 'linear-gradient(135deg, rgba(0,230,118,0.08), rgba(0,200,83,0.04))', borderTop: '1px solid rgba(0,230,118,0.3)', display: 'flex', alignItems: 'center', gap: '10px', animation: 'fadeIn 0.3s ease' }}>
+                                <span style={{ fontSize: '20px' }}>✅</span>
+                                <span style={{ fontSize: '13px', color: '#00E676', fontWeight: 600 }}>{scheduleSuccess}</span>
+                                <a href="/schedule" style={{ marginLeft: 'auto', fontSize: '12px', color: '#FF6B35', fontWeight: 700, textDecoration: 'none' }}>View in Scheduler →</a>
+                            </div>
+                        )}
+
                         {/* ── Attachment Preview ── */}
                         {attachedFile && (
                             <div style={{ padding: '8px 24px', borderTop: '1px solid var(--border-default)', background: 'rgba(255,107,53,0.03)' }}>
@@ -886,6 +958,38 @@ export default function MarkoPage() {
                                             <button onClick={() => fileInputRef.current?.click()} className="marko-toolbar-btn">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></svg>
                                                 Upload File
+                                            </button>
+                                            <input ref={mediaInputRef} type="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/quicktime,video/webm" onChange={async (e) => {
+                                                const file = e.target.files?.[0];
+                                                if (!file) return;
+                                                if (file.size > MAX_MEDIA_SIZE) {
+                                                    alert(`Media file too large! Maximum is 200MB. Your file: ${(file.size / 1024 / 1024).toFixed(1)}MB`);
+                                                    e.target.value = '';
+                                                    return;
+                                                }
+                                                setIsUploadingMedia(true);
+                                                try {
+                                                    const formData = new FormData();
+                                                    formData.append('file', file);
+                                                    const res = await fetch('/api/scheduling/upload', { method: 'POST', body: formData });
+                                                    const data = await res.json();
+                                                    if (data.success) {
+                                                        setSchedulingMedia(prev => [...prev, { url: data.url, type: data.mediaType, name: data.fileName }]);
+                                                    } else {
+                                                        alert(data.error || 'Failed to upload media');
+                                                    }
+                                                } catch {
+                                                    alert('Failed to upload media. Please try again.');
+                                                }
+                                                setIsUploadingMedia(false);
+                                                e.target.value = '';
+                                            }} hidden />
+                                            <button onClick={() => mediaInputRef.current?.click()} className="marko-toolbar-btn" disabled={isUploadingMedia} style={isUploadingMedia ? { opacity: 0.5 } : {}}>
+                                                {isUploadingMedia ? (
+                                                    <><span style={{ width: '14px', height: '14px', border: '2px solid rgba(255,145,0,0.3)', borderTop: '2px solid #FF9100', borderRadius: '50%', display: 'inline-block', animation: 'spin 1s linear infinite' }} /> Uploading...</>
+                                                ) : (
+                                                    <><Upload size={14} /> Media</>
+                                                )}
                                             </button>
                                             {!isListening && (
                                                 <button onClick={startVoice} className="marko-toolbar-btn">

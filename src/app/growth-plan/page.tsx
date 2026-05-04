@@ -206,7 +206,12 @@ export default function GrowthPlanPage() {
     const handleCheckout = async (planId: string) => {
         const isAnnual = billingCycle === 'yearly';
         if (!session?.user?.email) { router.push('/login'); return; }
-        if (planId === 'enterprise') { window.location.href = 'mailto:support@vikdash.com'; return; }
+        
+        if (planId === 'enterprise') { 
+            alert('Please connect with us at vikdashbusiness@gmail.com for Enterprise services. Our team will get back to you within 24 hours.');
+            window.location.href = 'mailto:vikdashbusiness@gmail.com?subject=Enterprise Plan Inquiry'; 
+            return; 
+        }
 
         try {
             setLoadingPlan(planId);
