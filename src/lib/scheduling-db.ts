@@ -301,12 +301,13 @@ export async function createPost(post: Omit<Post, 'id' | 'createdAt' | 'updatedA
     updated_at: now
   };
 
-  // Store tiktokMetadata inside the repeat_config JSONB as a safe carrier
-  // since we don't have a dedicated column for it yet.
-  if ((post as any).tiktokMetadata) {
+  // Store tiktokMetadata and youtubeMetadata inside the repeat_config JSONB as a safe carrier
+  // since we don't have dedicated columns for them yet.
+  if ((post as any).tiktokMetadata || (post as any).youtubeMetadata) {
     newPost.repeat_config = {
       ...(post.repeatConfig || {}),
-      tiktokMetadata: (post as any).tiktokMetadata,
+      ...((post as any).tiktokMetadata ? { tiktokMetadata: (post as any).tiktokMetadata } : {}),
+      ...((post as any).youtubeMetadata ? { youtubeMetadata: (post as any).youtubeMetadata } : {}),
     };
   }
 

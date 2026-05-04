@@ -1,7 +1,8 @@
 // ============================================================
-// VikDash — Marko AI → Scheduler Bridge API
-// Allows Marko to schedule posts on behalf of the user
-// by interfacing with the existing scheduling system.
+// VikDash — Marko AI → Scheduler Bridge API (v2)
+// Allows Marko to schedule posts on behalf of the user.
+// Handles: media attachment, platform defaults (YouTube, TikTok, etc.),
+// plan enforcement, and reliable cron triggering.
 // © VikDash. All rights reserved.
 // ============================================================
 
@@ -181,63 +182,193 @@ export async function POST(req: NextRequest) {
     }
 
     // Determine scheduling time
-    let finalScheduledAt: string | undefined;
+    let finalScheduledAt: string;
     if (postNow) {
-      // Schedule for right now (within 30 seconds — cron picks it up or instant publish triggers)
-      finalScheduledAt = new Date(Date.now() + 30 * 1000).toISOString();
+      // Schedule 10 seconds from now — cron picks it up instantly
+      finalScheduledAt = new Date(Date.now() + 10 * 1000).toISOString();
     } else {
       finalScheduledAt = scheduledAt;
     }
 
-    // Build media array
+    // Build media array from uploaded files
     const media = (mediaUrls || []).map((m: any) => ({
       url: m.url,
       type: m.type || 'image',
       name: m.name || 'media',
     }));
 
+    // Determine media type for platform-specific logic
+    const hasVideo = media.some((m: any) => m.type === 'video');
+    const hasImage = media.some((m: any) => m.type === 'image' || m.type === 'gif');
+    const primaryMediaType = hasVideo ? 'video' : 'image';
+
+    // ═══════════════════════════════════════════════════════
+    // PLATFORM-SPECIFIC DEFAULTS
+    // ═══════════════════════════════════════════════════════
+
+    const caption = text || '';
+    const hasPlatform = (pid: string) => matchedChannels.some(ch => ch.platformId === pid);
+
+    // ── YouTube Defaults ──
+    // Images → community post (currently YouTube API doesn't support community via API, 
+    // so we only send videos directly; images are saved in scheduler for manual community posting)
+    // Videos → public, People & Blogs (22), not-made-for-kids, title = caption
+    let youtubeMetadata: any = undefined;
+    if (hasPlatform('youtube')) {
+      if (hasVideo) {
+        youtubeMetadata = {
+          title: caption.substring(0, 100) || 'Posted via VikDash',
+          description: caption,
+          privacy_status: 'public',
+          made_for_kids: false,
+          category_id: '22', // People & Blogs
+          tags: (hashtags || []).map((h: string) => h.replace('#', '')).join(','),
+        };
+        console.log('[Marko Schedule] YouTube defaults: public video, not-for-kids, category People & Blogs');
+      } else if (hasImage) {
+        // Images can't be directly pushed to YouTube community via API
+        // Save in scheduler with note — will appear in scheduler for reference
+        console.log('[Marko Schedule] YouTube image: saved in scheduler (community posts not supported via API)');
+      }
+    }
+
+    // ── TikTok Defaults ──
+    // Videos only. Default: PUBLIC_TO_EVERYONE, allow comments, allow duet, allow stitch
+    // Images: TikTok doesn't support image-only posts, skip
+    let tiktokMetadata: any = undefined;
+    if (hasPlatform('tiktok')) {
+      if (hasVideo) {
+        tiktokMetadata = {
+          privacy_level: 'PUBLIC_TO_EVERYONE',
+          allow_comment: true,
+          allow_duet: true,
+          allow_stitch: true,
+        };
+        console.log('[Marko Schedule] TikTok defaults: PUBLIC_TO_EVERYONE, all interactions enabled');
+      } else if (hasImage && !hasVideo) {
+        // TikTok doesn't support image uploads — remove TikTok from channels for this post
+        console.log('[Marko Schedule] TikTok does not support image posts, skipping TikTok for this post');
+      }
+    }
+
+    // ── Facebook & Instagram ──
+    // These require Graph API (save in scheduler, cron will handle publishing)
+    // Media is saved to Supabase storage and the cron will use those URLs
+
+    // ── LinkedIn ──
+    // Direct push via LinkedIn API (cron handles it)
+    // No special metadata needed, uses defaults
+
+    // Filter out TikTok if only images (no video)
+    let finalChannelIds = matchedChannels.map(ch => ch.id);
+    const skippedPlatforms: string[] = [];
+    if (hasImage && !hasVideo) {
+      const tiktokChannel = matchedChannels.find(ch => ch.platformId === 'tiktok');
+      if (tiktokChannel) {
+        finalChannelIds = finalChannelIds.filter(id => id !== tiktokChannel.id);
+        skippedPlatforms.push('tiktok (images not supported)');
+      }
+    }
+
     // Create the post via existing scheduling infrastructure
-    const post = await createPost({
+    const postData: any = {
       userId: email,
-      title: `Marko AI: ${text?.slice(0, 50) || 'Scheduled Post'}`,
+      title: caption.substring(0, 100) || 'Marko AI Post',
       content: {
-        text: text || '',
+        text: caption,
         media,
         hashtags: hashtags || [],
         mentions: [],
       },
       platformOverrides: [],
-      channelIds: matchedChannels.map(ch => ch.id),
-      status: postNow ? 'scheduled' : 'scheduled',
+      channelIds: finalChannelIds,
+      status: 'scheduled' as const,
       scheduledAt: finalScheduledAt,
       tags: ['marko-ai'],
-    });
+    };
 
-    // If posting now, trigger instant cron execution
-    if (postNow && post.scheduledAt) {
-      try {
-        const origin = new URL(req.url).origin;
-        fetch(`${origin}/api/scheduling/cron`, { method: 'GET' }).catch(console.error);
-      } catch {}
+    // Attach platform metadata via repeatConfig carrier (DB-safe)
+    if (tiktokMetadata || youtubeMetadata) {
+      postData.repeatConfig = {
+        ...(tiktokMetadata ? { tiktokMetadata } : {}),
+      };
+      if (youtubeMetadata) {
+        postData.youtubeMetadata = youtubeMetadata;
+      }
     }
 
-    const platformNames = matchedChannels.map(ch => ch.platformId).join(', ');
-    const scheduleTime = postNow ? 'now (being published)' : new Date(finalScheduledAt!).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+    // Store TikTok metadata
+    if (tiktokMetadata) {
+      postData.tiktokMetadata = tiktokMetadata;
+    }
+
+    const post = await createPost(postData);
+
+    console.log(`[Marko Schedule] ✅ Post created: ${post.id}, channels: ${finalChannelIds.length}, media: ${media.length}, scheduledAt: ${finalScheduledAt}`);
+
+    // ═══════════════════════════════════════════════════════
+    // RELIABLE CRON TRIGGER (multiple strategies)
+    // ═══════════════════════════════════════════════════════
+    const origin = new URL(req.url).origin;
+    
+    if (postNow) {
+      // Strategy 1: Immediate cron trigger
+      console.log('[Marko Schedule] Triggering immediate cron execution...');
+      triggerCron(origin);
+      // Strategy 2: Delayed backup trigger (5 seconds later)
+      setTimeout(() => triggerCron(origin), 5000);
+      // Strategy 3: Third attempt at 15 seconds 
+      setTimeout(() => triggerCron(origin), 15000);
+    } else {
+      // For scheduled posts, still ping cron to register the upcoming post
+      triggerCron(origin);
+    }
+
+    const activePlatformNames = matchedChannels
+      .filter(ch => finalChannelIds.includes(ch.id))
+      .map(ch => ch.platformId)
+      .join(', ');
+    const scheduleTime = postNow 
+      ? 'now (publishing in progress)' 
+      : new Date(finalScheduledAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+
+    let successMessage = postNow
+      ? `✅ Your post is being published right now to ${activePlatformNames}!`
+      : `✅ Your post has been scheduled for ${scheduleTime} on ${activePlatformNames}.`;
+
+    if (skippedPlatforms.length > 0) {
+      successMessage += ` (Skipped: ${skippedPlatforms.join(', ')})`;
+    }
+    if (media.length > 0) {
+      successMessage += ` | ${media.length} media file(s) attached.`;
+    }
 
     return NextResponse.json({
       success: true,
       postId: post.id,
-      message: postNow
-        ? `✅ Your post is being published right now to ${platformNames}!`
-        : `✅ Your post has been scheduled for ${scheduleTime} on ${platformNames}.`,
-      scheduledPlatforms: matchedChannels.map(ch => ch.platformId),
+      message: successMessage,
+      scheduledPlatforms: matchedChannels.filter(ch => finalChannelIds.includes(ch.id)).map(ch => ch.platformId),
       unmatchedPlatforms,
+      skippedPlatforms,
       scheduledAt: finalScheduledAt,
       postNow: !!postNow,
+      mediaCount: media.length,
       viewInScheduler: '/schedule',
     });
   } catch (e: any) {
     console.error('[Marko Schedule POST] Error:', e);
     return NextResponse.json({ error: e.message || 'Failed to schedule post' }, { status: 500 });
   }
+}
+
+// Fire-and-forget cron trigger with error catching
+function triggerCron(origin: string) {
+  fetch(`${origin}/api/scheduling/cron`, { 
+    method: 'GET',
+    headers: { 'x-marko-trigger': 'true' }
+  }).then(res => {
+    console.log(`[Marko Schedule] Cron trigger response: ${res.status}`);
+  }).catch(err => {
+    console.error('[Marko Schedule] Cron trigger failed:', err.message);
+  });
 }

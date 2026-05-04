@@ -229,6 +229,40 @@ export default function MarkoPage() {
 
         const file = e.target.files?.[0];
         if (!file) return;
+
+        // ── Auto-detect image/video uploads → route to scheduling media storage ──
+        const imageVideoMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/quicktime', 'video/webm', 'video/mpeg'];
+        if (imageVideoMimeTypes.includes(file.type)) {
+            if (file.size > MAX_MEDIA_SIZE) {
+                alert(`Media file too large! Maximum is 200MB. Your file: ${(file.size / 1024 / 1024).toFixed(1)}MB`);
+                e.target.value = '';
+                return;
+            }
+            // Upload to Supabase storage as scheduling media
+            setIsUploadingMedia(true);
+            setAttachedFile(file); // Show visual indicator
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                const res = await fetch('/api/scheduling/upload', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (data.success) {
+                    setSchedulingMedia(prev => [...prev, { url: data.url, type: data.mediaType, name: data.fileName }]);
+                    setFileContent(`[MEDIA_ATTACHED] User uploaded ${data.mediaType}: ${data.fileName} (${(file.size / 1024).toFixed(1)}KB). URL: ${data.url}`);
+                } else {
+                    alert(data.error || 'Failed to upload media');
+                    setAttachedFile(null);
+                }
+            } catch {
+                alert('Failed to upload media. Please try again.');
+                setAttachedFile(null);
+            }
+            setIsUploadingMedia(false);
+            e.target.value = '';
+            return;
+        }
+
+        // ── Regular file (CSV, PDF, etc.) — text extraction ──
         if (file.size > MAX_FILE_SIZE) {
             alert(`File too large! Maximum size is 5MB.\nYour file: ${(file.size / 1024 / 1024).toFixed(2)}MB`);
             e.target.value = '';
@@ -954,7 +988,7 @@ export default function MarkoPage() {
                                     {/* Toolbar */}
                                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingLeft: '4px', paddingBottom: '2px' }}>
                                         <div style={{ display: 'flex', gap: '4px' }}>
-                                            <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls,.pdf,.txt,.json,.md,.log" onChange={handleFileSelect} hidden />
+                                            <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls,.pdf,.txt,.json,.md,.log,image/jpeg,image/png,image/gif,image/webp,video/mp4,video/quicktime,video/webm" onChange={handleFileSelect} hidden />
                                             <button onClick={() => fileInputRef.current?.click()} className="marko-toolbar-btn">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></svg>
                                                 Upload File

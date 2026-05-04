@@ -150,6 +150,7 @@ export async function GET(req: NextRequest) {
                       const metadata = channel.metadata || {};
                       const targetId = metadata.pageId || metadata.igId || metadata.providerUserId || undefined;
                       const tiktokMetadata = (post.repeat_config as any)?.tiktokMetadata || post.tiktok_metadata || undefined;
+                      const youtubeMetadata = (post.repeat_config as any)?.youtubeMetadata || (post as any).youtube_metadata || undefined;
                       
                       const result = await publishToChannel(
                         channel.platformId, 
@@ -159,7 +160,8 @@ export async function GET(req: NextRequest) {
                         mediaType as any, 
                         undefined, 
                         tiktokMetadata,
-                        targetId
+                        targetId,
+                        youtubeMetadata
                       );
                       finalOutput = { ...prevResult, platform: channel.platformId, pending: false, ...result };
                   }
