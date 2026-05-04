@@ -105,6 +105,8 @@ function PostCreatorInner() {
   const [validationError, setValidationError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [showTiktokConsentModal, setShowTiktokConsentModal] = useState(false);
+  const [pendingPublishType, setPendingPublishType] = useState<'scheduled' | 'publish_now' | null>(null);
   
   // TikTok Mandatory UX States
   const [tiktokPrivacy, setTiktokPrivacy] = useState<string>(''); // Must NOT have a default value
@@ -321,6 +323,12 @@ function PostCreatorInner() {
       setValidationError('Please select a visibility level (Everyone, Friends, or Only Me) for TikTok.');
       return;
     }
+
+    if (hasTikTok && status === 'scheduled' && !showTiktokConsentModal) {
+      setPendingPublishType('scheduled');
+      setShowTiktokConsentModal(true);
+      return;
+    }
     
     if (hasYouTube) {
         if (!hasVideo) {
@@ -434,6 +442,12 @@ function PostCreatorInner() {
     }
     if (hasTikTok && !tiktokPrivacy) {
       setValidationError('Please select a visibility level (Everyone, Friends, or Only Me) for TikTok.');
+      return;
+    }
+
+    if (hasTikTok && !showTiktokConsentModal) {
+      setPendingPublishType('publish_now');
+      setShowTiktokConsentModal(true);
       return;
     }
 
@@ -648,6 +662,7 @@ function PostCreatorInner() {
                     else if (activeCh.platformId === 'threads') limit = 500;
                     else if (activeCh.platformId === 'facebook') limit = 63206;
                     else if (activeCh.platformId === 'linkedin') limit = 3000;
+                    else if (activeCh.platformId === 'tiktok') limit = 150; // TikTok title limit is 150
                   }
                   const isOver = charCount > limit;
                   return (
@@ -1260,6 +1275,72 @@ function PostCreatorInner() {
           </div>
         </div>
         <SubscribeModal show={showSubscribeModal} onClose={() => setShowSubscribeModal(false)} router={router} />
+
+        {/* TikTok Explicit Consent Modal (MANDATORY FOR AUDIT) */}
+        {showTiktokConsentModal && (
+          <div style={{ position: 'fixed', inset: 0, zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(8px)' }}>
+            <div style={{ width: '480px', maxWidth: '92%', background: 'var(--bg-card)', borderRadius: '24px', border: '1px solid #00f2ea', padding: '32px', boxShadow: '0 0 50px rgba(0, 242, 234, 0.2)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
+                <PlatformLogo platformId="tiktok" size={28} />
+                <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'white' }}>Confirm TikTok Publication</h2>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '32px' }}>
+                <div style={{ padding: '16px', background: 'var(--bg-elevated)', borderRadius: '12px', border: '1px solid var(--border-default)' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase' }}>Selected Account</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'linear-gradient(45deg, #00f2ea, #ff0050)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', color: 'white' }}>
+                      {selectedChannels.find(c => c.platformId === 'tiktok')?.accountName?.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '15px', fontWeight: 700 }}>{selectedChannels.find(c => c.platformId === 'tiktok')?.accountName}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>@{selectedChannels.find(c => c.platformId === 'tiktok')?.accountHandle}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Visibility:</span>
+                    <span style={{ fontWeight: 600, color: '#00f2ea' }}>{tiktokPrivacy === 'PUBLIC_TO_EVERYONE' ? 'Public (Everyone)' : tiktokPrivacy === 'FRIENDS' ? 'Friends' : 'Private (Only Me)'}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Interactions:</span>
+                    <span style={{ fontWeight: 600 }}>{tiktokComment ? 'Comments ' : ''}{tiktokDuet ? 'Duet ' : ''}{tiktokStitch ? 'Stitch' : ''}{(!tiktokComment && !tiktokDuet && !tiktokStitch) ? 'Disabled' : ''}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Content Disclosure:</span>
+                    <span style={{ fontWeight: 600 }}>{tiktokDisclosure ? (tiktokBranded ? 'Branded Content' : 'Your Brand') : 'None'}</span>
+                  </div>
+                </div>
+
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.5', padding: '12px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px' }}>
+                  By clicking "Confirm and Post", you explicitly authorize VikDash to upload this video and its associated metadata to your TikTok profile. You confirm you have the rights to this content and comply with TikTok's Terms of Service.
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '12px' }}>
+                <button 
+                  onClick={() => { setShowTiktokConsentModal(false); setPendingPublishType(null); }}
+                  style={{ flex: 1, padding: '14px', borderRadius: '12px', border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-secondary)', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={() => {
+                    const type = pendingPublishType;
+                    setShowTiktokConsentModal(false);
+                    if (type === 'scheduled') handleSave('scheduled');
+                    else if (type === 'publish_now') handlePublishNow();
+                  }}
+                  style={{ flex: 1, padding: '14px', borderRadius: '12px', border: 'none', background: 'linear-gradient(45deg, #ff0050, #00f2ea)', color: 'white', fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 20px rgba(0, 242, 234, 0.3)' }}
+                >
+                  Confirm and Post
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

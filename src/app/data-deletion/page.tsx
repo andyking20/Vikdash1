@@ -25,6 +25,25 @@ export default function DataDeletion() {
                 </p>
             </div>
 
+            <div style={{ background: 'var(--bg-elevated)', padding: '40px', borderRadius: '16px', border: '1px solid var(--border-default)', marginBottom: '30px' }}>
+                <h2 style={{ fontSize: '24px', marginBottom: '16px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <img src="/icons/platforms/tiktok.svg" width={24} height={24} alt="" /> TikTok Connection Removal
+                </h2>
+                <p style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>
+                    To revoke VikDash's access to your TikTok account and delete all associated connection data:
+                </p>
+                <ol style={{ paddingLeft: '20px', color: 'var(--text-secondary)', marginBottom: '24px', lineHeight: '1.8' }}>
+                    <li>Log in to your TikTok account on a mobile device or web browser.</li>
+                    <li>Go to <strong>Settings and Privacy</strong>.</li>
+                    <li>Select <strong>Security and Login</strong> (or <strong>Security</strong>).</li>
+                    <li>Tap or click on <strong>Manage App Permissions</strong>.</li>
+                    <li>Find <strong>VikDash</strong> and select <strong>Remove Access</strong>.</li>
+                </ol>
+                <p style={{ color: 'var(--text-secondary)' }}>
+                    Once access is removed via TikTok, VikDash will no longer be able to access your data, and your connection tokens will be invalidated immediately.
+                </p>
+            </div>
+
             <div style={{ background: 'var(--bg-elevated)', padding: '40px', borderRadius: '16px', border: '1px solid var(--border-default)' }}>
                 <h2 style={{ fontSize: '24px', marginBottom: '16px' }}>Complete Account Deletion</h2>
                 <p style={{ color: 'var(--text-secondary)', marginBottom: '20px' }}>
