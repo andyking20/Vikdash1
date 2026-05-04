@@ -574,11 +574,46 @@ export default function SchedulePage() {
                 </div>
 
                 {/* Modal Footer */}
-                <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border-default)', display: 'flex', gap: '10px', justifyContent: 'flex-end', background: 'var(--bg-elevated)' }}>
-                    <button onClick={() => { setShowDetailModal(false); setSelectedPost(null); }} style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-secondary)', fontSize: '13px', cursor: 'pointer' }}>Close</button>
-                    {selectedPost?.status !== 'published' && (
-                        <button onClick={() => router.push(`/schedule/create?edit=${selectedEvent?.postId}`)} style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#8B5CF6', color: 'white', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>Edit Post</button>
-                    )}
+                <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border-default)', display: 'flex', gap: '10px', justifyContent: 'space-between', background: 'var(--bg-elevated)' }}>
+                    <div>
+                        {selectedPost && selectedPost.status !== 'published' && selectedPost.status !== 'publishing' && (
+                            <button 
+                                onClick={async () => {
+                                    if (!confirm('Are you sure you want to delete this scheduled post? This action cannot be undone.')) return;
+                                    try {
+                                        const res = await fetch(`/api/scheduling/posts?id=${selectedPost.id}`, { method: 'DELETE' });
+                                        if (res.ok) {
+                                            setShowDetailModal(false);
+                                            setSelectedPost(null);
+                                            fetchEvents();
+                                        } else {
+                                            const err = await res.json().catch(() => ({}));
+                                            alert(err.error || 'Failed to delete post');
+                                        }
+                                    } catch {
+                                        alert('Failed to delete post. Please try again.');
+                                    }
+                                }} 
+                                style={{ 
+                                    padding: '8px 16px', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.3)', 
+                                    background: 'rgba(239, 68, 68, 0.1)', color: '#EF4444', fontSize: '13px', fontWeight: 600, 
+                                    cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px',
+                                    transition: 'all 0.2s',
+                                }}
+                                onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.2)'; e.currentTarget.style.borderColor = '#EF4444'; }}
+                                onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.3)'; }}
+                            >
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                                Delete Post
+                            </button>
+                        )}
+                    </div>
+                    <div style={{ display: 'flex', gap: '10px' }}>
+                        <button onClick={() => { setShowDetailModal(false); setSelectedPost(null); }} style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-secondary)', fontSize: '13px', cursor: 'pointer' }}>Close</button>
+                        {selectedPost?.status !== 'published' && (
+                            <button onClick={() => router.push(`/schedule/create?edit=${selectedEvent?.postId}`)} style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#8B5CF6', color: 'white', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>Edit Post</button>
+                        )}
+                    </div>
                 </div>
               </div>
             </div>

@@ -341,9 +341,26 @@ export async function updatePost(id: string, updates: Partial<Post>): Promise<Po
     if (updates.errorMessage !== undefined) snaked.error_message = updates.errorMessage;
     if ((updates as any).publishedAt !== undefined) snaked.published_at = (updates as any).publishedAt;
     if ((updates as any).failedReason !== undefined) snaked.error_message = (updates as any).failedReason;
+    if (updates.channelIds !== undefined) snaked.channel_ids = updates.channelIds;
+    if (updates.title !== undefined) snaked.title = updates.title;
+    if (updates.tags !== undefined) snaked.tags = updates.tags;
     if (updates.content) {
       if (updates.content.text !== undefined) snaked.content_text = updates.content.text;
       if (updates.content.media !== undefined) snaked.content_media = updates.content.media;
+      if (updates.content.hashtags !== undefined) snaked.content_hashtags = updates.content.hashtags;
+      if (updates.content.mentions !== undefined) snaked.content_mentions = updates.content.mentions;
+      if (updates.content.firstComment !== undefined) snaked.content_first_comment = updates.content.firstComment;
+    }
+    // Platform metadata stored in repeat_config JSONB
+    if ((updates as any).tiktokMetadata || (updates as any).youtubeMetadata) {
+      const existingConfig = (updates as any).repeatConfig || {};
+      snaked.repeat_config = {
+        ...existingConfig,
+        ...((updates as any).tiktokMetadata ? { tiktokMetadata: (updates as any).tiktokMetadata } : {}),
+        ...((updates as any).youtubeMetadata ? { youtubeMetadata: (updates as any).youtubeMetadata } : {}),
+      };
+    } else if (updates.repeatConfig !== undefined) {
+      snaked.repeat_config = updates.repeatConfig;
     }
     
     const { error } = await supabase.from('scheduled_posts').update(snaked).eq('id', id);
