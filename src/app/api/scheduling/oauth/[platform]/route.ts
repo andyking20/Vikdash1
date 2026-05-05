@@ -71,8 +71,8 @@ export async function GET(
             'pages_manage_engagement',
             'pages_read_engagement',
             'read_insights',
-            'instagram_business_basic',
-            'instagram_business_content_publish',
+            'instagram_basic',
+            'instagram_content_publish',
             'instagram_manage_comments',
             'instagram_manage_insights',
         ].join(',');
