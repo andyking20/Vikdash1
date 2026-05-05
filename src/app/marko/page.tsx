@@ -521,14 +521,65 @@ export default function MarkoPage() {
             .catch(() => { setMessages(prev => [...prev, { role: 'assistant', content: '⚠️ Connection error.', timestamp: new Date() }]); setIsTyping(false); });
     };
 
+    // ── Automated scheduling promo for non-logged-in users ──
+    const showSchedulingPromo = () => {
+        const promoUserMsg: Message = { role: 'user', content: 'Schedule a social media post', timestamp: new Date() };
+        const promoAssistantMsg: Message = {
+            role: 'assistant',
+            content: `## 📅 Schedule Your Social Media Post in Seconds!
+
+Here's how easy it is to automate your social media with VikDash:
+
+---
+
+### Step 1 — Choose Your Platform
+Tell Marko where you'd like to post:
+- 📸 **Instagram** — Feed posts, Reels & Stories
+- ▶️ **YouTube** — Shorts & long-form videos
+- 🎵 **TikTok** — Video content
+- 📘 **Facebook** — Page posts & videos
+- 🐦 **Twitter/X** — Tweets & threads
+- 💼 **LinkedIn** — Professional updates
+
+### Step 2 — Provide Your Content
+Just type or paste your caption, hashtags, and upload any images or videos. Or let Marko **generate the perfect content** for you using AI!
+
+### Step 3 — Pick a Time & Publish
+Choose when to post — now, later today, or schedule days in advance. Marko handles the rest automatically.
+
+---
+
+### 🚀 What Makes This Powerful?
+- **One Click Scheduling** — Just tell Marko what to post and on which platform. Done.
+- **AI-Generated Content** — Don't know what to write? Marko creates captions, hashtags, and even suggests the best posting times.
+- **Multi-Platform Publishing** — Post to Instagram, YouTube, TikTok, Facebook, Twitter, and LinkedIn all at once.
+- **Smart Automation** — Set it and forget it. Your content goes live exactly when you want.
+
+---
+
+### ✨ Ready to Automate Your Social Media?
+
+**Sign up for free** and start scheduling posts in seconds. Just open Marko AI, tell it what to post, and watch the magic happen.
+
+👉 **[Log in to start scheduling →](/login)**
+
+Schedule any post in one click. Automate your entire social media in just one click — Marko does everything for you.`,
+            timestamp: new Date(),
+            source: 'system'
+        };
+        const newId = `session_${Date.now()}`;
+        setActiveSessionId(newId);
+        setMessages([promoUserMsg, promoAssistantMsg]);
+        setSessions(prev => [...prev, { id: newId, title: 'Schedule a social media post', messages: [promoUserMsg, promoAssistantMsg], createdAt: new Date() }]);
+    };
+
     const quickPrompts = [
+        { icon: <CalendarClock size={20} color="#FF9100" />, text: 'Schedule a social media post' },
         { icon: <BarChart3 size={20} color="#FF6B35" />, text: 'Analyze my marketing performance this month' },
-        { icon: <Search size={20} color="#00E676" />, text: 'Research latest digital marketing trends' },
         { icon: <TrendingUp size={20} color="#FFD600" />, text: 'How to improve my ROAS on Meta Ads?' },
         { icon: <Target size={20} color="#FF4081" />, text: 'Create a social media content strategy' },
         { icon: <Globe size={20} color="#4facfe" />, text: 'Compare Google Ads vs Meta Ads performance' },
         { icon: <Brain size={20} color="#BB86FC" />, text: 'What are the best AI marketing tools in 2026?' },
-        { icon: <CalendarClock size={20} color="#FF9100" />, text: 'Schedule a social media post' },
     ];
 
     return (
@@ -723,23 +774,12 @@ export default function MarkoPage() {
 
                     {/* ── Main Chat ── */}
                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', maxWidth: '100%' }}>
-                        {/* Header */}
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', borderBottom: '1px solid var(--border-default)', background: 'linear-gradient(180deg, rgba(255,0,0,0.03) 0%, transparent 100%)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        {/* Header — Clean minimal */}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 24px', borderBottom: '1px solid var(--border-default)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                 <button onClick={() => setShowSessions(!showSessions)} style={{ padding: '8px', borderRadius: '8px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-muted)', cursor: 'pointer' }}>
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 12h18M3 6h18M3 18h18" /></svg>
                                 </button>
-                                <div style={{ width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                    <img src="/icons/marko-logo.png" alt="Marko" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                                </div>
-                                <div>
-                                    <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        Marko AI
-                                        <span style={{ fontSize: '10px', fontWeight: 700, background: 'linear-gradient(135deg, #FF0000, #FF6B35)', color: 'white', padding: '2px 8px', borderRadius: '99px', letterSpacing: '0.5px' }}>Agent</span>
-                                        <span style={{ fontSize: '10px', color: '#00E676', fontWeight: 600 }}>● Live</span>
-                                    </div>
-                                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Super-intelligent marketing AI assistant</div>
-                                </div>
                             </div>
                             <button onClick={startNewChat} style={{ padding: '8px 16px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', fontFamily: 'inherit' }}>
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
@@ -754,9 +794,9 @@ export default function MarkoPage() {
                                     <div style={{ marginBottom: '20px' }}>
                                         <img src="/icons/marko-logo.png" alt="Marko AI Logo" style={{ width: '80px', height: '80px', objectFit: 'contain' }} />
                                     </div>
-                                    <h2 style={{ fontSize: '28px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '10px' }}>How can I help you today?</h2>
+                                    <h2 style={{ fontSize: '28px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '10px' }}>What can I help you analyze?</h2>
                                     <p style={{ fontSize: '15px', color: 'var(--text-muted)', maxWidth: '500px', lineHeight: '1.6', marginBottom: '32px' }}>
-                                        I&apos;m Marko, your AI marketing analyst. Ask me anything — analyze campaigns, research trends, review files, or get actionable insights.
+                                        I&apos;m your marketing AI agent. Ask about campaigns, competitors, trends, or growth strategies. Social media automation.
                                     </p>
                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', marginBottom: '24px' }}>
                                         {[
@@ -772,7 +812,13 @@ export default function MarkoPage() {
                                     </div>
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px', maxWidth: '560px', width: '100%' }}>
                                         {quickPrompts.map((p, i) => (
-                                            <button key={i} onClick={() => sendQuickPrompt(p.text)}
+                                            <button key={i} onClick={() => {
+                                                if (p.text === 'Schedule a social media post' && !session) {
+                                                    showSchedulingPromo();
+                                                } else {
+                                                    sendQuickPrompt(p.text);
+                                                }
+                                            }}
                                                 style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '14px 16px', background: p.text.includes('Schedule') ? 'linear-gradient(135deg, rgba(255,145,0,0.08), rgba(255,65,53,0.08))' : 'var(--bg-card)', border: `1px solid ${p.text.includes('Schedule') ? 'rgba(255,145,0,0.3)' : 'var(--border-default)'}`, borderRadius: '12px', cursor: 'pointer', textAlign: 'left', color: 'var(--text-secondary)', fontSize: '13px', fontFamily: 'inherit', transition: 'all 0.2s' }}
                                                 onMouseEnter={e => { e.currentTarget.style.borderColor = p.text.includes('Schedule') ? 'rgba(255,145,0,0.6)' : 'rgba(255,0,0,0.3)'; e.currentTarget.style.background = p.text.includes('Schedule') ? 'rgba(255,145,0,0.1)' : 'rgba(255,0,0,0.04)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
                                                 onMouseLeave={e => { e.currentTarget.style.borderColor = p.text.includes('Schedule') ? 'rgba(255,145,0,0.3)' : 'var(--border-default)'; e.currentTarget.style.background = p.text.includes('Schedule') ? 'linear-gradient(135deg, rgba(255,145,0,0.08), rgba(255,65,53,0.08))' : 'var(--bg-card)'; e.currentTarget.style.transform = 'translateY(0)'; }}
