@@ -319,7 +319,7 @@ export const authOptions = {
                 
                 // Force 'max' for the specified enterprise user, regardless of DB success/failure
                 const safeEmail = (token.email || profile?.email || '').toLowerCase().trim();
-                if (safeEmail === 'vikdashbusiness@gmail.com' || token.vikdashId === 'WD-MMZV80S2-7SWD' || user?.id === 'WD-MMZV80S2-7SWD') {
+                if (safeEmail === 'vikdashbusiness@gmail.com' || safeEmail === 'metareview@vikdash.com' || token.vikdashId === 'WD-MMZV80S2-7SWD' || user?.id === 'WD-MMZV80S2-7SWD') {
                     token.plan = 'max';
                 }
             }
