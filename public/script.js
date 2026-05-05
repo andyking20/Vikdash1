@@ -423,12 +423,54 @@ function initChat() {
 
     document.querySelectorAll('.demo-prompt').forEach(btn => {
         btn.onclick = () => {
-            if (queryCountSize <= 0) return;
-            const text = btn.innerText.replace(/[“”]/g, '');
-            sendMessage(text, true);
-            setTimeout(() => simulateResponse(), 800);
+            if (queryCountSize <= 0) {
+                const loginGate = document.getElementById('chat-modal') || document.getElementById('login-gate');
+                if (loginGate) loginGate.classList.remove('hidden');
+                return;
+            }
+            if (btn.id === 'schedule-promo-btn') {
+                triggerSchedulePromo();
+                return;
+            }
+            const text = btn.getAttribute('data-prompt') || btn.innerText.replace(/[“”]/g, '').trim();
+            if (text) {
+                sendMessage(text, true);
+                setTimeout(() => simulateResponse(), 800);
+            }
         };
     });
+
+    function triggerSchedulePromo() {
+        sendMessage("Schedule a social media post", true);
+        
+        // Show typing indicator if exists
+        const typing = document.getElementById('typing-indicator');
+        if (typing) typing.classList.remove('hidden');
+
+        setTimeout(() => {
+            if (typing) typing.classList.add('hidden');
+            const promoMsg = `I can help you schedule posts across Instagram, TikTok, YouTube, Facebook, X (Twitter), LinkedIn, and Threads! 🚀
+
+To get started, I'll need:
+1. **Platform(s)** you want to post to
+2. **Caption** and hashtags
+3. **Media** (image or video)
+4. **Scheduled time**
+
+Please **Log in** to start scheduling your posts directly from this chat!`;
+            sendMessage(promoMsg, false);
+            queryCountSize--;
+            const counter = document.getElementById('query-counter');
+            if (counter) counter.innerText = `${queryCountSize} free queries remaining`;
+            
+            if (queryCountSize <= 0) {
+                setTimeout(() => {
+                    const loginGate = document.getElementById('chat-modal') || document.getElementById('login-gate');
+                    if (loginGate) loginGate.classList.remove('hidden');
+                }, 1500);
+            }
+        }, 850);
+    }
 }
 
 function sendMessage(text, isUser) {

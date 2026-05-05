@@ -270,18 +270,8 @@
       <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-vik-red/5 blur-[120px] rounded-full"></div>
       <div class="max-w-5xl mx-auto px-6">
         <div class="text-center mb-12 reveal">
-
-          <h2 class="text-3xl md:text-5xl font-semibold tracking-tight" data-gs-id="marco_ai_title">Unlock
-            Insights
-            with <span
-              style="background:linear-gradient(90deg,#7B61FF,#FF2A2A);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">Marko
-              AI</span></h2>
-          <p class="mt-4 text-vik-sub text-lg max-w-3xl mx-auto" data-gs-id="marco_ai_desc">Marko is a super
-            intelligent agent that understands your marketing strategies with on-demand precision. Unlike
-            other
-            models, Marko knows your brand intimately it never forgets and never hallucinates. Try it live
-            below.
-          </p>
+          <h2 class="text-3xl md:text-5xl font-semibold tracking-tight" data-gs-id="marco_ai_title">What can I help you analyze?</h2>
+          <p class="mt-4 text-vik-sub text-lg max-w-3xl mx-auto" data-gs-id="marco_ai_desc">I'm your marketing AI agent. Ask about campaigns, competitors, trends, or growth strategies. Social media automation.</p>
           <p class="mt-6 text-center">
             <span class="text-xs font-semibold tracking-wide uppercase"
               style="background:linear-gradient(90deg,#7B61FF,#00D9FF,#FF2A2A);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">Marko
@@ -294,33 +284,8 @@
             class="glow-inner glass-panel rounded-3xl border border-white/10 overflow-hidden flex flex-col shadow-2xl relative reveal"
             style="height:750px;">
             <!-- Chat Header -->
-            <div class="h-16 border-b border-white/10 flex items-center px-6 justify-between bg-[#0b0b0b] shrink-0">
-              <div class="flex items-center gap-3">
-                <div
-                  class="w-9 h-9 rounded-full bg-[#0b0b0b] flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(0,180,255,0.2)] overflow-hidden border border-white/10">
-                  <img src="marko-ai-logo-v4.png" class="w-full h-full object-cover mix-blend-screen scale-[1.3]"
-                    alt="Marko AI">
-                </div>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="font-semibold text-white">Marko AI</span>
-                    <span
-                      class="text-[10px] px-2 py-0.5 rounded-full bg-vik-purple/20 text-vik-purple font-bold border border-vik-purple/30">AI
-                      Agent</span>
-                    <span class="relative flex h-2 w-2 ml-1">
-                      <span
-                        class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                      <span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                    </span>
-                  </div>
-                  <div class="text-[11px] text-vik-sub">Super-intelligent marketing agent</div>
-                </div>
-              </div>
-              <div class="text-xs text-vik-sub inline-flex items-center gap-1">
-                <iconify-icon icon="lucide:lock"></iconify-icon>
-                Encrypted &amp; private
-              </div>
-            </div>
+            <!-- Removed Chat Header -->
+
 
             <!-- Chat Messages Area -->
             <div id="chat-history" class="flex-1 p-6 overflow-y-auto flex flex-col gap-6">
@@ -333,53 +298,24 @@
                 </div>
                 <div class="text-center">
                   <h3 class="text-xl font-semibold text-white mb-1">What can I help you analyze?</h3>
-                  <p class="text-sm text-vik-sub max-w-md">I'm your marketing AI agent. Ask about
-                    campaigns,
-                    competitors, trends, or growth strategies.</p>
+                  <p class="text-sm text-vik-sub max-w-md">I'm your marketing AI agent. Ask about campaigns, competitors, trends, or growth strategies. Social media automation.</p>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl mt-2">
-                  <button
-                    class="marko-suggest-card flex items-center gap-3 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/[0.15] transition-all text-left group cursor-pointer"
-                    data-prompt="Research latest digital marketing trends">
-                    <div
-                      class="w-9 h-9 rounded-xl bg-[#00D9FF]/15 border border-[#00D9FF]/25 flex items-center justify-center shrink-0">
-                      <iconify-icon icon="lucide:search" class="text-[#00D9FF]"></iconify-icon>
-                    </div>
-                    <span class="text-sm text-vik-sub group-hover:text-white transition-colors">Research
-                      latest digital marketing trends</span>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;margin:0 auto;width:100%;padding:0 16px;">
+                  <button type="button" id="schedule-promo-btn" class="demo-prompt" style="display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:12px;font-size:13px;text-align:left;color:rgba(255,255,255,0.85);background:linear-gradient(135deg, rgba(255,145,0,0.08), rgba(255,65,53,0.08));border:1px solid rgba(255,145,0,0.3);cursor:pointer;font-family:inherit;">
+                    <iconify-icon icon="lucide:calendar-clock" style="color:#FF9100;font-size:18px;flex-shrink:0;"></iconify-icon>
+                    Schedule a social media post
                   </button>
-                  <button
-                    class="marko-suggest-card flex items-center gap-3 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/[0.15] transition-all text-left group cursor-pointer"
-                    data-prompt="How to improve my ROAS on Meta Ads?">
-                    <div
-                      class="w-9 h-9 rounded-xl bg-[#FF2A2A]/15 border border-[#FF2A2A]/25 flex items-center justify-center shrink-0">
-                      <iconify-icon icon="lucide:trending-up" class="text-[#FF2A2A]"></iconify-icon>
-                    </div>
-                    <span class="text-sm text-vik-sub group-hover:text-white transition-colors">How
-                      to
-                      improve my ROAS on Meta Ads?</span>
+                  <button type="button" class="demo-prompt" style="display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:12px;font-size:13px;text-align:left;color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);cursor:pointer;font-family:inherit;" data-prompt="How to improve my ROAS on Meta Ads?">
+                    <iconify-icon icon="lucide:trending-up" style="color:#FFD600;font-size:18px;flex-shrink:0;"></iconify-icon>
+                    How to improve my ROAS on Meta Ads?
                   </button>
-
-                  <button
-                    class="marko-suggest-card flex items-center gap-3 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/[0.15] transition-all text-left group cursor-pointer"
-                    data-prompt="Compare Google Ads vs Meta Ads performance">
-                    <div
-                      class="w-9 h-9 rounded-xl bg-[#7B61FF]/15 border border-[#7B61FF]/25 flex items-center justify-center shrink-0">
-                      <iconify-icon icon="lucide:globe" class="text-[#7B61FF]"></iconify-icon>
-                    </div>
-                    <span class="text-sm text-vik-sub group-hover:text-white transition-colors">Compare
-                      Google Ads vs Meta Ads performance</span>
+                  <button type="button" class="demo-prompt" style="display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:12px;font-size:13px;text-align:left;color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);cursor:pointer;font-family:inherit;" data-prompt="Compare Google Ads vs Meta Ads performance">
+                    <iconify-icon icon="lucide:globe" style="color:#4facfe;font-size:18px;flex-shrink:0;"></iconify-icon>
+                    Compare Google Ads vs Meta Ads performance
                   </button>
-                  <button
-                    class="marko-suggest-card flex items-center gap-3 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/[0.15] transition-all text-left group cursor-pointer"
-                    data-prompt="What are the best AI marketing tools in 2026?">
-                    <div
-                      class="w-9 h-9 rounded-xl bg-[#F59E0B]/15 border border-[#F59E0B]/25 flex items-center justify-center shrink-0">
-                      <iconify-icon icon="lucide:cpu" class="text-[#F59E0B]"></iconify-icon>
-                    </div>
-                    <span class="text-sm text-vik-sub group-hover:text-white transition-colors">What
-                      are the
-                      best AI marketing tools in 2026?</span>
+                  <button type="button" class="demo-prompt" style="display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:12px;font-size:13px;text-align:left;color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);cursor:pointer;font-family:inherit;" data-prompt="What are the best AI marketing tools in 2026?">
+                    <iconify-icon icon="lucide:brain" style="color:#BB86FC;font-size:18px;flex-shrink:0;"></iconify-icon>
+                    What are the best AI marketing tools in 2026?
                   </button>
                 </div>
               </div>
@@ -606,12 +542,38 @@
           });
 
           // Suggestion Cards
-          var cards = document.querySelectorAll('.marko-suggest-card');
-          for (var i = 0; i < cards.length; i++) {
-            cards[i].addEventListener('click', function () {
-              var prompt = this.getAttribute('data-prompt');
+          var prompts = document.querySelectorAll('.demo-prompt');
+          for (var i = 0; i < prompts.length; i++) {
+            prompts[i].addEventListener('click', function () {
+              if (this.id === 'schedule-promo-btn') {
+                triggerSchedulePromo();
+                return;
+              }
+              var prompt = this.getAttribute('data-prompt') || this.textContent.trim();
               if (prompt) sendQuery(prompt);
             });
+          }
+
+          function triggerSchedulePromo() {
+            if (queryCount >= MAX_FREE_QUERIES) {
+              loginGate.classList.remove('hidden');
+              return;
+            }
+            
+            addMessage('user', "Schedule a social media post");
+            showTyping();
+
+            setTimeout(function() {
+              hideTyping();
+              var promoMsg = "I can help you schedule posts across Instagram, TikTok, YouTube, Facebook, X (Twitter), LinkedIn, and Threads! 🚀\n\nTo get started, I'll need:\n1. **Platform(s)** you want to post to\n2. **Caption** and hashtags\n3. **Media** (image or video)\n4. **Scheduled time**\n\nPlease **Log in** to start scheduling your posts directly from this chat!";
+              addMessage('assistant', promoMsg);
+              queryCount++;
+              localStorage.setItem(QUERY_KEY, queryCount.toString());
+              
+              if (queryCount >= MAX_FREE_QUERIES) {
+                setTimeout(function() { loginGate.classList.remove('hidden'); }, 1500);
+              }
+            }, 800);
           }
 
           // Voice Input
