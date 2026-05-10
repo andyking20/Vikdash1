@@ -247,7 +247,6 @@ export default function Home() {
         {/* Simple Header */}
         <header style={{ padding: '20px 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-default)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <video src="/vikdash-animated-logo-new.mp4" autoPlay loop muted playsInline style={{ width: '36px', height: '36px', objectFit: 'contain', borderRadius: '8px' }} />
             <img src="/vikdash-wordmark-new.png" alt="VikDash" style={{ height: '24px', objectFit: 'contain' }} />
           </div>
           <div>
@@ -286,7 +285,6 @@ export default function Home() {
         <footer style={{ borderTop: '1px solid var(--border-default)', padding: '40px', background: 'var(--bg-elevated)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '40px' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-              <video src="/vikdash-animated-logo-new.mp4" autoPlay loop muted playsInline style={{ width: '36px', height: '36px', objectFit: 'contain', borderRadius: '8px' }} />
               <img src="/vikdash-wordmark-new.png" alt="VikDash" style={{ height: '20px', objectFit: 'contain' }} />
             </div>
             <p style={{ color: 'var(--text-muted)', fontSize: '13px', lineHeight: 1.6 }}>

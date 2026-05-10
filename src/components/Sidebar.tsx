@@ -19,9 +19,8 @@ interface NavItem {
 
 const Sidebar: React.FC = () => {
     const pathname = usePathname();
-    const [collapsed, setCollapsed] = useState(false);
     const [expandedSections, setExpandedSections] = useState<string[]>(['ads', 'data']);
-    const { isMobileMenuOpen, closeMobileMenu, isMobile } = useMobileMenu();
+    const { isMobileMenuOpen, closeMobileMenu, isMobile, isSidebarCollapsed } = useMobileMenu();
 
     const toggleSection = (section: string) => {
         setExpandedSections(prev =>
@@ -61,6 +60,9 @@ const Sidebar: React.FC = () => {
         { icon: <HomeIcon />, label: 'Profile', href: '/settings' },
     ];
 
+    // On desktop, if sidebar is collapsed, hide it entirely
+    const isDesktopHidden = !isMobile && isSidebarCollapsed;
+
     return (
         <>
             {/* Mobile backdrop */}
@@ -70,21 +72,11 @@ const Sidebar: React.FC = () => {
                     onClick={closeMobileMenu}
                 />
             )}
-            <aside className={`sidebar ${collapsed && !isMobile ? 'collapsed' : ''} ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
+            <aside className={`sidebar ${isDesktopHidden ? 'desktop-hidden' : ''} ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
                 <div className="sidebar-header">
                     <Link href="/" className="sidebar-logo" onClick={handleNavClick}>
-                        <video src="/vikdash-animated-logo-new.mp4" autoPlay loop muted playsInline className="logo-icon" style={{ borderRadius: '8px', width: '36px', height: '36px', objectFit: 'contain' }} />
-                        <img src="/vikdash-wordmark-new.png" alt="VIKDASH" className="logo-text" style={{ height: '28px', objectFit: 'contain', marginLeft: '-4px' }} />
+                        <img src="/vikdash-wordmark-new.png" alt="VIKDASH" className="logo-text" style={{ height: '28px', objectFit: 'contain' }} />
                     </Link>
-                    {!isMobile && (
-                        <button
-                            className="sidebar-toggle"
-                            onClick={() => setCollapsed(!collapsed)}
-                            aria-label="Toggle sidebar"
-                        >
-                            <MenuIcon />
-                        </button>
-                    )}
                     {isMobile && (
                         <button
                             className="sidebar-toggle"

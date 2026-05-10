@@ -179,7 +179,7 @@ body {
   margin-left: 0;
   display: flex;
   flex-direction: column;
-  transition: all var(--transition-normal);
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   min-width: 0; /* Prevent flex-item overflow */
 }
 
@@ -190,6 +190,11 @@ body {
 
   .main-content.collapsed {
     margin-left: var(--sidebar-collapsed);
+  }
+
+  /* When sidebar is hidden via hamburger toggle, content goes full width */
+  body[data-sidebar-hidden] .main-content {
+    margin-left: 0;
   }
 }
 
@@ -288,7 +293,7 @@ body {
   display: flex;
   flex-direction: column;
   z-index: 200;
-  transition: all var(--transition-normal);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow-y: auto;
   overflow-x: hidden;
   transform: translateX(-100%);
@@ -308,6 +313,57 @@ body {
   
   .sidebar.collapsed {
     width: var(--sidebar-collapsed);
+  }
+
+  /* Fully hide sidebar on desktop when hamburger is toggled */
+  .sidebar.desktop-hidden {
+    transform: translateX(-100%);
+  }
+
+  /* Also hide via body attribute for global CSS approach */
+  body[data-sidebar-hidden] .sidebar {
+    transform: translateX(-100%);
+  }
+}
+
+/* Hamburger button - always visible */
+.sidebar-hamburger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 8px;
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.sidebar-hamburger:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* Wordmark in top bar - always visible on mobile, conditionally on desktop */
+.topbar-wordmark {
+  display: block;
+}
+
+@media (min-width: 1024px) {
+  .topbar-wordmark {
+    opacity: 0;
+    transform: translateX(-8px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    pointer-events: none;
+  }
+
+  /* Show wordmark in topbar when sidebar is hidden */
+  body[data-sidebar-hidden] .topbar-wordmark {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
   }
 }
 

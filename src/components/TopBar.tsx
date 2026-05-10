@@ -12,7 +12,7 @@ interface TopBarProps {
 }
 
 const TopBar: React.FC<TopBarProps> = ({ children }) => {
-    const { toggleMobileMenu } = useMobileMenu();
+    const { toggleMobileMenu, isMobile, toggleSidebar, isSidebarCollapsed } = useMobileMenu();
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isSupportOpen, setIsSupportOpen] = useState(false);
@@ -122,9 +122,16 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
     return (
         <>
             <header className="top-bar">
-                <button className="mobile-menu-btn" onClick={toggleMobileMenu} aria-label="Open menu">
-                    <Menu size={22} />
-                </button>
+                <div className="top-bar-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <button
+                        className="sidebar-hamburger"
+                        onClick={isMobile ? toggleMobileMenu : toggleSidebar}
+                        aria-label={isSidebarCollapsed ? 'Open sidebar' : 'Close sidebar'}
+                    >
+                        <Menu size={22} />
+                    </button>
+                    <img src="/vikdash-wordmark-new.png" alt="VikDash" className="topbar-wordmark" style={{ height: '22px', objectFit: 'contain' }} />
+                </div>
                 {children}
 
                 <div className="top-bar-actions">

@@ -7,6 +7,8 @@ interface MobileMenuContextType {
     toggleMobileMenu: () => void;
     closeMobileMenu: () => void;
     isMobile: boolean;
+    isSidebarCollapsed: boolean;
+    toggleSidebar: () => void;
 }
 
 const MobileMenuContext = createContext<MobileMenuContextType>({
@@ -14,6 +16,8 @@ const MobileMenuContext = createContext<MobileMenuContextType>({
     toggleMobileMenu: () => { },
     closeMobileMenu: () => { },
     isMobile: false,
+    isSidebarCollapsed: false,
+    toggleSidebar: () => { },
 });
 
 export const useMobileMenu = () => useContext(MobileMenuContext);
@@ -21,11 +25,13 @@ export const useMobileMenu = () => useContext(MobileMenuContext);
 export const MobileMenuProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
     useEffect(() => {
         const checkMobile = () => {
-            setIsMobile(window.innerWidth <= 768);
-            if (window.innerWidth > 768) {
+            const mobile = window.innerWidth <= 768;
+            setIsMobile(mobile);
+            if (mobile) {
                 setIsMobileMenuOpen(false);
             }
         };
@@ -42,6 +48,10 @@ export const MobileMenuProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setIsMobileMenuOpen(false);
     }, []);
 
+    const toggleSidebar = useCallback(() => {
+        setIsSidebarCollapsed(prev => !prev);
+    }, []);
+
     // Lock body scroll when mobile menu is open
     useEffect(() => {
         if (isMobileMenuOpen) {
@@ -52,8 +62,18 @@ export const MobileMenuProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         return () => { document.body.style.overflow = ''; };
     }, [isMobileMenuOpen]);
 
+    // Sync sidebar collapsed state to body for CSS-only handling across all pages
+    useEffect(() => {
+        if (isSidebarCollapsed) {
+            document.body.setAttribute('data-sidebar-hidden', 'true');
+        } else {
+            document.body.removeAttribute('data-sidebar-hidden');
+        }
+        return () => { document.body.removeAttribute('data-sidebar-hidden'); };
+    }, [isSidebarCollapsed]);
+
     return (
-        <MobileMenuContext.Provider value={{ isMobileMenuOpen, toggleMobileMenu, closeMobileMenu, isMobile }}>
+        <MobileMenuContext.Provider value={{ isMobileMenuOpen, toggleMobileMenu, closeMobileMenu, isMobile, isSidebarCollapsed, toggleSidebar }}>
             {children}
         </MobileMenuContext.Provider>
     );
