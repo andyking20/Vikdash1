@@ -339,7 +339,7 @@ export default function LoginPage() {
                 <div className="login-branding">
                     <div className="login-logo">
                         <img src="/logo.png" alt="VikDash" className="logo-icon" style={{ width: 48, height: 48 }} />
-                        <span className="logo-text" style={{ fontSize: 28 }}>VikDash</span>
+                        <img src="/vikdash-text.png" alt="VikDash" className="logo-text" style={{ height: '32px', objectFit: 'contain' }} />
                     </div>
                     <h1 className="login-headline">
                         The Future of<br />

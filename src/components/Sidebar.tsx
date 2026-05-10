@@ -73,8 +73,8 @@ const Sidebar: React.FC = () => {
             <aside className={`sidebar ${collapsed && !isMobile ? 'collapsed' : ''} ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
                 <div className="sidebar-header">
                     <Link href="/" className="sidebar-logo" onClick={handleNavClick}>
-                        <img src="/logo.png" alt="VikDash" className="logo-icon" />
-                        <img src="/vikdash-text.png" alt="VIKDASH" className="logo-text" style={{ height: '28px', objectFit: 'contain', marginLeft: '-4px' }} />
+                        <img src="/v-logo-new.png" alt="VikDash" className="logo-icon" style={{ borderRadius: '8px' }} />
+                        <img src="/vikdash-wordmark-new.png" alt="VIKDASH" className="logo-text" style={{ height: '28px', objectFit: 'contain', marginLeft: '-4px' }} />
                     </Link>
                     {!isMobile && (
                         <button

@@ -7,8 +7,8 @@ export default function TermsOfServicePage() {
             {/* Header */}
             <header style={{ padding: '20px 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-default)' }}>
                 <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none', color: 'inherit' }}>
-                    <img src="/logo.png" alt="VikDash" style={{ width: '36px', height: '36px', objectFit: 'contain' }} />
-                    <span style={{ fontSize: '20px', fontWeight: 'bold' }}>VikDash</span>
+                    <video src="/vikdash-animated-logo-new.mp4" autoPlay loop muted playsInline style={{ width: '36px', height: '36px', objectFit: 'contain', borderRadius: '8px' }} />
+                    <img src="/vikdash-wordmark-new.png" alt="VikDash" style={{ height: '24px', objectFit: 'contain' }} />
                 </Link>
                 <div>
                     <Link href="/login" className="btn btn-primary" style={{ textDecoration: 'none' }}>Log In</Link>

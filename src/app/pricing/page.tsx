@@ -221,8 +221,8 @@ export default function PricingPage() {
             {/* Nav */}
             <nav style={{ padding: '20px 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 100, background: 'rgba(9, 9, 11, 0.8)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                 <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
-                    <img src="/logo.png" alt="VikDash" style={{ width: '32px', height: '32px' }} />
-                    <span style={{ fontSize: '20px', fontWeight: 800, color: 'white', letterSpacing: '-0.5px' }}>VikDash</span>
+                    <video src="/vikdash-animated-logo-new.mp4" autoPlay loop muted playsInline style={{ width: '32px', height: '32px', objectFit: 'contain', borderRadius: '8px' }} />
+                    <img src="/vikdash-wordmark-new.png" alt="VikDash" style={{ height: '24px', objectFit: 'contain' }} />
                 </Link>
                 <div style={{ display: 'flex', gap: '12px' }}>
                     <Link href="/login" style={{ padding: '10px 20px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)', color: 'white', textDecoration: 'none', fontSize: '14px', fontWeight: 600, transition: 'all 0.2s' }}>Sign In</Link>
