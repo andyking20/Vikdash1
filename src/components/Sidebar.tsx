@@ -73,7 +73,7 @@ const Sidebar: React.FC = () => {
             <aside className={`sidebar ${collapsed && !isMobile ? 'collapsed' : ''} ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
                 <div className="sidebar-header">
                     <Link href="/" className="sidebar-logo" onClick={handleNavClick}>
-                        <img src="/v-logo-new.png" alt="VikDash" className="logo-icon" style={{ borderRadius: '8px' }} />
+                        <video src="/vikdash-animated-logo-new.mp4" autoPlay loop muted playsInline className="logo-icon" style={{ borderRadius: '8px', width: '36px', height: '36px', objectFit: 'contain' }} />
                         <img src="/vikdash-wordmark-new.png" alt="VIKDASH" className="logo-text" style={{ height: '28px', objectFit: 'contain', marginLeft: '-4px' }} />
                     </Link>
                     {!isMobile && (

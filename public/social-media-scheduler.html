@@ -40,7 +40,15 @@
 <!-- HEADER -->
 <header class="fixed top-0 left-0 w-full z-50 bg-[#050505]/80 backdrop-blur-md border-b border-white/5">
 <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-<a href="/" class="flex items-center gap-2 group"><img src="v-logo-new.png" alt="VikDash" class="w-10 h-10 object-contain"><img src="vikdash-text.png" alt="VikDash" style="height: 24px; object-fit: contain; margin-left: 4px;"></a>
+<a href="/" class="flex items-center gap-2 group">
+                <div class="w-10 h-10 flex items-center justify-center" style="border-radius:8px; overflow:hidden;">
+                    <video autoplay loop muted playsinline class="w-full h-full object-contain"
+                        style="pointer-events: none;">
+                        <source src="vikdash-animated-logo-new.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <img src="vikdash-text.png" alt="VIKDASH" style="height: 24px; object-fit: contain;">
+            </a>
 <nav class="hidden lg:flex items-center gap-8">
 <a href="https://vikdash.com/features" class="text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors">Features</a>
 <a href="https://vikdash.com/marko-ai" class="text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors inline-flex items-center gap-1">Marko AI <iconify-icon icon="lucide:sparkles" class="text-xs" style="color:#833AB4"></iconify-icon></a>

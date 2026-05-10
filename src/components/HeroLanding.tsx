@@ -345,7 +345,7 @@ export default function HeroLanding() {
                             <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-[#00D9FF]/35 via-white/10 to-[#FF2A2A]/20 blur-md opacity-80 group-hover:opacity-100 transition-opacity"></div>
                             <div className="absolute inset-0 rounded-xl border border-white/10 bg-white/5"></div>
                             <div className="absolute inset-0 rounded-xl flex items-center justify-center">
-                                <img src="/vikdash_logo.png" alt="VikDash" className="w-7 h-7 object-contain drop-shadow-[0_0_14px_rgba(0,217,255,0.35)] transition-all" />
+                                <video src="/vikdash-animated-logo-new.mp4" autoPlay loop muted playsInline className="w-7 h-7 object-contain" style={{ borderRadius: '4px' }} />
                             </div>
                         </div>
                         <div className="leading-tight text-left">

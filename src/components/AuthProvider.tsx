@@ -77,14 +77,17 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
                 flexDirection: 'column',
                 gap: '16px',
             }}>
-                <img
-                    src="/v-logo-new.png"
-                    alt="VikDash"
+                <video
+                    src="/vikdash-animated-logo-new.mp4"
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
                     style={{
                         width: '64px',
                         height: '64px',
                         objectFit: 'contain',
-                        animation: 'pulse-glow 1.5s ease-in-out infinite',
+                        borderRadius: '8px',
                         filter: 'drop-shadow(0 0 16px rgba(180, 200, 255, 0.5))',
                     }}
                 />

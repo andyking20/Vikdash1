@@ -338,7 +338,7 @@ export default function LoginPage() {
                 {/* Left Panel - Branding */}
                 <div className="login-branding">
                     <div className="login-logo">
-                        <img src="/v-logo-new.png" alt="VikDash" className="logo-icon" style={{ width: 48, height: 48, borderRadius: '8px' }} />
+                        <video src="/vikdash-animated-logo-new.mp4" autoPlay loop muted playsInline className="logo-icon" style={{ width: 48, height: 48, borderRadius: '8px', objectFit: 'contain' }} />
                         <img src="/vikdash-wordmark-new.png" alt="VIKDASH" className="logo-text" style={{ height: '32px', objectFit: 'contain' }} />
                     </div>
                     <h1 className="login-headline">
