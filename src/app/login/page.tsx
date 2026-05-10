@@ -338,8 +338,8 @@ export default function LoginPage() {
                 {/* Left Panel - Branding */}
                 <div className="login-branding">
                     <div className="login-logo">
-                        <img src="/logo.png" alt="VikDash" className="logo-icon" style={{ width: 48, height: 48 }} />
-                        <img src="/vikdash-text.png" alt="VikDash" className="logo-text" style={{ height: '32px', objectFit: 'contain' }} />
+                        <img src="/v-logo-new.png" alt="VikDash" className="logo-icon" style={{ width: 48, height: 48, borderRadius: '8px' }} />
+                        <img src="/vikdash-wordmark-new.png" alt="VIKDASH" className="logo-text" style={{ height: '32px', objectFit: 'contain' }} />
                     </div>
                     <h1 className="login-headline">
                         The Future of<br />

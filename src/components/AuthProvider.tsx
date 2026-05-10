@@ -78,7 +78,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
                 gap: '16px',
             }}>
                 <img
-                    src="/logo.png"
+                    src="/v-logo-new.png"
                     alt="VikDash"
                     style={{
                         width: '64px',

@@ -158,8 +158,8 @@ export default function ShareScorePage() {
 
       <header className="sp-header">
         <Link href="/" className="sp-logo-link">
-          <img src="/logo.png" alt="VikDash" className="sp-logo-img" />
-          <span className="sp-logo-text">VikDash</span>
+          <img src="/v-logo-new.png" alt="VikDash" className="sp-logo-img" style={{ borderRadius: '8px' }} />
+          <img src="/vikdash-wordmark-new.png" alt="VIKDASH" className="sp-logo-text" style={{ height: '20px', objectFit: 'contain' }} />
         </Link>
         <span className="sp-header-tag">Social Score Card</span>
       </header>
@@ -285,7 +285,7 @@ export default function ShareScorePage() {
         <div className="sp-cta-section">
           <div className="sp-cta-glow" />
           <div className="sp-holo-logo">
-            <img src="/logo.png" alt="VikDash" className="sp-holo-img" />
+            <img src="/v-logo-new.png" alt="VikDash" className="sp-holo-img" style={{ borderRadius: '8px' }} />
           </div>
           <h3>Want to know your Social Score?</h3>
           <p>Analyze your social media presence across all platforms for free.</p>

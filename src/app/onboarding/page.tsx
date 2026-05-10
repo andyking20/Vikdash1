@@ -334,8 +334,8 @@ export default function OnboardingPage() {
                 {/* Header */}
                 <div className="onboarding-header">
                     <Link href="/" className="sidebar-logo">
-                        <img src="/logo.png" alt="VikDash" className="logo-icon" />
-                        <span className="logo-text">VikDash</span>
+                        <img src="/v-logo-new.png" alt="VikDash" className="logo-icon" style={{ borderRadius: '8px' }} />
+                        <img src="/vikdash-wordmark-new.png" alt="VIKDASH" className="logo-text" style={{ height: '28px', objectFit: 'contain' }} />
                     </Link>
                 </div>
 
