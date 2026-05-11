@@ -761,7 +761,14 @@ function PostCreatorInner() {
                       </label>
                       <select 
                         value={tiktokPrivacy} 
-                        onChange={(e) => setTiktokPrivacy(e.target.value)}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setTiktokPrivacy(val);
+                          // Point 3b: When privacy is Private, disable branded content
+                          if (val === 'SELF_ONLY') {
+                            setTiktokBranded(false);
+                          }
+                        }}
                         style={{ width: '100%', padding: '10px', borderRadius: '8px', border: tiktokPrivacy ? '1px solid var(--border-default)' : '1px solid #EF4444', background: 'var(--bg-main)', color: 'var(--text-primary)', outline: 'none' }}
                       >
                         <option value="">-- Please Select Visibility --</option>
@@ -803,19 +810,32 @@ function PostCreatorInner() {
                             <input type="checkbox" checked={tiktokYourBrand} onChange={(e) => setTiktokYourBrand(e.target.checked)} />
                             <span style={{ fontSize: '12px' }}>Promoting your own brand</span>
                           </label>
-                          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                            <input type="checkbox" checked={tiktokBranded} onChange={(e) => {
+                          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: tiktokPrivacy === 'SELF_ONLY' ? 'not-allowed' : 'pointer', opacity: tiktokPrivacy === 'SELF_ONLY' ? 0.4 : 1 }}>
+                            <input type="checkbox" checked={tiktokBranded} disabled={tiktokPrivacy === 'SELF_ONLY'} onChange={(e) => {
                                 setTiktokBranded(e.target.checked);
-                                if (e.target.checked && tiktokPrivacy === 'SELF_ONLY') {
-                                    setTiktokPrivacy('PUBLIC_TO_EVERYONE'); // Auto switch as per point 3b
-                                }
                             }} />
                             <span style={{ fontSize: '12px' }}>Branded Content (Paid Partnership)</span>
                           </label>
+                          {tiktokPrivacy === 'SELF_ONLY' && (
+                            <div style={{ fontSize: '11px', color: '#F59E0B', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span>⚠️</span> Branded Content is not available when privacy is set to "Only Me (Private)". Change visibility to enable this option.
+                            </div>
+                          )}
                           {tiktokYourBrand && <div style={{ fontSize: '11px', color: '#8B5CF6' }}>Your video will be labeled as "Promotional content"</div>}
                           {tiktokBranded && <div style={{ fontSize: '11px', color: '#8B5CF6' }}>Your video will be labeled as "Paid partnership"</div>}
                         </div>
                       )}
+                    </div>
+
+                    {/* Processing Time Notice (Point 5d - MANDATORY) */}
+                    <div style={{ padding: '14px 16px', background: 'rgba(59, 130, 246, 0.08)', borderRadius: '10px', border: '1px solid rgba(59, 130, 246, 0.2)', display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                      <span style={{ fontSize: '18px', flexShrink: 0, lineHeight: 1 }}>⏳</span>
+                      <div>
+                        <div style={{ fontSize: '12px', fontWeight: 700, color: '#60A5FA', marginBottom: '4px' }}>Processing Notice</div>
+                        <p style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: '1.5', margin: 0 }}>
+                          After you finish publishing your content, it may take a few minutes for the content to process and become visible on your TikTok profile.
+                        </p>
+                      </div>
                     </div>
 
                     {/* Mandatory Legal Declaration (Point 2c & 4) */}
@@ -823,8 +843,6 @@ function PostCreatorInner() {
                       <p style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: '1.4', margin: 0 }}>
                         By posting, you agree to TikTok's <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noreferrer" style={{ color: '#8B5CF6', textDecoration: 'none' }}>Music Usage Confirmation</a>. 
                         {tiktokBranded && <span> Additionally, you agree to the <a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noreferrer" style={{ color: '#8B5CF6', textDecoration: 'none' }}>Branded Content Policy</a>.</span>}
-                        <br/><br/>
-                        <span style={{ fontWeight: 600 }}>Note:</span> It may take a few minutes for the content to process and be visible on your profile after scheduling.
                       </p>
                     </div>
                   </div>
@@ -1312,6 +1330,14 @@ function PostCreatorInner() {
                     <span style={{ color: 'var(--text-muted)' }}>Content Disclosure:</span>
                     <span style={{ fontWeight: 600 }}>{tiktokDisclosure ? (tiktokBranded ? 'Branded Content' : 'Your Brand') : 'None'}</span>
                   </div>
+                </div>
+
+                {/* Processing Time Notice in Consent Modal (Point 5d - MANDATORY) */}
+                <div style={{ padding: '14px 16px', background: 'rgba(59, 130, 246, 0.1)', borderRadius: '10px', border: '1px solid rgba(59, 130, 246, 0.25)', display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}>
+                  <span style={{ fontSize: '18px', flexShrink: 0, lineHeight: 1 }}>⏳</span>
+                  <p style={{ fontSize: '12px', color: '#93C5FD', lineHeight: '1.5', margin: 0, fontWeight: 500 }}>
+                    After you finish publishing your content, it may take a few minutes for the content to process and become visible on your TikTok profile.
+                  </p>
                 </div>
 
                 <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.5', padding: '12px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px' }}>
