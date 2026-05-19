@@ -324,6 +324,11 @@ function PostCreatorInner() {
       return;
     }
 
+    if (hasTikTok && tiktokDisclosure && !tiktokYourBrand && !tiktokBranded) {
+      setValidationError('You need to indicate if your content promotes yourself, a third party, or both.');
+      return;
+    }
+
     if (hasTikTok && status === 'scheduled' && !showTiktokConsentModal) {
       setPendingPublishType('scheduled');
       setShowTiktokConsentModal(true);
@@ -442,6 +447,11 @@ function PostCreatorInner() {
     }
     if (hasTikTok && !tiktokPrivacy) {
       setValidationError('Please select a visibility level (Everyone, Friends, or Only Me) for TikTok.');
+      return;
+    }
+
+    if (hasTikTok && tiktokDisclosure && !tiktokYourBrand && !tiktokBranded) {
+      setValidationError('You need to indicate if your content promotes yourself, a third party, or both.');
       return;
     }
 
@@ -774,7 +784,7 @@ function PostCreatorInner() {
                         <option value="">-- Please Select Visibility --</option>
                         <option value="PUBLIC_TO_EVERYONE">Everyone (Public)</option>
                         <option value="FRIENDS">Friends</option>
-                        <option value="SELF_ONLY">Only Me (Private)</option>
+                        <option value="SELF_ONLY" disabled={tiktokBranded} title={tiktokBranded ? "Branded content visibility cannot be set to private." : ""}>Only Me (Private)</option>
                       </select>
                       {!tiktokPrivacy && <div style={{ color: '#EF4444', fontSize: '11px', marginTop: '4px' }}>TikTok requires manual selection of visibility.</div>}
                     </div>
@@ -808,21 +818,21 @@ function PostCreatorInner() {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '10px', borderTop: '1px solid var(--border-default)' }}>
                           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                             <input type="checkbox" checked={tiktokYourBrand} onChange={(e) => setTiktokYourBrand(e.target.checked)} />
-                            <span style={{ fontSize: '12px' }}>Promoting your own brand</span>
+                            <span style={{ fontSize: '12px' }}>Your Brand (Promoting yourself or your own business)</span>
                           </label>
                           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: tiktokPrivacy === 'SELF_ONLY' ? 'not-allowed' : 'pointer', opacity: tiktokPrivacy === 'SELF_ONLY' ? 0.4 : 1 }}>
                             <input type="checkbox" checked={tiktokBranded} disabled={tiktokPrivacy === 'SELF_ONLY'} onChange={(e) => {
                                 setTiktokBranded(e.target.checked);
                             }} />
-                            <span style={{ fontSize: '12px' }}>Branded Content (Paid Partnership)</span>
+                            <span style={{ fontSize: '12px' }}>Branded Content (Promoting another brand or a third party)</span>
                           </label>
                           {tiktokPrivacy === 'SELF_ONLY' && (
                             <div style={{ fontSize: '11px', color: '#F59E0B', display: 'flex', alignItems: 'center', gap: '6px' }}>
                               <span>⚠️</span> Branded Content is not available when privacy is set to "Only Me (Private)". Change visibility to enable this option.
                             </div>
                           )}
-                          {tiktokYourBrand && <div style={{ fontSize: '11px', color: '#8B5CF6' }}>Your video will be labeled as "Promotional content"</div>}
-                          {tiktokBranded && <div style={{ fontSize: '11px', color: '#8B5CF6' }}>Your video will be labeled as "Paid partnership"</div>}
+                          {tiktokYourBrand && !tiktokBranded && <div style={{ fontSize: '11px', color: '#8B5CF6' }}>Your video will be labeled as 'Promotional content'</div>}
+                          {tiktokBranded && <div style={{ fontSize: '11px', color: '#8B5CF6' }}>Your video will be labeled as 'Paid partnership'</div>}
                         </div>
                       )}
                     </div>
@@ -841,8 +851,11 @@ function PostCreatorInner() {
                     {/* Mandatory Legal Declaration (Point 2c & 4) */}
                     <div style={{ padding: '12px', background: 'rgba(139, 92, 246, 0.05)', borderRadius: '8px', border: '1px solid rgba(139, 92, 246, 0.1)' }}>
                       <p style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: '1.4', margin: 0 }}>
-                        By posting, you agree to TikTok's <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noreferrer" style={{ color: '#8B5CF6', textDecoration: 'none' }}>Music Usage Confirmation</a>. 
-                        {tiktokBranded && <span> Additionally, you agree to the <a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noreferrer" style={{ color: '#8B5CF6', textDecoration: 'none' }}>Branded Content Policy</a>.</span>}
+                        {(!tiktokDisclosure || (!tiktokYourBrand && !tiktokBranded) || (tiktokYourBrand && !tiktokBranded)) ? (
+                            <>By posting, you agree to TikTok's <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noreferrer" style={{ color: '#8B5CF6', textDecoration: 'none' }}>Music Usage Confirmation</a>.</>
+                        ) : (
+                            <>By posting, you agree to TikTok's <a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noreferrer" style={{ color: '#8B5CF6', textDecoration: 'none' }}>Branded Content Policy</a> and <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noreferrer" style={{ color: '#8B5CF6', textDecoration: 'none' }}>Music Usage Confirmation</a>.</>
+                        )}
                       </p>
                     </div>
                   </div>
@@ -1115,19 +1128,24 @@ function PostCreatorInner() {
                   }}>
                   <Save size={14} /> Save Draft
                 </button>
-                <button
-                  onClick={() => gatedAction(() => scheduledDate ? handleSave('scheduled') : handlePublishNow())}
-                  disabled={saving || !postText || selectedChannelIds.length === 0}
-                  style={{
-                    padding: '10px 20px', borderRadius: '8px', border: 'none',
-                    background: (saving || !postText || selectedChannelIds.length === 0) ? '#555' : 'linear-gradient(135deg, #8B5CF6, #6D28D9)',
-                    color: 'white', fontSize: '13px', fontWeight: 600,
-                    cursor: (saving || !postText || selectedChannelIds.length === 0) ? 'not-allowed' : 'pointer',
-                    display: 'flex', alignItems: 'center', gap: '6px',
-                  }}>
-                  <Send size={14} />
-                  {scheduledDate ? 'Schedule Post' : 'Publish Now'}
-                </button>
+                <div 
+                  title={selectedChannels.some(c => c.platformId === 'tiktok') && tiktokDisclosure && !tiktokYourBrand && !tiktokBranded ? "You need to indicate if your content promotes yourself, a third party, or both." : ""}
+                  style={{ display: 'inline-block' }}
+                >
+                  <button
+                    onClick={() => gatedAction(() => scheduledDate ? handleSave('scheduled') : handlePublishNow())}
+                    disabled={saving || !postText || selectedChannelIds.length === 0 || (selectedChannels.some(c => c.platformId === 'tiktok') && tiktokDisclosure && !tiktokYourBrand && !tiktokBranded)}
+                    style={{
+                      padding: '10px 20px', borderRadius: '8px', border: 'none',
+                      background: (saving || !postText || selectedChannelIds.length === 0 || (selectedChannels.some(c => c.platformId === 'tiktok') && tiktokDisclosure && !tiktokYourBrand && !tiktokBranded)) ? '#555' : 'linear-gradient(135deg, #8B5CF6, #6D28D9)',
+                      color: 'white', fontSize: '13px', fontWeight: 600,
+                      cursor: (saving || !postText || selectedChannelIds.length === 0 || (selectedChannels.some(c => c.platformId === 'tiktok') && tiktokDisclosure && !tiktokYourBrand && !tiktokBranded)) ? 'not-allowed' : 'pointer',
+                      display: 'flex', alignItems: 'center', gap: '6px',
+                    }}>
+                    <Send size={14} />
+                    {scheduledDate ? 'Schedule Post' : 'Publish Now'}
+                  </button>
+                </div>
               </div>
             </div>
 
