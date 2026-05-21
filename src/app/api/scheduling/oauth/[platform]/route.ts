@@ -64,6 +64,9 @@ export async function GET(
         const META_CLIENT_ID = process.env.META_CLIENT_ID;
         
         // ── Social Media Scheduler Permissions ──
+        // CRITICAL: Standard Facebook Login/Graph API scopes for Instagram must be instagram_*
+        // DO NOT change these to instagram_business_* (e.g. instagram_business_basic) as that is
+        // for standalone Instagram Login and will cause "Invalid Scopes" OAuth page load failures.
         const scopes = [
             'public_profile',
             'pages_show_list',

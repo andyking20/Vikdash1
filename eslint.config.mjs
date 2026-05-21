@@ -13,6 +13,21 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  {
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Literal[value=/instagram_business_(?!account\\b)/]",
+          message: "Do not use 'instagram_business_*' OAuth scopes. Standard Facebook Login/Graph API requires 'instagram_*' scopes (e.g. 'instagram_basic'). Using 'instagram_business_*' will cause 'Invalid Scopes' OAuth page load failures."
+        },
+        {
+          selector: "TemplateElement[value.raw=/instagram_business_(?!account\\b)/]",
+          message: "Do not use 'instagram_business_*' OAuth scopes. Standard Facebook Login/Graph API requires 'instagram_*' scopes (e.g. 'instagram_basic'). Using 'instagram_business_*' will cause 'Invalid Scopes' OAuth page load failures."
+        }
+      ]
+    }
+  }
 ]);
 
 export default eslintConfig;

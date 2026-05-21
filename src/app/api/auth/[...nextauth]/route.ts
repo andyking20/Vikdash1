@@ -54,6 +54,9 @@ export const authOptions = {
                         "pages_read_engagement",
                         "pages_read_user_content",
                         "pages_manage_posts",
+                        // CRITICAL: Standard Facebook Login/Graph API scopes for Instagram must be instagram_*
+                        // DO NOT change these to instagram_business_* (e.g. instagram_business_basic) as that is
+                        // for standalone Instagram Login and will cause "Invalid Scopes" OAuth page load failures.
                         "instagram_basic",
                         "instagram_manage_insights",
                         "instagram_content_publish",
