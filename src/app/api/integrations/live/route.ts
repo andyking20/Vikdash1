@@ -511,7 +511,7 @@ export async function GET(req: NextRequest) {
                         })),
                     };
                 } else {
-                    instagram = { error: 'Instagram API requires "instagram_business_basic" permission via App Review' };
+                    instagram = { error: 'Instagram API requires "instagram_basic" permission via App Review' };
                 }
             } catch {
                 instagram = { error: 'Instagram fetch failed' };

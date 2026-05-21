@@ -71,10 +71,10 @@ export async function GET(
             'pages_manage_engagement',
             'pages_read_engagement',
             'read_insights',
-            'instagram_business_basic',
-            'instagram_business_content_publish',
-            'instagram_business_manage_comments',
-            'instagram_business_manage_insights',
+            'instagram_basic',
+            'instagram_content_publish',
+            'instagram_manage_comments',
+            'instagram_manage_insights',
         ].join(',');
         redirectUrl = `https://www.facebook.com/v21.0/dialog/oauth?client_id=${META_CLIENT_ID}&redirect_uri=${encodeURIComponent(standardCallbackUri)}&scope=${scopes}&response_type=code&state=${encodeURIComponent(state)}`;
 
