@@ -547,30 +547,105 @@ async function publishToTikTok(
       return { success: false, message: 'TikTok only supports video uploads. Please attach a video.' };
     }
     const videoUrl = mediaUrls[0];
+
+    // Step 1: Download the video file from storage URL into memory
+    console.log('[TikTok] Downloading video from storage URL:', videoUrl.substring(0, 80) + '...');
+    const videoRes = await fetch(videoUrl);
+    if (!videoRes.ok) {
+      return { success: false, message: `Failed to download video from storage (${videoRes.status}).` };
+    }
+    const videoBuffer = await videoRes.arrayBuffer();
+    const videoBytes = new Uint8Array(videoBuffer);
+    const fileSize = videoBytes.byteLength;
+    console.log(`[TikTok] Video size downloaded: ${(fileSize / 1024 / 1024).toFixed(2)} MB`);
+
+    // Step 2: Validate creator info (Access token validity check)
     const creatorInfoRes = await fetch('https://open.tiktokapis.com/v2/post/publish/creator_info/query/', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json; charset=UTF-8' },
         body: JSON.stringify({}),
     });
-    if (!creatorInfoRes.ok) return { success: false, message: 'TikTok authentication failed.' };
+    if (!creatorInfoRes.ok) {
+      const errText = await creatorInfoRes.text().catch(() => '');
+      return { success: false, message: `TikTok authentication failed or invalid scopes: ${errText || creatorInfoRes.status}` };
+    }
 
+    // Step 3: Configure chunking parameters
+    // TikTok requirements: Minimum chunk size 5MB (5242880 bytes).
+    // If video is smaller than 5MB, upload it as a single chunk.
+    const MIN_CHUNK_SIZE = 5 * 1024 * 1024;
+    let chunkSize = MIN_CHUNK_SIZE;
+    let totalChunkCount = 1;
+
+    if (fileSize < MIN_CHUNK_SIZE) {
+      chunkSize = fileSize;
+      totalChunkCount = 1;
+    } else {
+      totalChunkCount = Math.ceil(fileSize / chunkSize);
+    }
+
+    // Step 4: Initialize upload
     const postInfo: any = {
-      title: text?.substring(0, 150) || 'Posted via VikDash',
+      title: text?.substring(0, 150) || 'Posted via WeDash',
       privacy_level: tiktokMetadata?.privacy_level || 'SELF_ONLY',
       disable_duet: !(tiktokMetadata?.allow_duet),
       disable_comment: !(tiktokMetadata?.allow_comment),
       disable_stitch: !(tiktokMetadata?.allow_stitch),
     };
 
-    const pullRes = await fetch('https://open.tiktokapis.com/v2/post/publish/video/init/', {
+    const initPayload = {
+      post_info: postInfo,
+      source_info: {
+        source: 'FILE_UPLOAD',
+        video_size: fileSize,
+        chunk_size: chunkSize,
+        total_chunk_count: totalChunkCount,
+      },
+    };
+
+    console.log('[TikTok] Initializing direct file upload session...');
+    const initRes = await fetch('https://open.tiktokapis.com/v2/post/publish/video/init/', {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json; charset=UTF-8' },
-      body: JSON.stringify({ post_info: postInfo, source_info: { source: 'PULL_FROM_URL', video_url: videoUrl } }),
+      body: JSON.stringify(initPayload),
     });
 
-    const pullData = await pullRes.json();
-    if (pullData.data?.publish_id) return { success: true, message: 'Video accepted by TikTok for processing', postId: pullData.data.publish_id };
-    return { success: false, message: `TikTok error: ${JSON.stringify(pullData.error)}` };
+    const initData = await initRes.json();
+    if (!initRes.ok || !initData.data?.publish_id || !initData.data?.upload_url) {
+      console.error('[TikTok] Init failed response:', initData);
+      return { success: false, message: `TikTok upload initialization failed: ${JSON.stringify(initData.error || initData)}` };
+    }
+
+    const publishId = initData.data.publish_id;
+    const uploadUrl = initData.data.upload_url;
+
+    // Step 5: Upload chunks sequentially
+    console.log(`[TikTok] Starting chunked upload for publishId: ${publishId} (${totalChunkCount} chunks)`);
+    for (let i = 0; i < totalChunkCount; i++) {
+      const startByte = i * chunkSize;
+      const endByte = Math.min((i + 1) * chunkSize - 1, fileSize - 1);
+      const chunkData = videoBytes.slice(startByte, endByte + 1);
+
+      console.log(`[TikTok] Uploading chunk ${i + 1}/${totalChunkCount} (bytes ${startByte}-${endByte}/${fileSize})...`);
+      const uploadChunkRes = await fetch(uploadUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Range': `bytes ${startByte}-${endByte}/${fileSize}`,
+          'Content-Length': String(chunkData.length),
+          'Content-Type': 'video/mp4',
+        },
+        body: chunkData,
+      });
+
+      if (!uploadChunkRes.ok) {
+        const errBody = await uploadChunkRes.text().catch(() => '');
+        console.error(`[TikTok] Chunk ${i + 1} upload failed:`, uploadChunkRes.status, errBody);
+        return { success: false, message: `TikTok chunk upload failed at chunk ${i + 1}: ${errBody || uploadChunkRes.statusText}` };
+      }
+    }
+
+    console.log('[TikTok] ✅ Direct video upload completed successfully!');
+    return { success: true, message: 'Video accepted by TikTok for processing', postId: publishId };
   } catch (err: any) {
     return { success: false, message: `TikTok error: ${err.message}` };
   }
