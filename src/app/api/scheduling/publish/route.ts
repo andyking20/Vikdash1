@@ -5,7 +5,7 @@
 // ============================================================
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getPostById, updatePost, getChannelById, getAccessTokenForPlatform } from '@/lib/scheduling-db';
+import { getPostById, updatePost, getChannelById, getAccessTokenForPlatform, supabase } from '@/lib/scheduling-db';
 import { publishToChannel } from '@/lib/social-publisher';
 import { PLATFORM_CONFIGS } from '@/types/scheduling';
 import { getUserEmailFromRequest } from '@/lib/session-utils';
@@ -36,8 +36,24 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'publish_now') {
-      // Mark as publishing
-      await updatePost(postId, { status: 'publishing' } as any);
+      // Prevent double publishing if it's already publishing or published
+      if (post.status === 'publishing' || post.status === 'published') {
+        return NextResponse.json({ error: 'Post is already publishing or has already been published' }, { status: 400 });
+      }
+
+      // ── Atomic Concurrency Lock ──
+      // Set status to 'publishing' ONLY if it is not already 'publishing' or 'published'
+      const { data: lockResult, error: lockError } = await supabase
+        .from('scheduled_posts')
+        .update({ status: 'publishing', updated_at: new Date().toISOString() })
+        .eq('id', postId)
+        .neq('status', 'publishing')
+        .neq('status', 'published')
+        .select('status');
+
+      if (lockError || !lockResult || lockResult.length === 0) {
+        return NextResponse.json({ error: 'Post is currently being processed or already published.' }, { status: 409 });
+      }
 
       // Build the full post text (content + hashtags)
       let fullText = post.content.text || '';
@@ -50,9 +66,12 @@ export async function POST(req: NextRequest) {
       const mediaType = post.content.media?.[0]?.type === 'video' ? 'video' : 'image';
 
       let liveChannelResults = post.channelIds.map(id => ({ channelId: id, success: false, pending: true, message: '', platform: '' }));
-      if ((post as any).failedReason) {
+      
+      // Parse previous results from error_message / errorMessage to prevent double posting
+      const prevReportsRaw = post.errorMessage || (post as any).error_message || (post as any).failedReason;
+      if (prevReportsRaw) {
          try {
-             const prevReports = JSON.parse((post as any).failedReason);
+             const prevReports = JSON.parse(prevReportsRaw);
              if (Array.isArray(prevReports)) {
                 prevReports.forEach((pr: any) => {
                     if (pr.success) {

@@ -100,20 +100,26 @@ export async function GET(req: NextRequest) {
         const mediaUrls = ((post.content_media || []) as any[]).map((m: any) => m.url).filter(Boolean);
         const mediaType = ((post.content_media || [])[0] as any)?.type === 'video' ? 'video' : 'image';
 
-        // Concurrency Lock Check: Ensure another cron instance didn't grab it a few milliseconds ago
-        const { data: dbCheck } = await supabase.from('scheduled_posts').select('status').eq('id', postId).single();
-        if (!dbCheck || dbCheck.status !== 'scheduled') {
-           console.log(`[Cron] Post ${postId} is already being processed by another thread. Skipping.`);
+        // ── Atomic Concurrency Lock ──
+        // Attempt to update status to 'publishing' only if it is currently 'scheduled'
+        const { data: lockResult, error: lockError } = await supabase
+          .from('scheduled_posts')
+          .update({ status: 'publishing', updated_at: new Date().toISOString() })
+          .eq('id', postId)
+          .eq('status', 'scheduled')
+          .select('status');
+
+        if (lockError || !lockResult || lockResult.length === 0) {
+           console.log(`[Cron] Concurrency Lock failed for post ${postId}. Already processing or published. Skipping.`);
            continue;
         }
 
-        await updatePost(postId, { status: 'publishing' } as any);
-
         // Recover any existing channel results from a previous timeout to avoid duplicate posting
         let channelResults = channelIds.map(id => ({ channelId: id, success: false, pending: true, message: '', platform: '' }));
-        if ((post as any).error_message) {
+        const prevReportsRaw = (post as any).error_message || (post as any).errorMessage;
+        if (prevReportsRaw) {
             try {
-                const prevReports = JSON.parse((post as any).error_message);
+                const prevReports = JSON.parse(prevReportsRaw);
                 if (Array.isArray(prevReports)) {
                    prevReports.forEach(pr => {
                        if (pr.success) {
