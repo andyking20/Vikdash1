@@ -124,94 +124,140 @@ export async function GET(req: NextRequest) {
                 }
             } catch(e) {}
         }
-        let anySuccess = false;
-        let allSuccess = false;
 
-        // "you will gonna try it two to three times in within that single minute if it not went live"
-        for (let attempt = 1; attempt <= 3; attempt++) {
-          if (attempt > 1) {
-             console.log(`[Cron] ♻️ In-minute retry attempt ${attempt} for failed channels of post ${postId}...`);
-             // Give a short delay before retry
-             await new Promise(r => setTimeout(r, 2000));
-          }
-
-          const publishPromises = channelResults.filter(r => r.pending || !r.success).map(async (prevResult) => {
-            const channelId = prevResult.channelId;
-            let finalOutput;
-            try {
-              const channel = await getChannelById(channelId);
-              if (!channel) {
-                  finalOutput = { ...prevResult, success: false, pending: false, message: 'Source channel missing.' };
-              } else {
-                  const accessToken = channel.accessToken || await getAccessTokenForPlatform(userId, channel.platformId);
-                  if (!accessToken) {
-                      finalOutput = { ...prevResult, platform: channel.platformId, success: false, pending: false, message: 'Expired credentials. Reconnect required.' };
-                  } else {
-                      const metadata = channel.metadata || {};
-                      const targetId = metadata.pageId || metadata.igId || metadata.providerUserId || undefined;
-                      const tiktokMetadata = (post.repeat_config as any)?.tiktokMetadata || post.tiktok_metadata || undefined;
-                      const youtubeMetadata = (post.repeat_config as any)?.youtubeMetadata || (post as any).youtube_metadata || undefined;
-                      
-                      const result = await publishToChannel(
-                        channel.platformId, 
-                        accessToken, 
-                        fullText, 
-                        mediaUrls, 
-                        mediaType as any, 
-                        undefined, 
-                        tiktokMetadata,
-                        targetId,
-                        youtubeMetadata
-                      );
-                      finalOutput = { ...prevResult, platform: channel.platformId, pending: false, ...result };
-                  }
-              }
-            } catch (e: any) {
-              console.error(`[Cron] Exception for channel ${channelId}:`, e);
-              finalOutput = { ...prevResult, success: false, pending: false, message: e.message || 'System timeout during publishing' };
-            }
-            
-            // 🔥 LIVE SAVE: Update DB immediately for this channel so we don't drop it if Vercel times out the rest of the loop!
-            const idx = channelResults.findIndex(r => r.channelId === channelId);
-            if (idx !== -1) channelResults[idx] = finalOutput as any;
-            await updatePost(postId, { failedReason: JSON.stringify(channelResults) } as any);
-            return finalOutput;
-          });
-
-          await Promise.allSettled(publishPromises);
-          
-          // If all requested channels succeeded, exit early
-          if (channelResults.every(r => r.success)) {
-             break;
-          }
-        }
-
-        // Evaluate final success state after all retries are exhausted
-        anySuccess = channelResults.some(r => r.success);
-        allSuccess = channelIds.length > 0 && channelResults.every(r => r.success);
-
-        // "you will give report after that it will not went live with whatever the issue error will be there"
-        await updatePost(postId, {
-          status: anySuccess ? 'published' : 'failed',
-          publishedAt: anySuccess ? new Date().toISOString() : undefined,
-          failedReason: JSON.stringify(channelResults), // stores the detailed error report
-        } as any);
-
-        if (allSuccess && mediaUrls.length > 0) {
+        // Run the publish process EXACTLY ONCE for pending/failed channels
+        const publishPromises = channelResults.filter(r => r.pending || !r.success).map(async (prevResult) => {
+          const channelId = prevResult.channelId;
+          let finalOutput;
           try {
-            const { createClient } = require('@supabase/supabase-js');
-            const SUPA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-            const SUPA_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-            const BUCKET_NAME = 'vikdash-media';
-            if (SUPA_URL && SUPA_SERVICE_KEY) {
-              const supabaseAdmin = createClient(SUPA_URL, SUPA_SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false }});
-              const filePaths = mediaUrls.map(url => url.split(`/storage/v1/object/public/${BUCKET_NAME}/`)[1]).filter(Boolean);
-              if (filePaths.length > 0) await supabaseAdmin.storage.from(BUCKET_NAME).remove(filePaths);
+            const channel = await getChannelById(channelId);
+            if (!channel) {
+                finalOutput = { ...prevResult, success: false, pending: false, message: 'Source channel missing.' };
+            } else {
+                const accessToken = channel.accessToken || await getAccessTokenForPlatform(userId, channel.platformId);
+                if (!accessToken) {
+                    finalOutput = { ...prevResult, platform: channel.platformId, success: false, pending: false, message: 'Expired credentials. Reconnect required.' };
+                } else {
+                    const metadata = channel.metadata || {};
+                    const targetId = metadata.pageId || metadata.igId || metadata.providerUserId || undefined;
+                    const tiktokMetadata = (post.repeat_config as any)?.tiktokMetadata || post.tiktok_metadata || undefined;
+                    const youtubeMetadata = (post.repeat_config as any)?.youtubeMetadata || (post as any).youtube_metadata || undefined;
+                    
+                    const result = await publishToChannel(
+                      channel.platformId, 
+                      accessToken, 
+                      fullText, 
+                      mediaUrls, 
+                      mediaType as any, 
+                      undefined, 
+                      tiktokMetadata,
+                      targetId,
+                      youtubeMetadata
+                    );
+                    finalOutput = { ...prevResult, platform: channel.platformId, pending: false, ...result };
+                }
             }
-          } catch {}
+          } catch (e: any) {
+            console.error(`[Cron] Exception for channel ${channelId}:`, e);
+            finalOutput = { ...prevResult, success: false, pending: false, message: e.message || 'System timeout during publishing' };
+          }
+          
+          // 🔥 LIVE SAVE: Update DB immediately for this channel so we don't drop it if Vercel times out the rest of the loop!
+          const idx = channelResults.findIndex(r => r.channelId === channelId);
+          if (idx !== -1) channelResults[idx] = finalOutput as any;
+          await updatePost(postId, { failedReason: JSON.stringify(channelResults) } as any);
+          return finalOutput;
+        });
+
+        await Promise.allSettled(publishPromises);
+
+        // Evaluate final success state after this run
+        const allSuccess = channelIds.length > 0 && channelResults.every(r => r.success);
+
+        // Check if there are any failures, and if they are temporary or permanent
+        const failedChannels = channelResults.filter(r => !r.success);
+        
+        let hasTemporaryFailure = false;
+        for (const fc of failedChannels) {
+           const msg = (fc.message || '').toLowerCase();
+           // Determine if failure is temporary or permanent
+           // Permanent: expired tokens, unauthorized, invalid file constraints, missing setup
+           const isPermanent = 
+             msg.includes('expired') || 
+             msg.includes('reconnect') || 
+             msg.includes('unauthorized') || 
+             msg.includes('invalid') || 
+             msg.includes('missing') || 
+             msg.includes('only supports') || 
+             msg.includes('requires');
+           
+           if (!isPermanent) {
+             hasTemporaryFailure = true;
+           }
         }
 
-        allResults.push({ postId, status: anySuccess ? 'published' : 'failed' });
+        if (allSuccess) {
+          // Success: mark as published
+          await updatePost(postId, {
+            status: 'published',
+            publishedAt: new Date().toISOString(),
+            failedReason: JSON.stringify(channelResults),
+          } as any);
+
+          // Clean up media files
+          if (mediaUrls.length > 0) {
+            try {
+              const { createClient } = require('@supabase/supabase-js');
+              const SUPA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+              const SUPA_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+              const BUCKET_NAME = 'vikdash-media';
+              if (SUPA_URL && SUPA_SERVICE_KEY) {
+                const supabaseAdmin = createClient(SUPA_URL, SUPA_SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false }});
+                const filePaths = mediaUrls.map(url => url.split(`/storage/v1/object/public/${BUCKET_NAME}/`)[1]).filter(Boolean);
+                if (filePaths.length > 0) await supabaseAdmin.storage.from(BUCKET_NAME).remove(filePaths);
+              }
+            } catch {}
+          }
+          allResults.push({ postId, status: 'published' });
+        } else if (hasTemporaryFailure) {
+          // If we have temporary failure, check retry count (max 3 retries total)
+          const currentConfig = (post.repeat_config || {}) as any;
+          const retryCount = (currentConfig.retry_count || 0) + 1;
+
+          if (retryCount < 3) {
+            // Reschedule for 15 minutes in the future
+            const newScheduledAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+            console.log(`[Cron] Post ${postId} has temporary failures. Rescheduling for ${newScheduledAt} (Retry #${retryCount}).`);
+            
+            await updatePost(postId, {
+              status: 'scheduled',
+              scheduledAt: newScheduledAt,
+              failedReason: JSON.stringify(channelResults),
+              repeatConfig: {
+                ...currentConfig,
+                retry_count: retryCount
+              }
+            } as any);
+            allResults.push({ postId, status: 'rescheduled', retryCount });
+          } else {
+            // Out of retries, mark as failed
+            console.log(`[Cron] Post ${postId} has exhausted all 3 retries. Marking as failed.`);
+            await updatePost(postId, {
+              status: 'failed',
+              failedReason: JSON.stringify(channelResults),
+            } as any);
+            allResults.push({ postId, status: 'failed', reason: 'Retries exhausted' });
+          }
+        } else {
+          // Permanent failure, do not retry
+          console.log(`[Cron] Post ${postId} has permanent failures. Marking as failed.`);
+          await updatePost(postId, {
+            status: 'failed',
+            failedReason: JSON.stringify(channelResults),
+          } as any);
+          allResults.push({ postId, status: 'failed', reason: 'Permanent failure' });
+        }
+
         totalProcessed++;
       }
 
