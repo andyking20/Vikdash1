@@ -12,7 +12,7 @@ import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import {
   Calendar, PenSquare, BarChart3, Settings2,
-  TrendingUp, Eye, Heart, MessageCircle, Share2, MousePointer2
+  TrendingUp, Eye, Heart, MessageCircle, Share2, MousePointer2, Users
 } from 'lucide-react';
 import { PLATFORM_CONFIGS } from '@/types/scheduling';
 
@@ -38,11 +38,11 @@ export default function AnalyticsPage() {
   ];
 
   const kpiCards = data ? [
+    { label: 'Total Followers', value: data.overview?.totalFollowers || 0, icon: <Users size={18} />, color: '#10B981' },
     { label: 'Total Posts', value: data.overview?.totalPosts || 0, icon: <PenSquare size={18} />, color: '#8B5CF6' },
     { label: 'Impressions', value: data.overview?.totalImpressions || 0, icon: <Eye size={18} />, color: '#3B82F6' },
     { label: 'Total Likes', value: data.overview?.totalLikes || 0, icon: <Heart size={18} />, color: '#EF4444' },
     { label: 'Comments', value: data.overview?.totalComments || 0, icon: <MessageCircle size={18} />, color: '#22C55E' },
-    { label: 'Shares', value: data.overview?.totalShares || 0, icon: <Share2 size={18} />, color: '#F59E0B' },
     { label: 'Avg Engagement', value: `${data.overview?.avgEngagementRate || 0}%`, icon: <TrendingUp size={18} />, color: '#EC4899' },
   ] : [];
 
@@ -178,30 +178,64 @@ export default function AnalyticsPage() {
                 {(data?.channelBreakdown || []).length === 0 ? (
                   <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>No channel data yet. Connect channels and publish posts to see analytics.</p>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     {(data?.channelBreakdown || []).map((ch: any, i: number) => {
                       const cfg = PLATFORM_CONFIGS[ch.platform as keyof typeof PLATFORM_CONFIGS];
+                      
+                      const formatCompact = (num: number) => {
+                        if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+                        if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+                        return num.toLocaleString();
+                      };
+
                       return (
                         <div key={i} style={{
-                          display: 'flex', alignItems: 'center', gap: '12px',
-                          padding: '12px', borderRadius: '8px', background: 'var(--bg-elevated)',
+                          display: 'flex', alignItems: 'center', gap: '16px',
+                          padding: '14px 18px', borderRadius: '10px', background: 'var(--bg-elevated)',
+                          border: '1px solid var(--border-default)',
+                          flexWrap: 'wrap',
                         }}>
-                          <img src={cfg?.icon || '/icons/platforms/instagram.svg'} alt={cfg?.name || ''} width={24} height={24} style={{ borderRadius: '5px', flexShrink: 0 }} />
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)' }}>{ch.channelName}</div>
-                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{cfg?.name}</div>
-                          </div>
-                          <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                              {ch.impressions?.toLocaleString() || 0}
+                          <img src={cfg?.icon || '/icons/platforms/instagram.svg'} alt={cfg?.name || ''} width={28} height={28} style={{ borderRadius: '6px', flexShrink: 0 }} />
+                          <div style={{ flex: '1 1 200px', minWidth: '180px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                              <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>{ch.channelName}</span>
+                              <span style={{
+                                fontSize: '9px', fontWeight: 700, padding: '2px 8px', borderRadius: '4px', textTransform: 'uppercase',
+                                background: ch.connectionStatus === 'connected' ? 'rgba(34, 197, 94, 0.12)' : 'rgba(139, 92, 246, 0.12)',
+                                color: ch.connectionStatus === 'connected' ? '#4ADE80' : '#A78BFA',
+                              }}>
+                                {ch.connectionStatus === 'connected' ? 'API Connected' : 'Demo Profile'}
+                              </span>
                             </div>
-                            <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>impressions</div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'flex', gap: '8px', marginTop: '3px' }}>
+                              <span>{cfg?.name || ch.platform}</span>
+                              <span>•</span>
+                              <span>{formatCompact(ch.posts || 0)} posts</span>
+                            </div>
                           </div>
-                          <div style={{ textAlign: 'right' }}>
+                          <div style={{ textAlign: 'right', minWidth: '80px' }}>
+                            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                              {formatCompact(ch.followers || 0)}
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>followers</div>
+                          </div>
+                          <div style={{ textAlign: 'right', minWidth: '80px' }}>
+                            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                              {formatCompact(ch.likes || 0)}
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>likes</div>
+                          </div>
+                          <div style={{ textAlign: 'right', minWidth: '80px' }}>
+                            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                              {formatCompact(ch.impressions || 0)}
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>impressions</div>
+                          </div>
+                          <div style={{ textAlign: 'right', minWidth: '80px' }}>
                             <div style={{ fontSize: '14px', fontWeight: 600, color: '#22C55E' }}>
                               {ch.avgEngagementRate?.toFixed(1) || 0}%
                             </div>
-                            <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>engagement</div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>engagement</div>
                           </div>
                         </div>
                       );

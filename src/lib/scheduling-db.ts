@@ -147,6 +147,11 @@ export async function updateChannel(id: string, updates: Partial<Channel>): Prom
     if (updates.isActive !== undefined) snaked.is_active = updates.isActive;
     if (updates.accessToken !== undefined) snaked.access_token = updates.accessToken;
     if (updates.refreshToken !== undefined) snaked.refresh_token = updates.refreshToken;
+    if (updates.metadata !== undefined) snaked.metadata = updates.metadata;
+    if (updates.avatarUrl !== undefined) snaked.avatar_url = updates.avatarUrl;
+    if (updates.accountName !== undefined) snaked.account_name = updates.accountName;
+    if (updates.accountHandle !== undefined) snaked.account_handle = updates.accountHandle;
+    
     await supabase.from('scheduling_channels').update(snaked).eq('id', id);
   }
 
@@ -501,6 +506,37 @@ export async function getAccessTokenForPlatform(userId: string, platformId: stri
 
   return null;
 }
+
+export async function getAllChannels(): Promise<Channel[]> {
+  if (isMock) {
+    return getCache().channels;
+  }
+  
+  const { data, error } = await supabase
+    .from('scheduling_channels')
+    .select('*');
+  
+  if (error) {
+    console.error('Supabase getAllChannels Error:', error);
+    return getCache().channels;
+  }
+  if (!data) return [];
+  
+  return data.map(d => ({
+    id: d.id,
+    userId: d.user_id,
+    platformId: d.platform_id as PlatformId,
+    accountName: d.account_name,
+    accountHandle: d.account_handle,
+    avatarUrl: d.avatar_url,
+    accessToken: d.access_token,
+    refreshToken: d.refresh_token,
+    metadata: d.metadata || {},
+    isActive: d.is_active,
+    connectedAt: d.connected_at
+  }));
+}
+
 
 // Stub exports needed by previous UI
 export function getPlugs(userId: string): Plug[] {
