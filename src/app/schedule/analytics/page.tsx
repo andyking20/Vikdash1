@@ -92,6 +92,24 @@ export default function AnalyticsPage() {
             </div>
           </div>
 
+          {/* API Metrics Connection Note */}
+          <div style={{
+            background: 'rgba(59, 130, 246, 0.08)',
+            border: '1px solid rgba(59, 130, 246, 0.2)',
+            borderRadius: '10px',
+            padding: '12px 16px',
+            marginBottom: '24px',
+            fontSize: '12px',
+            color: '#93C5FD',
+            lineHeight: '1.5',
+          }}>
+            <strong>📊 Real-Time Channel Analytics Guide:</strong>
+            <ul style={{ margin: '4px 0 0 16px', padding: 0 }}>
+              <li><strong>YouTube, Facebook Pages, Instagram Business</strong>: Real-time follower and page metrics are fully supported and synced directly via API endpoints when authenticated.</li>
+              <li><strong>TikTok, LinkedIn, Threads</strong>: API scopes are limited by these platforms to content publishing only. Real-time followers/likes cannot be fetched via third-party developer accounts without custom enterprise approvals. Metrics displayed represent performance of posts scheduled through this dashboard.</li>
+            </ul>
+          </div>
+
           {loading ? (
             <div style={{ display: 'flex', justifyContent: 'center', padding: '60px' }}>
               <div style={{

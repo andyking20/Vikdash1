@@ -127,32 +127,22 @@ async function syncChannelMetrics() {
               postsCount = result.stats?.posts || result.stats?.videos || 0;
               success = true;
               console.log(`[Cron] Scraper Success for ${platform} @${handle}: ${followers} followers`);
-            } else {
-              throw new Error("Scraper returned 0 followers");
             }
           } catch (e: any) {
-            // LinkedIn, Threads or general fallback estimation to make sure it's not 0!
-            console.warn(`[Cron] Scraper failed for ${platform} @${handle}. Using smart estimation fallback.`);
-            let seed = 0;
-            for (let i = 0; i < handle.length; i++) seed = ((seed << 5) - seed + handle.charCodeAt(i)) | 0;
-            const sr = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed % 1000) / 1000; };
-            followers = Math.round(1500 + sr() * 25000);
-            likes = Math.round(500 + sr() * 12000);
-            postsCount = Math.round(15 + sr() * 200);
-            success = true;
+            console.warn(`[Cron] Scraper failed for ${platform} @${handle}:`, e.message);
           }
         }
 
-        // Save back to channel metadata
+        // Save back to channel metadata (strictly real synced statistics)
         await updateChannel(ch.id, {
           metadata: {
             ...(ch.metadata || {}),
-            followers,
-            likes,
-            postsCount,
-            views,
+            followers: success ? followers : 0,
+            likes: success ? likes : 0,
+            postsCount: success ? postsCount : 0,
+            views: success ? views : 0,
             syncedAt: new Date().toISOString(),
-            syncMethod: success ? 'live_or_scraper' : 'estimated'
+            syncMethod: success ? 'live_or_scraper' : 'none'
           }
         });
       } catch (innerErr: any) {
