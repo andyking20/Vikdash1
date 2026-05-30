@@ -75,7 +75,7 @@ async function syncChannelMetrics() {
               }
             }
           } catch (e: any) {
-            console.warn(`[Cron] YouTube API sync failed for ${handle}, falling back to scraper:`, e.message);
+            console.warn(`[Cron] YouTube API sync failed for ${handle}:`, e.message);
           }
         }
         
@@ -112,7 +112,92 @@ async function syncChannelMetrics() {
               }
             }
           } catch (e: any) {
-             console.warn(`[Cron] Meta API sync failed for ${handle}, falling back to scraper:`, e.message);
+             console.warn(`[Cron] Meta API sync failed for ${handle}:`, e.message);
+          }
+        }
+
+        // If threads, try to fetch via Threads Graph API if we have access token
+        if (platform === 'threads' && ch.accessToken) {
+          try {
+            const threadsRes = await fetch(
+              `https://graph.threads.net/v1.0/me?fields=id,username,followers_count&access_token=${ch.accessToken}`
+            );
+            if (threadsRes.ok) {
+              const threadsData = await threadsRes.json();
+              followers = threadsData.followers_count || 0;
+              success = true;
+              console.log(`[Cron] Threads API Success for @${handle}: ${followers} followers`);
+            }
+          } catch (e: any) {
+            console.warn(`[Cron] Threads API sync failed for ${handle}:`, e.message);
+          }
+        }
+
+        // If linkedin, try to fetch via LinkedIn Page / Network API if we have access token
+        if (platform === 'linkedin' && ch.accessToken) {
+          try {
+            const providerUserId = ch.metadata?.providerUserId || ch.metadata?.linkedinSub;
+            if (providerUserId) {
+              const liRes = await fetch(
+                `https://api.linkedin.com/v2/networkSizes/urn:li:person:${providerUserId}?edgeType=COMPANY_FOLLOWED_BY_MEMBER`,
+                {
+                  headers: {
+                    Authorization: `Bearer ${ch.accessToken}`,
+                    'X-Restli-Protocol-Version': '2.0.0'
+                  }
+                }
+              );
+              if (liRes.ok) {
+                const liData = await liRes.json();
+                followers = liData.firstDegreeConnectionCount || liData.connectionsCount || 0;
+                success = true;
+                console.log(`[Cron] LinkedIn API Success for ${handle}: ${followers} connections`);
+              } else {
+                const orgRes = await fetch(
+                  `https://api.linkedin.com/v2/organizationalEntityFollowerStatistics?q=organizationalEntity&organizationalEntity=urn:li:organization:${providerUserId}`,
+                  {
+                    headers: {
+                      Authorization: `Bearer ${ch.accessToken}`,
+                      'X-Restli-Protocol-Version': '2.0.0'
+                    }
+                  }
+                );
+                if (orgRes.ok) {
+                  const orgData = await orgRes.json();
+                  const stats = orgData.elements?.[0]?.followerCountsByStaffCountRange?.[0];
+                  if (stats) {
+                    followers = stats.followerCount || 0;
+                    success = true;
+                    console.log(`[Cron] LinkedIn Org API Success for ${handle}: ${followers} followers`);
+                  }
+                }
+              }
+            }
+          } catch (e: any) {
+            console.warn(`[Cron] LinkedIn API sync failed for ${handle}:`, e.message);
+          }
+        }
+
+        // If tiktok, try to fetch via TikTok V2 API if we have access token
+        if (platform === 'tiktok' && ch.accessToken) {
+          try {
+            const ttRes = await fetch(
+              'https://open.tiktokapis.com/v2/user/info/?fields=follower_count,following_count,likes_count,video_count',
+              { headers: { Authorization: `Bearer ${ch.accessToken}` } }
+            );
+            if (ttRes.ok) {
+              const ttData = await ttRes.json();
+              const u = ttData.data?.user;
+              if (u) {
+                followers = u.follower_count || 0;
+                likes = u.likes_count || 0;
+                postsCount = u.video_count || 0;
+                success = true;
+                console.log(`[Cron] TikTok V2 API Success for @${handle}: ${followers} followers`);
+              }
+            }
+          } catch (e: any) {
+            console.warn(`[Cron] TikTok API sync failed for ${handle}:`, e.message);
           }
         }
 
