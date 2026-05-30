@@ -369,6 +369,74 @@ export default function LoginPage() {
                             </div>
                         </div>
                     </div>
+
+                    {/* Global Trust & Compliance Badges */}
+                    <div style={{ marginTop: '40px', paddingTop: '32px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '1px' }}>Global Trust & Compliance</div>
+                        <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap', alignItems: 'center' }}>
+                            {/* CASA */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', opacity: 0.8 }}>
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'rgba(255,255,255,0.85)' }}>
+                                    <path d="M12 2L4 5V11C4 16.5 8 21.3 12 22C16 21.3 20 16.5 20 11V5L12 2Z" fill="rgba(255,255,255,0.02)"/>
+                                    <path d="M9 11L11 13L15 9" stroke="#00E676" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
+                                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#fff', lineHeight: 1.2 }}>CASA</span>
+                                    <span style={{ fontSize: '9px', color: 'rgba(255,255,255,0.4)' }}>Tier 3 Certified</span>
+                                </div>
+                            </div>
+                            
+                            {/* GDPR */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', opacity: 0.8 }}>
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ color: 'rgba(255,255,255,0.85)' }}>
+                                    <rect x="9" y="11" width="6" height="5" rx="1.2" strokeWidth="1.5" />
+                                    <path d="M10.5 11V8.5C10.5 7.67 11.17 7 12 7C12.83 7 13.5 7.67 13.5 8.5V11" strokeLinecap="round" />
+                                    <circle cx="12" cy="3.5" r="0.75" fill="currentColor" />
+                                    <circle cx="16.25" cy="4.64" r="0.75" fill="currentColor" />
+                                    <circle cx="19.36" cy="7.75" r="0.75" fill="currentColor" />
+                                    <circle cx="20.5" cy="12" r="0.75" fill="currentColor" />
+                                    <circle cx="19.36" cy="16.25" r="0.75" fill="currentColor" />
+                                    <circle cx="16.25" cy="19.36" r="0.75" fill="currentColor" />
+                                    <circle cx="12" cy="20.5" r="0.75" fill="currentColor" />
+                                    <circle cx="7.75" cy="19.36" r="0.75" fill="currentColor" />
+                                    <circle cx="4.64" cy="16.25" r="0.75" fill="currentColor" />
+                                    <circle cx="3.5" cy="12" r="0.75" fill="currentColor" />
+                                    <circle cx="4.64" cy="7.75" r="0.75" fill="currentColor" />
+                                    <circle cx="7.75" cy="4.64" r="0.75" fill="currentColor" />
+                                </svg>
+                                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#fff', lineHeight: 1.2 }}>GDPR</span>
+                                    <span style={{ fontSize: '9px', color: 'rgba(255,255,255,0.4)' }}>Aligned</span>
+                                </div>
+                            </div>
+                            
+                            {/* CCPA */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', opacity: 0.8 }}>
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" style={{ color: 'rgba(255,255,255,0.85)' }}>
+                                    <path d="M15 3.5 L13 4.2 L12.5 5.8 L13 6.8 L12.2 7.8 L12 9 L12.8 10.2 L12.8 12 L13.5 13 L13.5 14.8 L12.8 15.8 L13 17 L13.8 18 L13 19 L11 19 L11 20.8 L10.2 21.8 L9.2 22.8 L8.2 22.8 L8.2 23.8 L10 24.8 L11 24.8 L12 23.8 L12.5 22.8 L13.5 22.8 L14 21.8 L14.5 20.8 L15.5 20.8 L15.5 19.8 L16.5 19.8 L17.5 18.8 L17.5 17.8 L18.5 17.8 L18.5 16.8 L19.5 16.8 L19.5 15.8 L20.5 14.8 L20.5 13.8 L21.5 12.8 L21.5 11.8 L22.5 10.8 L21.5 9.8 L21.5 8.8 L20.5 7.8 L20.5 5.8 L19.5 4.8 L18.5 4.8 L17.5 3.8 L15.5 3.8 Z" fill="currentColor" fillOpacity="0.15"/>
+                                    <rect x="13.5" y="11" width="5.5" height="4.5" rx="1" strokeWidth="1.5" />
+                                    <path d="M14.75 11V9.5C14.75 8.7 15.25 8.2 16.25 8.2C17.25 8.2 17.75 8.7 17.75 9.5V11" strokeWidth="1.5" strokeLinecap="round" />
+                                </svg>
+                                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#fff', lineHeight: 1.2 }}>CCPA</span>
+                                    <span style={{ fontSize: '9px', color: 'rgba(255,255,255,0.4)' }}>Compliant</span>
+                                </div>
+                            </div>
+                            
+                            {/* SOC 2 */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', opacity: 0.8 }}>
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'rgba(255,255,255,0.85)' }}>
+                                    <path d="M12 2L4 5v6c0 5.5 8 11 8 11s8-5.5 8-11V5l-8-3Z" />
+                                    <circle cx="12" cy="11" r="5" strokeWidth="1.2" strokeDasharray="2 2" />
+                                    <path d="M10 11L11.5 12.5L14.5 9.5" stroke="#FF0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
+                                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#fff', lineHeight: 1.2 }}>SOC 2</span>
+                                    <span style={{ fontSize: '9px', color: 'rgba(255,255,255,0.4)' }}>Type 1 Audited</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 {/* Right Panel - Auth Form */}
