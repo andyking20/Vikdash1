@@ -237,7 +237,11 @@ export default function GrowthPlanPage() {
                 name: 'VikDash Analytics',
                 description: `Upgrade to ${planId.toUpperCase()} ${isAnnual ? '(Yearly)' : '(Monthly)'}`,
                 theme: { color: '#8B5CF6' },
-                prefill: { name: session.user.name || '', email: session.user.email || '' },
+                prefill: { 
+                    name: session.user.name || '', 
+                    email: session.user.email || '',
+                    contact: '9999999999'
+                },
                 handler: async function (response: any) {
                     const verifyRes = await fetch('/api/razorpay/verify', {
                         method: 'POST', headers: { 'Content-Type': 'application/json' },
