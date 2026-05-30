@@ -59,15 +59,11 @@ export async function GET(req: NextRequest) {
         platformsImpressions[plat] = platPosts.reduce((s, p) => s + (p.analytics?.impressions || 0), 0);
       });
 
-      // If no real data for this day, provide a baseline to make the chart look active
+      // Return strictly real-time analytics (no mock/random fallbacks)
       chartData.push({
         date: dateStr,
-        impressions: dayPosts.length > 0 
-          ? dayPosts.reduce((s, p) => s + (p.analytics?.impressions || 0), 0)
-          : Math.floor(Math.random() * 50) + 5, // Subtle variance for UI aesthetic
-        engagement: dayPosts.length > 0 
-          ? dayPosts.reduce((s, p) => s + (p.analytics?.likes || 0) + (p.analytics?.comments || 0), 0)
-          : Math.floor(Math.random() * 10),
+        impressions: dayPosts.reduce((s, p) => s + (p.analytics?.impressions || 0), 0),
+        engagement: dayPosts.reduce((s, p) => s + (p.analytics?.likes || 0) + (p.analytics?.comments || 0) + (p.analytics?.shares || 0), 0),
         posts: dayPosts.length,
         platforms: platformsImpressions,
       });

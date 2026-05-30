@@ -12,7 +12,7 @@ import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import {
   Calendar, PenSquare, BarChart3, Settings2,
-  TrendingUp, Eye, Heart, MessageCircle, Share2, MousePointer2, Users
+  TrendingUp, Eye, Heart, MessageCircle, Share2, MousePointer2, Users, Globe
 } from 'lucide-react';
 import { PLATFORM_CONFIGS } from '@/types/scheduling';
 
@@ -39,12 +39,12 @@ export default function AnalyticsPage() {
   ];
 
   const platformTabs = [
-    { id: 'all', name: 'All Platforms', icon: '🌐' },
-    { id: 'youtube', name: 'YouTube', icon: '🔴' },
-    { id: 'facebook', name: 'Facebook', icon: '🔵' },
-    { id: 'instagram', name: 'Instagram', icon: '📸' },
-    { id: 'tiktok', name: 'TikTok', icon: '🎵' },
-    { id: 'threads', name: 'Threads', icon: '💬' }
+    { id: 'all', name: 'All Platforms', icon: <Globe size={14} style={{ color: 'var(--text-muted)' }} /> },
+    { id: 'youtube', name: 'YouTube', icon: <img src="/icons/platforms/youtube.svg" alt="YouTube" width={14} height={14} style={{ borderRadius: '3px' }} /> },
+    { id: 'facebook', name: 'Facebook', icon: <img src="/icons/platforms/facebook.svg" alt="Facebook" width={14} height={14} style={{ borderRadius: '3px' }} /> },
+    { id: 'instagram', name: 'Instagram', icon: <img src="/icons/platforms/instagram.svg" alt="Instagram" width={14} height={14} style={{ borderRadius: '3px' }} /> },
+    { id: 'tiktok', name: 'TikTok', icon: <img src="/icons/platforms/tiktok.svg" alt="TikTok" width={14} height={14} style={{ borderRadius: '3px' }} /> },
+    { id: 'threads', name: 'Threads', icon: <img src="/icons/platforms/threads.svg" alt="Threads" width={14} height={14} style={{ borderRadius: '3px' }} /> }
   ];
 
   // Calculate platform-specific aggregates based on selectedPlatform
@@ -142,29 +142,11 @@ export default function AnalyticsPage() {
                     boxShadow: isActive ? '0 0 12px rgba(139, 92, 246, 0.1)' : 'none',
                   }}
                 >
-                  <span style={{ fontSize: '14px' }}>{tab.icon}</span>
+                  <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{tab.icon}</span>
                   <span>{tab.name}</span>
                 </button>
               );
             })}
-          </div>
-
-          {/* API Metrics Connection Note */}
-          <div style={{
-            background: 'rgba(59, 130, 246, 0.08)',
-            border: '1px solid rgba(59, 130, 246, 0.2)',
-            borderRadius: '10px',
-            padding: '12px 16px',
-            marginBottom: '24px',
-            fontSize: '12px',
-            color: '#93C5FD',
-            lineHeight: '1.5',
-          }}>
-            <strong>📊 Real-Time Channel Analytics Guide:</strong>
-            <ul style={{ margin: '4px 0 0 16px', padding: 0 }}>
-              <li><strong>YouTube, Facebook Pages, Instagram Business</strong>: Real-time follower and page metrics are fully supported and synced directly via API endpoints when authenticated.</li>
-              <li><strong>TikTok, Threads</strong>: API scopes are limited by these platforms to content publishing only. Real-time followers/likes cannot be fetched via third-party developer accounts without custom enterprise approvals. Metrics displayed represent performance of posts scheduled through this dashboard.</li>
-            </ul>
           </div>
 
           {loading ? (
@@ -307,7 +289,7 @@ export default function AnalyticsPage() {
                                 background: isConnected ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
                                 color: isConnected ? '#4ADE80' : '#F87171',
                               }}>
-                                {isConnected ? 'API Connected' : 'Not Connected'}
+                                {isConnected ? 'Connected' : 'Not Connected'}
                               </span>
                             </div>
                             <div style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'flex', gap: '8px', marginTop: '3px' }}>
@@ -358,26 +340,6 @@ export default function AnalyticsPage() {
                     })}
                   </div>
                 )}
-              </div>
-
-              {/* Best Posting Times */}
-              <div style={{
-                background: 'var(--bg-card)', border: '1px solid var(--border-default)',
-                borderRadius: '12px', padding: '20px',
-              }}>
-                <h3 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '12px' }}>
-                  🕐 Best Posting Times
-                </h3>
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                  {(data?.bestPostingTimes || []).map((time: string, i: number) => (
-                    <div key={i} style={{
-                      padding: '8px 16px', borderRadius: '8px', background: 'rgba(139, 92, 246, 0.1)',
-                      border: '1px solid rgba(139, 92, 246, 0.2)', color: '#A78BFA', fontSize: '13px', fontWeight: 500,
-                    }}>
-                      {time}
-                    </div>
-                  ))}
-                </div>
               </div>
             </>
           )}
