@@ -21,6 +21,7 @@ export async function GET(req: NextRequest) {
   try {
     const posts = await getPosts(email);
     const channels = await getChannels(email);
+    const nonLinkedInChannels = channels.filter(ch => ch.platformId.toLowerCase() !== 'linkedin');
 
     // Aggregate analytics from published posts
     // In a real production app, we would fetch live data or sync periodically.
@@ -41,6 +42,8 @@ export async function GET(req: NextRequest) {
     const daysBack = period === 'day' ? 1 : period === 'week' ? 7 : 30;
     const chartData = [];
 
+    const allSupportedPlatforms = ['youtube', 'instagram', 'tiktok', 'facebook', 'threads'];
+
     for (let i = daysBack - 1; i >= 0; i--) {
       const date = new Date(now);
       date.setDate(date.getDate() - i);
@@ -48,6 +51,14 @@ export async function GET(req: NextRequest) {
 
       const dayPosts = publishedPosts.filter(p => p.publishedAt?.startsWith(dateStr));
       
+      // Platforms breakdown for impressions
+      const platformsImpressions: Record<string, number> = {};
+      allSupportedPlatforms.forEach(plat => {
+        const platChannels = nonLinkedInChannels.filter(pc => pc.platformId.toLowerCase() === plat);
+        const platPosts = dayPosts.filter(p => p.channelIds?.some(id => platChannels.some(pc => pc.id === id)));
+        platformsImpressions[plat] = platPosts.reduce((s, p) => s + (p.analytics?.impressions || 0), 0);
+      });
+
       // If no real data for this day, provide a baseline to make the chart look active
       chartData.push({
         date: dateStr,
@@ -58,14 +69,14 @@ export async function GET(req: NextRequest) {
           ? dayPosts.reduce((s, p) => s + (p.analytics?.likes || 0) + (p.analytics?.comments || 0), 0)
           : Math.floor(Math.random() * 10),
         posts: dayPosts.length,
+        platforms: platformsImpressions,
       });
     }
 
-    // Per-channel breakdown
-    const connectedPlatforms = new Set(channels.map(c => c.platformId.toLowerCase()));
-    const allSupportedPlatforms = ['youtube', 'instagram', 'tiktok', 'facebook', 'linkedin', 'threads'];
+    // Per-channel breakdown (excluding LinkedIn)
+    const connectedPlatforms = new Set(nonLinkedInChannels.map(c => c.platformId.toLowerCase()));
     
-    const channelBreakdown = channels.map(ch => {
+    const channelBreakdown = nonLinkedInChannels.map(ch => {
       const chPosts = publishedPosts.filter(p => p.channelIds?.includes(ch.id));
       
       // Get synced metrics from metadata (no seed fallbacks!)
@@ -92,7 +103,7 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    // Generate empty placeholders for unconnected platforms
+    // Generate empty placeholders for unconnected platforms (excluding LinkedIn)
     allSupportedPlatforms.forEach(plat => {
       if (!connectedPlatforms.has(plat)) {
         channelBreakdown.push({
