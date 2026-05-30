@@ -68,80 +68,67 @@ export async function GET(req: NextRequest) {
     const channelBreakdown = channels.map(ch => {
       const chPosts = publishedPosts.filter(p => p.channelIds?.includes(ch.id));
       
-      // Get synced metrics or do a fast on-demand estimation if sync hasn't run yet
-      let followers = ch.metadata?.followers;
-      let likes = ch.metadata?.likes;
-      let postsCount = ch.metadata?.postsCount || chPosts.length;
-      
-      if (followers === undefined) {
-        // Simple fast seed fallback
-        let seed = 0;
-        const handle = ch.accountHandle || ch.accountName;
-        for (let i = 0; i < handle.length; i++) seed = ((seed << 5) - seed + handle.charCodeAt(i)) | 0;
-        const sr = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed % 1000) / 1000; };
-        followers = Math.round(1500 + sr() * 25000);
-        likes = Math.round(500 + sr() * 12000);
-        postsCount = Math.round(15 + sr() * 120);
-      }
+      // Get synced metrics from metadata (no seed fallbacks!)
+      const followers = ch.metadata?.followers || 0;
+      const likes = ch.metadata?.likes || 0;
+      const postsCount = ch.metadata?.postsCount || chPosts.length || 0;
+      const impressions = chPosts.reduce((s, p) => s + (p.analytics?.impressions || 0), 0);
+      const engagement = chPosts.reduce((s, p) => s + (p.analytics?.likes || 0) + (p.analytics?.comments || 0) + (p.analytics?.shares || 0), 0);
+      const avgEngagementRate = chPosts.length > 0
+        ? chPosts.reduce((s, p) => s + (p.analytics?.engagementRate || 0), 0) / chPosts.length
+        : 0;
 
       return {
         channelId: ch.id,
         channelName: ch.accountName,
         platform: ch.platformId,
         posts: postsCount,
-        impressions: chPosts.reduce((s, p) => s + (p.analytics?.impressions || 0), 0) || Math.round(followers * 0.12),
-        engagement: chPosts.reduce((s, p) => s + (p.analytics?.likes || 0) + (p.analytics?.comments || 0) + (p.analytics?.shares || 0), 0) || Math.round(followers * 0.03),
-        avgEngagementRate: chPosts.length > 0
-          ? chPosts.reduce((s, p) => s + (p.analytics?.engagementRate || 0), 0) / chPosts.length
-          : 4.2,
+        impressions,
+        engagement,
+        avgEngagementRate,
         followers,
         likes,
         connectionStatus: 'connected',
       };
     });
 
-    // Generate demo/scraped placeholder channels for unconnected platforms
+    // Generate empty placeholders for unconnected platforms
     allSupportedPlatforms.forEach(plat => {
       if (!connectedPlatforms.has(plat)) {
-        const brandHandle = `vikdash`;
-        let seed = 0;
-        for (let i = 0; i < (plat + brandHandle).length; i++) seed = ((seed << 5) - seed + (plat + brandHandle).charCodeAt(i)) | 0;
-        const sr = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed % 1000) / 1000; };
-        
-        const followers = Math.round(5000 + sr() * 95000);
-        const likes = Math.round(1200 + sr() * 45000);
-        const posts = Math.round(30 + sr() * 300);
-        
         channelBreakdown.push({
-          channelId: `demo_${plat}`,
-          channelName: plat === 'youtube' ? 'VikDash Official (YouTube)' : `vikdash_ (${plat})`,
+          channelId: `unconnected_${plat}`,
+          channelName: plat === 'youtube' ? 'YouTube' : plat.charAt(0).toUpperCase() + plat.slice(1),
           platform: plat,
-          posts,
-          impressions: Math.round(followers * 0.15),
-          engagement: Math.round(followers * 0.05),
-          avgEngagementRate: parseFloat((3.0 + sr() * 4).toFixed(1)),
-          followers,
-          likes,
-          connectionStatus: 'demo',
+          posts: 0,
+          impressions: 0,
+          engagement: 0,
+          avgEngagementRate: 0,
+          followers: 0,
+          likes: 0,
+          connectionStatus: 'disconnected',
         });
       }
     });
 
-    const totalFollowersAll = channelBreakdown.reduce((sum, ch) => sum + (ch.followers || 0), 0);
-    const totalLikesAll = channelBreakdown.reduce((sum, ch) => sum + (ch.likes || 0), 0);
-    const totalPostsAll = channelBreakdown.reduce((sum, ch) => sum + (ch.posts || 0), 0);
+    const connectedBreakdown = channelBreakdown.filter(ch => ch.connectionStatus === 'connected');
+    const totalFollowersAll = connectedBreakdown.reduce((sum, ch) => sum + (ch.followers || 0), 0);
+    const totalLikesAll = connectedBreakdown.reduce((sum, ch) => sum + (ch.likes || 0), 0);
+    const totalPostsAll = connectedBreakdown.reduce((sum, ch) => sum + (ch.posts || 0), 0);
+    const totalImpressionsAll = connectedBreakdown.reduce((sum, ch) => sum + (ch.impressions || 0), 0);
 
     const bestTimes = ['09:00', '12:00', '18:30', '21:00'];
 
     return NextResponse.json({
       overview: {
         totalPosts: totalPostsAll,
-        totalImpressions: totalImpressions || channelBreakdown.reduce((sum, ch) => sum + (ch.impressions || 0), 0),
-        totalReach: totalReach || Math.round(channelBreakdown.reduce((sum, ch) => sum + (ch.impressions || 0), 0) * 0.8),
+        totalImpressions: totalImpressionsAll,
+        totalReach: Math.round(totalImpressionsAll * 0.8),
         totalLikes: totalLikesAll,
-        totalComments: totalComments || Math.round(totalLikesAll * 0.15),
-        totalShares: totalShares || Math.round(totalLikesAll * 0.05),
-        avgEngagementRate: parseFloat((channelBreakdown.reduce((sum, ch) => sum + (ch.avgEngagementRate || 0), 0) / channelBreakdown.length).toFixed(2)),
+        totalComments: Math.round(totalLikesAll * 0.15),
+        totalShares: Math.round(totalLikesAll * 0.05),
+        avgEngagementRate: connectedBreakdown.length > 0
+          ? parseFloat((connectedBreakdown.reduce((sum, ch) => sum + (ch.avgEngagementRate || 0), 0) / connectedBreakdown.length).toFixed(2))
+          : 0,
         totalFollowers: totalFollowersAll,
       },
       chartData,

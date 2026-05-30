@@ -188,12 +188,15 @@ export default function AnalyticsPage() {
                         return num.toLocaleString();
                       };
 
+                      const isConnected = ch.connectionStatus === 'connected';
+
                       return (
                         <div key={i} style={{
                           display: 'flex', alignItems: 'center', gap: '16px',
                           padding: '14px 18px', borderRadius: '10px', background: 'var(--bg-elevated)',
                           border: '1px solid var(--border-default)',
                           flexWrap: 'wrap',
+                          opacity: isConnected ? 1 : 0.75,
                         }}>
                           <img src={cfg?.icon || '/icons/platforms/instagram.svg'} alt={cfg?.name || ''} width={28} height={28} style={{ borderRadius: '6px', flexShrink: 0 }} />
                           <div style={{ flex: '1 1 200px', minWidth: '180px' }}>
@@ -201,42 +204,54 @@ export default function AnalyticsPage() {
                               <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>{ch.channelName}</span>
                               <span style={{
                                 fontSize: '9px', fontWeight: 700, padding: '2px 8px', borderRadius: '4px', textTransform: 'uppercase',
-                                background: ch.connectionStatus === 'connected' ? 'rgba(34, 197, 94, 0.12)' : 'rgba(139, 92, 246, 0.12)',
-                                color: ch.connectionStatus === 'connected' ? '#4ADE80' : '#A78BFA',
+                                background: isConnected ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+                                color: isConnected ? '#4ADE80' : '#F87171',
                               }}>
-                                {ch.connectionStatus === 'connected' ? 'API Connected' : 'Demo Profile'}
+                                {isConnected ? 'API Connected' : 'Not Connected'}
                               </span>
                             </div>
                             <div style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'flex', gap: '8px', marginTop: '3px' }}>
                               <span>{cfg?.name || ch.platform}</span>
                               <span>•</span>
-                              <span>{formatCompact(ch.posts || 0)} posts</span>
+                              <span>{isConnected ? `${formatCompact(ch.posts || 0)} posts` : 'Not configured'}</span>
                             </div>
                           </div>
+                          
                           <div style={{ textAlign: 'right', minWidth: '80px' }}>
-                            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                              {formatCompact(ch.followers || 0)}
+                            <div style={{ fontSize: '14px', fontWeight: 600, color: isConnected ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+                              {isConnected ? formatCompact(ch.followers || 0) : '—'}
                             </div>
                             <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>followers</div>
                           </div>
                           <div style={{ textAlign: 'right', minWidth: '80px' }}>
-                            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                              {formatCompact(ch.likes || 0)}
+                            <div style={{ fontSize: '14px', fontWeight: 600, color: isConnected ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+                              {isConnected ? formatCompact(ch.likes || 0) : '—'}
                             </div>
                             <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>likes</div>
                           </div>
                           <div style={{ textAlign: 'right', minWidth: '80px' }}>
-                            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                              {formatCompact(ch.impressions || 0)}
+                            <div style={{ fontSize: '14px', fontWeight: 600, color: isConnected ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+                              {isConnected ? formatCompact(ch.impressions || 0) : '—'}
                             </div>
                             <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>impressions</div>
                           </div>
                           <div style={{ textAlign: 'right', minWidth: '80px' }}>
-                            <div style={{ fontSize: '14px', fontWeight: 600, color: '#22C55E' }}>
-                              {ch.avgEngagementRate?.toFixed(1) || 0}%
+                            <div style={{ fontSize: '14px', fontWeight: 600, color: isConnected ? '#22C55E' : 'var(--text-muted)' }}>
+                              {isConnected ? `${ch.avgEngagementRate?.toFixed(1) || 0}%` : '—'}
                             </div>
                             <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>engagement</div>
                           </div>
+                          
+                          {!isConnected && (
+                            <button onClick={() => router.push('/schedule/settings')} style={{
+                              padding: '6px 14px', background: 'rgba(139, 92, 246, 0.15)', border: '1px solid rgba(139, 92, 246, 0.25)',
+                              color: '#A78BFA', borderRadius: '6px', fontSize: '11px', fontWeight: 600, cursor: 'pointer',
+                              marginLeft: 'auto', transition: 'all 0.2s',
+                            }} onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(139, 92, 246, 0.25)'}
+                            onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(139, 92, 246, 0.15)'}>
+                              Connect
+                            </button>
+                          )}
                         </div>
                       );
                     })}
