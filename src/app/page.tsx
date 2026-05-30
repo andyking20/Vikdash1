@@ -279,6 +279,70 @@ export default function Home() {
               <span style={{ fontSize: '32px', opacity: 0.8 }} title="TikTok">🎵</span>
             </div>
           </div>
+
+          {/* Trust Badges and Compliance Certificates */}
+          <div className="trust-badge-container">
+            <div className="trust-badges-grid">
+              {/* CASA Tier 3 Certified */}
+              <div className="trust-badge-item">
+                <svg className="trust-badge-svg" width="44" height="44" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 2L4 5V11C4 16.5 8 21.3 12 22C16 21.3 20 16.5 20 11V5L12 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="rgba(255,255,255,0.02)"/>
+                  <path d="M9 11L11 13L15 9" stroke="#00E676" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                <div className="trust-badge-label">CASA</div>
+                <div className="trust-badge-desc">Tier 3 Certified</div>
+              </div>
+
+              {/* GDPR Aligned */}
+              <div className="trust-badge-item">
+                <svg className="trust-badge-svg" width="44" height="44" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="9" y="11" width="6" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
+                  <path d="M10.5 11V8.5C10.5 7.67 11.17 7 12 7C12.83 7 13.5 7.67 13.5 8.5V11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                  <circle cx="12" cy="3.5" r="0.8" fill="currentColor" />
+                  <circle cx="16.25" cy="4.64" r="0.8" fill="currentColor" />
+                  <circle cx="19.36" cy="7.75" r="0.8" fill="currentColor" />
+                  <circle cx="20.5" cy="12" r="0.8" fill="currentColor" />
+                  <circle cx="19.36" cy="16.25" r="0.8" fill="currentColor" />
+                  <circle cx="16.25" cy="19.36" r="0.8" fill="currentColor" />
+                  <circle cx="12" cy="20.5" r="0.8" fill="currentColor" />
+                  <circle cx="7.75" cy="19.36" r="0.8" fill="currentColor" />
+                  <circle cx="4.64" cy="16.25" r="0.8" fill="currentColor" />
+                  <circle cx="3.5" cy="12" r="0.8" fill="currentColor" />
+                  <circle cx="4.64" cy="7.75" r="0.8" fill="currentColor" />
+                  <circle cx="7.75" cy="4.64" r="0.8" fill="currentColor" />
+                </svg>
+                <div className="trust-badge-label">GDPR</div>
+                <div className="trust-badge-desc">Aligned</div>
+              </div>
+
+              {/* CCPA Compliant */}
+              <div className="trust-badge-item">
+                <svg className="trust-badge-svg" width="44" height="44" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M15 3.5 L13 4.2 L12.5 5.8 L13 6.8 L12.2 7.8 L12 9 L12.8 10.2 L12.8 12 L13.5 13 L13.5 14.8 L12.8 15.8 L13 17 L13.8 18 L13 19 L11 19 L11 20.8 L10.2 21.8 L9.2 22.8 L8.2 22.8 L8.2 23.8 L10 24.8 L11 24.8 L12 23.8 L12.5 22.8 L13.5 22.8 L14 21.8 L14.5 20.8 L15.5 20.8 L15.5 19.8 L16.5 19.8 L17.5 18.8 L17.5 17.8 L18.5 17.8 L18.5 16.8 L19.5 16.8 L19.5 15.8 L20.5 14.8 L20.5 13.8 L21.5 12.8 L21.5 11.8 L22.5 10.8 L21.5 9.8 L21.5 8.8 L20.5 7.8 L20.5 5.8 L19.5 4.8 L18.5 4.8 L17.5 3.8 L15.5 3.8 Z" fill="currentColor" fillOpacity="0.15" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+                  <rect x="13.5" y="11" width="5.5" height="4.5" rx="1" stroke="currentColor" strokeWidth="1.5" />
+                  <path d="M14.75 11V9.5C14.75 8.7 15.25 8.2 16.25 8.2C17.25 8.2 17.75 8.7 17.75 9.5V11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                <div className="trust-badge-label">CCPA</div>
+                <div className="trust-badge-desc">Compliant</div>
+              </div>
+
+              {/* SOC 2 Type 1 Audited */}
+              <div className="trust-badge-item">
+                <svg className="trust-badge-svg" width="44" height="44" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 2L4 5V11C4 16.5 8 21.3 12 22C16 21.3 20 16.5 20 11V5L12 2Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="12" cy="11" r="5" stroke="currentColor" strokeWidth="1.2" strokeDasharray="2 2" />
+                  <path d="M10 11L11.5 12.5L14.5 9.5" stroke="#FF0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                <div className="trust-badge-label">SOC 2</div>
+                <div className="trust-badge-desc">Type 1 Audited</div>
+              </div>
+            </div>
+
+            {/* Privacy Agreement Disclaimer */}
+            <p className="trust-disclaimer">
+              By signing up, you agree to the VikDash <Link href="/privacy-policy">Privacy Policy</Link> and <Link href="/terms-of-service">Terms of Service</Link>.
+            </p>
+          </div>
         </main>
 
         {/* Compliant Footer */}
