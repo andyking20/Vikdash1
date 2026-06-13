@@ -58,7 +58,7 @@ export async function GET(
     } else if (platform === 'tiktok') {
         const TIKTOK_CLIENT_KEY = process.env.TIKTOK_CLIENT_KEY;
         
-        redirectUrl = `https://www.tiktok.com/v2/auth/authorize/?client_key=${TIKTOK_CLIENT_KEY}&response_type=code&scope=user.info.basic,video.publish,video.upload,user.info.stats&redirect_uri=${encodeURIComponent(standardCallbackUri)}&state=${encodeURIComponent(state)}`;
+        redirectUrl = `https://www.tiktok.com/v2/auth/authorize/?client_key=${TIKTOK_CLIENT_KEY}&response_type=code&scope=user.info.basic,user.info.profile,user.info.stats,video.upload&redirect_uri=${encodeURIComponent(standardCallbackUri)}&state=${encodeURIComponent(state)}`;
 
     } else if (platform === 'meta') {
         const META_CLIENT_ID = process.env.META_CLIENT_ID;

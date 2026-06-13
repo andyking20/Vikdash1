@@ -292,40 +292,95 @@ export default function ChannelSidebar({
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', textAlign: 'center', padding: '10px 0' }}>
-                  <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                     You are about to securely connect your {PLATFORM_CONFIGS[selectedPlatform].name} account.<br/><br/>
-                     VikDash will request permission to authenticate and automatically schedule content on your behalf. We will never post without your explicit calendar scheduling.
-                  </p>
-                </div>
+                {selectedPlatform === 'tiktok' ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div style={{ padding: '12px 14px', background: 'rgba(37, 244, 238, 0.05)', border: '1px solid rgba(37, 244, 238, 0.15)', borderRadius: '10px', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+                      <span style={{ fontSize: '16px', marginTop: '2px' }}>🧪</span>
+                      <div>
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '2px' }}>TikTok Developer Sandbox (Mockup)</div>
+                        <p style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: 1.4, margin: '0 0 8px' }}>
+                          Simulates Login Kit, Video List, and Content Posting API. Perfect for reviewer verification.
+                        </p>
+                        <button onClick={() => {
+                          const state = `vikdash_state_${Math.random().toString(36).substring(7)}__platform_tiktok__dest_${Buffer.from('/schedule').toString('base64')}__origin_${Buffer.from(window.location.origin).toString('base64')}`;
+                          window.location.href = `/sandbox/tiktok/authorize?redirect=scheduler&state=${state}`;
+                        }} style={{
+                          padding: '8px 16px', borderRadius: '6px', border: 'none',
+                          background: 'linear-gradient(90deg, #25F4EE 0%, #FE2C55 100%)', color: 'white',
+                          fontSize: '11px', fontWeight: 700, cursor: 'pointer',
+                        }}>
+                          Connect Sandbox / Mockup
+                        </button>
+                      </div>
+                    </div>
 
-                <div style={{ display: 'flex', gap: '8px', marginTop: '20px' }}>
-                  <button onClick={() => { setAddStep('select'); setSelectedPlatform(null); }} style={{
-                    flex: 1, padding: '10px', borderRadius: '8px',
-                    border: '1px solid var(--border-default)', background: 'var(--bg-elevated)',
-                    color: 'var(--text-primary)', fontSize: '13px', cursor: 'pointer',
-                  }}>
-                    Back
-                  </button>
-                  <button onClick={() => {
-                      let routeMap: Record<string, string> = {
-                          'instagram': 'meta',
-                          'facebook': 'meta',
-                          'threads': 'meta',
-                          'youtube': 'youtube',
-                          'tiktok': 'tiktok',
-                          'x': 'twitter',
-                      };
-                      window.location.href = '/api/scheduling/oauth/' + (routeMap[selectedPlatform] || selectedPlatform) + '?redirect=' + encodeURIComponent('/schedule') + '&requested_platform=' + selectedPlatform;
-                  }} style={{
-                    flex: 1, padding: '10px', borderRadius: '8px', border: 'none',
-                    background: PLATFORM_CONFIGS[selectedPlatform].color, color: 'white',
-                    fontSize: '13px', fontWeight: 600, cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
-                  }}>
-                    <Check size={14} /> Connect via OAuth
-                  </button>
-                </div>
+                    <div style={{ padding: '12px 14px', background: 'var(--bg-elevated)', borderRadius: '10px', display: 'flex', gap: '10px', alignItems: 'flex-start', border: '1px solid var(--border-default)' }}>
+                      <span style={{ fontSize: '16px', marginTop: '2px' }}>🔑</span>
+                      <div>
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '2px' }}>TikTok Production API</div>
+                        <p style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: 1.4, margin: '0 0 8px' }}>
+                          Connect using the real TikTok API. Requires client keys and developer registration.
+                        </p>
+                        <button onClick={() => {
+                          window.location.href = '/api/scheduling/oauth/tiktok?redirect=' + encodeURIComponent('/schedule') + '&requested_platform=tiktok';
+                        }} style={{
+                          padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-default)',
+                          background: 'var(--bg-elevated)', color: 'var(--text-primary)',
+                          fontSize: '11px', fontWeight: 600, cursor: 'pointer',
+                        }}>
+                          Connect Production API
+                        </button>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+                      <button onClick={() => { setAddStep('select'); setSelectedPlatform(null); }} style={{
+                        flex: 1, padding: '10px', borderRadius: '8px',
+                        border: '1px solid var(--border-default)', background: 'var(--bg-elevated)',
+                        color: 'var(--text-primary)', fontSize: '13px', cursor: 'pointer',
+                      }}>
+                        Back
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', textAlign: 'center', padding: '10px 0' }}>
+                      <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                         You are about to securely connect your {PLATFORM_CONFIGS[selectedPlatform].name} account.<br/><br/>
+                         VikDash will request permission to authenticate and automatically schedule content on your behalf. We will never post without your explicit calendar scheduling.
+                      </p>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '8px', marginTop: '20px' }}>
+                      <button onClick={() => { setAddStep('select'); setSelectedPlatform(null); }} style={{
+                        flex: 1, padding: '10px', borderRadius: '8px',
+                        border: '1px solid var(--border-default)', background: 'var(--bg-elevated)',
+                        color: 'var(--text-primary)', fontSize: '13px', cursor: 'pointer',
+                      }}>
+                        Back
+                      </button>
+                      <button onClick={() => {
+                          let routeMap: Record<string, string> = {
+                              'instagram': 'meta',
+                              'facebook': 'meta',
+                              'threads': 'meta',
+                              'youtube': 'youtube',
+                              'tiktok': 'tiktok',
+                              'x': 'twitter',
+                          };
+                          window.location.href = '/api/scheduling/oauth/' + (routeMap[selectedPlatform] || selectedPlatform) + '?redirect=' + encodeURIComponent('/schedule') + '&requested_platform=' + selectedPlatform;
+                      }} style={{
+                        flex: 1, padding: '10px', borderRadius: '8px', border: 'none',
+                        background: PLATFORM_CONFIGS[selectedPlatform].color, color: 'white',
+                        fontSize: '13px', fontWeight: 600, cursor: 'pointer',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+                      }}>
+                        <Check size={14} /> Connect via OAuth
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>

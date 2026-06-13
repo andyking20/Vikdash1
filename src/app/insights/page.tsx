@@ -109,6 +109,86 @@ export default function InsightsPage() {
         fetchLiveData();
     }, [session]);
 
+    // Handle redirecting back from TikTok OAuth callback
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const params = new URLSearchParams(window.location.search);
+        const tiktokConnected = params.get('tiktok_connected');
+        const tiktokToken = params.get('tiktok_token');
+
+        if (tiktokConnected === 'true' && tiktokToken) {
+            setIsLoading(true);
+            fetch('/api/tiktok', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ accessToken: tiktokToken })
+            })
+            .then(res => res.json())
+            .then(resData => {
+                if (resData.success && resData.userInfo) {
+                    const userInfo = resData.userInfo;
+                    const videos = resData.videos || [];
+                    const username = userInfo.display_name.toLowerCase().replace(/\s+/g, '') || 'sandbox_creator';
+                    const mockData = {
+                        platform: 'TikTok',
+                        handle: `@${username}`,
+                        displayName: userInfo.display_name,
+                        avatar: userInfo.avatar_url,
+                        bio: 'TikTok Developer Sandbox Mock Profile',
+                        verified: true,
+                        profileURL: `https://tiktok.com/@${username}`,
+                        followers: userInfo.follower_count,
+                        following: userInfo.following_count,
+                        totalViews: userInfo.likes_count,
+                        totalPosts: userInfo.video_count,
+                        engagementRate: '5.20',
+                        grade: 'A',
+                        rank: 1250,
+                        recentPosts: videos.map((v: any) => ({
+                            id: v.id,
+                            title: v.title,
+                            views: v.view_count,
+                            likes: v.like_count,
+                            comments: Math.round(v.view_count * 0.01),
+                            publishedAt: new Date().toISOString()
+                        }))
+                    };
+
+                    const newAcc = {
+                        username,
+                        data: mockData,
+                        lastFetched: new Date().toISOString()
+                    };
+
+                    // Save account to localStorage
+                    const currentAccounts = loadPlatformAccounts('tiktok');
+                    let updated = [...currentAccounts];
+                    // Check if duplicate
+                    const existingIdx = currentAccounts.findIndex(a => a.username.toLowerCase() === username.toLowerCase());
+                    if (existingIdx === -1) {
+                        updated.push(newAcc);
+                        setActiveAccountIdx(prev => ({ ...prev, tiktok: currentAccounts.length }));
+                    } else {
+                        updated[existingIdx] = newAcc;
+                        setActiveAccountIdx(prev => ({ ...prev, tiktok: existingIdx }));
+                    }
+                    savePlatformAccounts('tiktok', updated);
+                    setPlatformAccounts(prev => ({ ...prev, tiktok: updated }));
+                    setActiveSource('tiktok');
+                }
+            })
+            .catch(e => {
+                console.error('Error fetching TikTok profile:', e);
+            })
+            .finally(() => {
+                setIsLoading(false);
+                // Clean search params
+                const cleanUrl = window.location.pathname;
+                router.replace(cleanUrl);
+            });
+        }
+    }, [router]);
+
     // --- Load saved accounts & auto-refresh data on mount ---
     useEffect(() => {
         // First: clean up any stale cached data with broken avatar URLs (HTML entities)

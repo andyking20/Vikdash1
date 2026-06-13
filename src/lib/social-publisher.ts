@@ -542,6 +542,16 @@ async function publishToTikTok(
   mediaType: 'image' | 'video' | 'carousel' = 'image',
   tiktokMetadata?: any
 ): Promise<{ success: boolean; message: string; postId?: string; postUrl?: string }> {
+  if (accessToken === 'mock_sandbox_token') {
+    console.log('[TikTok Sandbox] Mock publishing successful!');
+    return {
+      success: true,
+      message: 'Video published successfully to TikTok Sandbox',
+      postId: 'mock_sandbox_post_' + Math.random().toString(36).substring(7),
+      postUrl: 'https://tiktok.com/@tiktoksandboxcreator/video/1234567890'
+    };
+  }
+
   try {
     if (mediaType !== 'video' || !mediaUrls[0]) {
       return { success: false, message: 'TikTok only supports video uploads. Please attach a video.' };
@@ -567,7 +577,10 @@ async function publishToTikTok(
     });
     if (!creatorInfoRes.ok) {
       const errText = await creatorInfoRes.text().catch(() => '');
-      return { success: false, message: `TikTok authentication failed or invalid scopes: ${errText || creatorInfoRes.status}` };
+      if (creatorInfoRes.status === 401) {
+        return { success: false, message: `TikTok authentication expired. Please reconnect your TikTok account in Settings.` };
+      }
+      console.warn(`[TikTok] Creator info check warned (${creatorInfoRes.status}): ${errText}`);
     }
 
     // Step 3: Configure chunking parameters
@@ -585,16 +598,15 @@ async function publishToTikTok(
     }
 
     // Step 4: Initialize upload
-    const postInfo: any = {
-      title: text?.substring(0, 150) || 'Posted via WeDash',
-      privacy_level: tiktokMetadata?.privacy_level || 'SELF_ONLY',
-      disable_duet: !(tiktokMetadata?.allow_duet),
-      disable_comment: !(tiktokMetadata?.allow_comment),
-      disable_stitch: !(tiktokMetadata?.allow_stitch),
-    };
-
-    const initPayload = {
-      post_info: postInfo,
+    // Try Direct Publishing first (video.publish)
+    const directPayload = {
+      post_info: {
+        title: text?.substring(0, 150) || 'Posted via WeDash',
+        privacy_level: tiktokMetadata?.privacy_level || 'SELF_ONLY',
+        disable_duet: !(tiktokMetadata?.allow_duet),
+        disable_comment: !(tiktokMetadata?.allow_comment),
+        disable_stitch: !(tiktokMetadata?.allow_stitch),
+      },
       source_info: {
         source: 'FILE_UPLOAD',
         video_size: fileSize,
@@ -604,13 +616,41 @@ async function publishToTikTok(
     };
 
     console.log('[TikTok] Initializing direct file upload session...');
-    const initRes = await fetch('https://open.tiktokapis.com/v2/post/publish/video/init/', {
+    let initRes = await fetch('https://open.tiktokapis.com/v2/post/publish/video/init/', {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json; charset=UTF-8' },
-      body: JSON.stringify(initPayload),
+      body: JSON.stringify(directPayload),
     });
 
-    const initData = await initRes.json();
+    let initData = await initRes.json();
+
+    // Check if the error indicates a scope or permission issue with direct publishing (e.g. video.publish not approved)
+    const isScopeError = !initRes.ok && (
+      initData.error?.code === 'unauthorized_client' || 
+      initData.error?.code === 'scope_not_aligned' || 
+      initData.error?.message?.toLowerCase().includes('scope') ||
+      initRes.status === 403 ||
+      initRes.status === 401
+    );
+
+    if (isScopeError && initRes.status !== 401) {
+      console.log('[TikTok] Direct posting (video.publish) not authorized. Falling back to Inbox Draft posting (video.upload)...');
+      const inboxPayload = {
+        source_info: {
+          source: 'FILE_UPLOAD',
+          video_size: fileSize,
+          chunk_size: chunkSize,
+          total_chunk_count: totalChunkCount,
+        }
+      };
+      initRes = await fetch('https://open.tiktokapis.com/v2/post/publish/inbox/video/init/', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json; charset=UTF-8' },
+        body: JSON.stringify(inboxPayload),
+      });
+      initData = await initRes.json();
+    }
+
     if (!initRes.ok || !initData.data?.publish_id || !initData.data?.upload_url) {
       console.error('[TikTok] Init failed response:', initData);
       return { success: false, message: `TikTok upload initialization failed: ${JSON.stringify(initData.error || initData)}` };

@@ -32,16 +32,33 @@ export default function SourcesPage() {
     const [credEmail, setCredEmail] = useState('');
     const [credPassword, setCredPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
-    const [authStep, setAuthStep] = useState<'config' | 'google-loading' | 'google-selector' | 'cred-auth' | 'link-auth'>('config');
+    const [authStep, setAuthStep] = useState<'config' | 'google-loading' | 'google-selector' | 'cred-auth' | 'link-auth' | 'tiktok-auth'>('config');
     const [connectedIds, setConnectedIds] = useState<string[]>([]);
     const [linkValue, setLinkValue] = useState('');
 
-    // Persist connected sources in localStorage
+    // Persist connected sources in localStorage and fetch active scheduling channels
     useEffect(() => {
         const saved = localStorage.getItem('vikdash_connected_sources');
+        let initialIds: string[] = [];
         if (saved) {
-            try { setConnectedIds(JSON.parse(saved)); } catch { /* ignore */ }
+            try { initialIds = JSON.parse(saved); } catch { /* ignore */ }
         }
+        setConnectedIds(initialIds);
+
+        // Fetch scheduler channels from API
+        fetch('/api/scheduling/channels')
+            .then(res => res.json())
+            .then(data => {
+                if (data.channels && Array.isArray(data.channels)) {
+                    const dbPlatforms = data.channels.map((ch: any) => ch.platformId);
+                    setConnectedIds(prev => {
+                        const merged = Array.from(new Set([...prev, ...dbPlatforms]));
+                        localStorage.setItem('vikdash_connected_sources', JSON.stringify(merged));
+                        return merged;
+                    });
+                }
+            })
+            .catch(e => console.error('Error fetching channels:', e));
     }, []);
 
     const saveConnectedSource = (sourceId: string) => {
@@ -110,8 +127,15 @@ export default function SourcesPage() {
 
         setIsConnecting(true);
 
-        // Link auth handles TikTok and Twitter specifically
-        if (connectingSource.id === 'tiktok' || connectingSource.id === 'twitter') {
+        // Special selector for TikTok Sandbox / Production
+        if (connectingSource.id === 'tiktok') {
+            setAuthStep('tiktok-auth');
+            setIsConnecting(false);
+            return;
+        }
+
+        // Link auth handles Twitter specifically
+        if (connectingSource.id === 'twitter') {
             setAuthStep('link-auth');
             setIsConnecting(false);
             return;
@@ -460,6 +484,80 @@ export default function SourcesPage() {
                                         </button>
                                         <div style={{ textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>OR</div>
                                         <button className="btn btn-secondary" onClick={() => setAuthStep('cred-auth')}>Connect with email &amp; password</button>
+                                    </div>
+                                </>
+                            ) : authStep === 'tiktok-auth' ? (
+                                <>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '10px 0' }}>
+                                        <div style={{ padding: '16px', background: 'rgba(37, 244, 238, 0.05)', border: '1px solid rgba(37, 244, 238, 0.15)', borderRadius: '12px', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                                            <span style={{ fontSize: '20px' }}>🧪</span>
+                                            <div>
+                                                <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)', marginBottom: '4px' }}>TikTok Developer Sandbox (Mockup)</div>
+                                                <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: '12px' }}>
+                                                    Simulates Login Kit, Video List, and Content Posting API. Perfect for reviewer verification.
+                                                </div>
+                                                <button 
+                                                    className="btn btn-primary" 
+                                                    onClick={() => {
+                                                        const standardCallbackUri = window.location.host.includes('localhost')
+                                                            ? 'http://localhost:3000/api/scheduling/oauth/callback'
+                                                            : 'https://vikdash.com/api/scheduling/oauth/callback';
+                                                        const state = `vikdash_state_${Math.random().toString(36).substring(7)}__platform_tiktok__dest_${Buffer.from('/sources').toString('base64')}__origin_${Buffer.from(window.location.origin).toString('base64')}`;
+                                                        window.location.href = `/sandbox/tiktok/authorize?redirect=sources&state=${state}`;
+                                                    }}
+                                                    style={{ 
+                                                        background: 'linear-gradient(90deg, #25F4EE 0%, #FE2C55 100%)',
+                                                        border: 'none',
+                                                        color: 'white',
+                                                        fontWeight: 700,
+                                                        padding: '10px 20px',
+                                                        fontSize: '12px',
+                                                        cursor: 'pointer'
+                                                    }}
+                                                >
+                                                    Connect Sandbox / Mockup
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div style={{ padding: '16px', background: 'var(--bg-elevated)', borderRadius: '12px', display: 'flex', gap: '12px', alignItems: 'flex-start', border: '1px solid var(--border-default)' }}>
+                                            <span style={{ fontSize: '20px' }}>🔑</span>
+                                            <div>
+                                                <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)', marginBottom: '4px' }}>TikTok Production API</div>
+                                                <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: '12px' }}>
+                                                    Connect using the real TikTok API. Requires client keys and a configured redirect URL in your Developer Portal.
+                                                </div>
+                                                <button 
+                                                    className="btn btn-secondary"
+                                                    onClick={() => {
+                                                        window.location.href = `/api/scheduling/oauth/tiktok?redirect=${encodeURIComponent('/sources')}`;
+                                                    }}
+                                                    style={{ padding: '8px 16px', fontSize: '12px', cursor: 'pointer' }}
+                                                >
+                                                    Connect Production API
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div style={{ padding: '16px', background: 'var(--bg-elevated)', borderRadius: '12px', display: 'flex', gap: '12px', alignItems: 'flex-start', border: '1px solid var(--border-default)' }}>
+                                            <span style={{ fontSize: '20px' }}>🔍</span>
+                                            <div>
+                                                <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)', marginBottom: '4px' }}>Search Public Profile</div>
+                                                <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: '12px' }}>
+                                                    Enter any public TikTok handle to fetch profile insights without logging in.
+                                                </div>
+                                                <button 
+                                                    className="btn btn-secondary"
+                                                    onClick={() => setAuthStep('link-auth')}
+                                                    style={{ padding: '8px 16px', fontSize: '12px', cursor: 'pointer' }}
+                                                >
+                                                    Search Public Profile
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '10px' }}>
+                                        <button className="btn btn-secondary" onClick={() => setAuthStep('config')}>Back</button>
                                     </div>
                                 </>
                             ) : authStep === 'link-auth' ? (

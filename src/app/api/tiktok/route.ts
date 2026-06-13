@@ -119,6 +119,28 @@ export async function POST(request: Request) {
 
         // If we have an authorization code, exchange it for a token
         if (body.code) {
+            if (body.code === 'mock_sandbox_code') {
+                return NextResponse.json({
+                    success: true,
+                    accessToken: 'mock_sandbox_token',
+                    refreshToken: 'mock_sandbox_refresh_token',
+                    expiresIn: 86400,
+                    userInfo: {
+                        open_id: 'sandbox_user_123',
+                        display_name: 'TikTok Sandbox Creator',
+                        avatar_url: '/icons/platforms/tiktok.svg',
+                        follower_count: 125000,
+                        following_count: 420,
+                        likes_count: 890000,
+                        video_count: 45
+                    },
+                    videos: [
+                        { id: 'v1', title: 'My Sandbox Video 1', view_count: 12000, like_count: 1400 },
+                        { id: 'v2', title: 'My Sandbox Video 2', view_count: 8900, like_count: 980 }
+                    ]
+                });
+            }
+
             const tokenData = await getTikTokAccessToken(body.code);
             if (!tokenData || tokenData.error) {
                 return NextResponse.json({
@@ -147,6 +169,24 @@ export async function POST(request: Request) {
 
         // If we have an access token, just fetch data
         if (body.accessToken) {
+            if (body.accessToken === 'mock_sandbox_token') {
+                return NextResponse.json({
+                    success: true,
+                    userInfo: {
+                        open_id: 'sandbox_user_123',
+                        display_name: 'TikTok Sandbox Creator',
+                        avatar_url: '/icons/platforms/tiktok.svg',
+                        follower_count: 125000,
+                        following_count: 420,
+                        likes_count: 890000,
+                        video_count: 45
+                    },
+                    videos: [
+                        { id: 'v1', title: 'My Sandbox Video 1', view_count: 12000, like_count: 1400 },
+                        { id: 'v2', title: 'My Sandbox Video 2', view_count: 8900, like_count: 980 }
+                    ]
+                });
+            }
             const userInfo = await fetchTikTokUserInfo(body.accessToken);
             const videos = await fetchTikTokVideos(body.accessToken);
 

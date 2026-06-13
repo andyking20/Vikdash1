@@ -153,12 +153,18 @@ export async function GET(request: NextRequest) {
                 }
             }
         } else if (apiProvider === 'tiktok') {
-            const res = await fetch('https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,avatar_url', { headers: { Authorization: `Bearer ${tokenData.access_token}` } });
-            if (res.ok) {
-                const { data } = await res.json();
-                userName = data.user.display_name;
-                providerUserId = data.user.open_id;
-                userPicture = data.user.avatar_url;
+            if (tokenData.access_token === 'mock_sandbox_token') {
+                userName = 'TikTok Sandbox Creator';
+                providerUserId = 'sandbox_user_123';
+                userPicture = '/icons/platforms/tiktok.svg';
+            } else {
+                const res = await fetch('https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,avatar_url', { headers: { Authorization: `Bearer ${tokenData.access_token}` } });
+                if (res.ok) {
+                    const { data } = await res.json();
+                    userName = data.user.display_name;
+                    providerUserId = data.user.open_id;
+                    userPicture = data.user.avatar_url;
+                }
             }
             if (userEmail) {
                 await addChannel({
@@ -252,6 +258,13 @@ async function exchangeGoogleToken(code, req) {
 }
 
 async function exchangeTikTokToken(code, req) {
+    if (code === 'mock_sandbox_code') {
+        return {
+            access_token: 'mock_sandbox_token',
+            refresh_token: 'mock_sandbox_refresh_token',
+            expires_in: 86400,
+        };
+    }
     const callbackUri = getStandardCallbackUri(req);
     const res = await fetch('https://open.tiktokapis.com/v2/oauth/token/', { 
         method: 'POST', 
