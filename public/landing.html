@@ -4,9 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title data-gs-id="page_title">VikDash : AI Marketing Intelligence Platform</title>
-  <meta name="description"
-    content="The ultimate AI marketing intelligence platform. Unify your analytics, track real-time social performance, and generate automated reports with VikDash.">
+  <title>WeDash (VikDash) | AI Marketing Automation Tool & Intelligence</title>
+  <meta name="description" content="The ultimate AI marketing automation tool and intelligence platform. Unify your analytics, track real-time social performance, and automate reports with WeDash.">
+  <link rel="canonical" href="https://vikdash.com/">
 
   <!-- Dependencies -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -65,7 +65,74 @@
     });
     console.log("GTM Track:", buttonName);
   }
-</script></head>
+</script>  
+  <!-- JSON-LD Structured Data for Sitelinks & GEO -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://vikdash.com/#website",
+        "url": "https://vikdash.com/",
+        "name": "WeDash Marketing AI",
+        "alternateName": "VikDash",
+        "description": "AI-native marketing automation tool & social analytics platform",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": "/public-analyzer?q={search_term_string}"
+          },
+          "query-input": "required name=search_term_string"
+        },
+        "publisher": {
+          "@id": "https://vikdash.com/#organization"
+        }
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://vikdash.com/#organization",
+        "name": "WeDash Marketing AI",
+        "url": "https://vikdash.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://vikdash.com/vikdash-logo.png",
+          "width": 512,
+          "height": 512
+        },
+        "sameAs": [
+          "https://x.com/vikdash"
+        ]
+      },
+      {
+        "@type": "SiteNavigationElement",
+        "@id": "https://vikdash.com/#navigation",
+        "name": [
+          "Features",
+          "Marko AI",
+          "Pricing",
+          "Blog",
+          "About Us",
+          "Documentation",
+          "Social Score",
+          "Social Media Scheduler"
+        ],
+        "url": [
+          "/features",
+          "/marko-ai",
+          "/pricing",
+          "/blog",
+          "/about",
+          "/documentation",
+          "/social-score",
+          "/social-media-scheduler"
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
 
 <body class="bg-vik-bg text-white font-sans selection:bg-vik-purple/30 overflow-x-hidden">
 
@@ -82,25 +149,31 @@
                 <img src="vikdash-text.png" alt="VIKDASH" style="height: 24px; object-fit: contain;">
             </a>
       <nav class="hidden lg:flex items-center gap-8">
-        <a href="https://vikdash.com/features"
+        <a href="/features"
           class="text-sm font-medium text-vik-sub hover:text-white transition-colors"
           data-gs-id="nav_features">Features</a>
-        <a href="https://vikdash.com/marko-ai"
+        <a href="/marko-ai"
+            </a>
+      <nav class="hidden lg:flex items-center gap-8">
+        <a href="/features"
+          class="text-sm font-medium text-vik-sub hover:text-white transition-colors"
+          data-gs-id="nav_features">Features</a>
+        <a href="/marko-ai"
           class="text-sm font-medium text-vik-sub hover:text-white transition-colors inline-flex items-center gap-1"
           data-gs-id="nav_marco">
           Marko AI <iconify-icon icon="lucide:sparkles" class="text-vik-purple text-xs"></iconify-icon>
         </a>
         <a href="#experience" class="text-sm font-medium text-vik-sub hover:text-white transition-colors"
           data-gs-id="nav_experience">Experience</a>
-        <a href="https://vikdash.com/pricing"
+        <a href="#pricing"
           class="text-sm font-medium text-vik-sub hover:text-white transition-colors"
           data-gs-id="nav_pricing">Pricing</a>
       </nav>
       <div class="flex items-center gap-3">
-        <a href="https://www.vikdash.com/login"
+        <a href="/login"
           class="hidden md:inline-flex h-10 px-4 rounded-lg text-sm font-medium text-white hover:text-vik-sub transition-colors items-center"
           data-gs-id="btn_login" onclick="trackButtonClick('header_login')">Login</a>
-        <a href="https://www.vikdash.com/login"
+        <a href="/login"
           class="inline-flex h-10 px-5 rounded-lg bg-vik-red hover:bg-[#ff4444] text-white text-sm font-semibold items-center justify-center shadow-[0_0_18px_rgba(255,42,42,0.30)] transition-all"
           data-gs-id="btn_start_free" onclick="trackButtonClick('hero_start_free')">Start Free</a>
       </div>
@@ -133,13 +206,21 @@
             Platform</span><br>
           for the AI Era
         </h1>
+        <div class="flex flex-wrap items-center justify-center gap-6 md:gap-8 mb-8 text-sm font-semibold text-vik-sub reveal" data-gs-id="hero_nav_links">
+          <a href="/features" class="hover:text-white transition-colors" data-gs-id="hero_nav_features">Features</a>
+          <a href="/marko-ai" class="hover:text-white transition-colors inline-flex items-center gap-1" data-gs-id="hero_nav_marco">
+            Marko AI <iconify-icon icon="lucide:sparkles" class="text-vik-purple text-xs"></iconify-icon>
+          </a>
+          <a href="#experience" class="hover:text-white transition-colors" data-gs-id="hero_nav_experience">Experience</a>
+          <a href="#pricing" class="hover:text-white transition-colors" data-gs-id="hero_nav_pricing">Pricing</a>
+        </div>
         <p class="mt-6 md:mt-8 text-lg lg:text-xl text-vik-sub leading-relaxed max-w-3xl mx-auto text-center font-normal reveal"
           data-gs-id="hero_desc">
           Analyze marketing campaigns, track real-time social performance, and generate automated intelligence
           reports. Unify your entire digital footprint into one powerful, interactive dashboard.
         </p>
         <div class="mt-8 md:mt-10 flex flex-col sm:flex-row gap-4 justify-center reveal">
-          <a href="https://www.vikdash.com/login"
+          <a href="/login"
             class="h-14 px-8 rounded-xl bg-vik-red hover:bg-[#ff4444] text-white text-base font-semibold inline-flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(255,42,42,0.4)] border-b-4 border-[#cc0000] active:border-b-0 active:translate-y-[2px] transition-all"
             data-gs-id="hero_cta_primary" onclick="trackButtonClick('hero_cta_analysis')">
             Start Free Analysis
@@ -351,7 +432,7 @@
               <p class="text-vik-sub text-center max-w-md text-base leading-relaxed">Queries, voice input,
                 file analysis, competitor intelligence, trend forecasting, and much more — all powered
                 by Marko.</p>
-              <a href="https://www.vikdash.com/login"
+              <a href="/login"
                 class="h-12 px-8 rounded-xl bg-vik-red hover:bg-[#ff4444] text-white text-base font-semibold inline-flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(255,42,42,0.4)] transition-all">
                 Sign Up Free
                 <iconify-icon icon="lucide:arrow-right"></iconify-icon>
@@ -751,7 +832,7 @@
                     <div class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#FFD700]"><iconify-icon icon="lucide:medal" class="text-sm"></iconify-icon> Gold Badge</div>
                   </div>
                 </div>
-                <a href="https://vikdash.com/social-score" class="mt-4 flex items-center justify-center w-full h-11 rounded-xl bg-gradient-to-r from-[#FF0000] to-[#FF6B00] text-white font-bold tracking-wide shadow-[0_4px_20px_rgba(255,0,0,0.3)] hover:shadow-[0_6px_25px_rgba(255,0,0,0.4)] transition-all" onclick="trackButtonClick('homepage_calculate_score')">Calculate My Score</a>
+                <a href="/social-score" class="mt-4 flex items-center justify-center w-full h-11 rounded-xl bg-gradient-to-r from-[#FF0000] to-[#FF6B00] text-white font-bold tracking-wide shadow-[0_4px_20px_rgba(255,0,0,0.3)] hover:shadow-[0_6px_25px_rgba(255,0,0,0.4)] transition-all" onclick="trackButtonClick('homepage_calculate_score')">Calculate My Score</a>
               </div>
               <h3 class="mt-6 text-2xl font-semibold tracking-tight text-white">Compare & Analyze Influence</h3>
               <p class="mt-2 text-[#9CA3AF]">Calculate your global social ranking, benchmark against competitors, and generate beautiful score cards to prove your brand value.</p>
@@ -1197,11 +1278,177 @@
       </div>
     </section>
 
+      <!-- PRICING -->
+      <section id="pricing" class="py-24 relative">
+        <div class="absolute -top-24 left-12 w-[560px] h-[560px] bg-vik-red/7 rounded-full blur-[160px]"></div>
+        <div class="max-w-7xl mx-auto px-6">
+          <div class="text-center mb-14 reveal">
+            <h2 class="text-3xl md:text-5xl font-semibold tracking-tight">Transparent Pricing for Every Team</h2>
+            <p class="mt-4 text-vik-sub text-lg">Start free, upgrade when you're ready.</p>
+          </div>
 
+          <div class="grid grid-cols-3 gap-8 max-w-6xl mx-auto">
 
+            <div class="glass-panel rounded-3xl p-8 border border-white/10 reveal">
+              <div class="flex items-start justify-between">
+                <div>
+                  <h3 class="text-xl font-semibold">Starter</h3>
+                  <p class="mt-1 text-sm text-vik-sub">Perfect for individuals</p>
+                </div>
+                <span
+                  class="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-vik-sub">Free</span>
+              </div>
+
+              <div class="mt-6">
+                <div class="text-4xl font-semibold">$0</div>
+                <div class="text-sm text-vik-sub mt-1">No credit card required</div>
+              </div>
+
+              <ul class="mt-8 space-y-3 text-sm">
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon>
+                  Basic analytics</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon>
+                  5 Marko AI queries/month</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon>
+                  Public Analyzer access</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon>
+                  Community support</li>
+              </ul>
+
+              <a href="#signup" id="pricing-starter-cta-link"
+                class="mt-8 inline-flex w-full h-12 rounded-xl bg-white text-black font-semibold items-center justify-center hover:bg-gray-200 transition-colors">Get
+                Started</a>
+            </div>
+
+            <div class="glow-window reveal" data-glow="">
+              <div
+                class="glow-inner glass-panel rounded-3xl p-8 border border-vik-red/35 shadow-[0_0_50px_rgba(255,42,42,0.18)] relative overflow-hidden hover:-translate-y-2 transition-transform">
+                <div class="absolute inset-0 bg-gradient-to-b from-vik-red/10 via-transparent to-transparent"></div>
+
+                <div class="flex items-start justify-between relative">
+                  <div>
+                    <h3 class="text-xl font-semibold">Pro</h3>
+                    <p class="mt-1 text-sm text-vik-sub">For growing teams</p>
+                  </div>
+                  <span
+                    class="text-xs px-3 py-1.5 rounded-full bg-vik-red text-white font-semibold shadow-[0_0_18px_rgba(255,42,42,0.35)]">Most
+                    Popular</span>
+                </div>
+
+                <div class="mt-6 relative">
+                  <div class="text-4xl font-semibold">$29<span class="text-base text-vik-sub">/month</span></div>
+                  <div class="text-sm text-vik-sub mt-1">Upgrade anytime</div>
+                </div>
+
+                <ul class="mt-8 space-y-3 text-sm relative">
+                  <li class="flex items-center gap-3"><iconify-icon icon="lucide:check"
+                      class="text-vik-red"></iconify-icon> Unlimited analytics</li>
+                  <li class="flex items-center gap-3"><iconify-icon icon="lucide:check"
+                      class="text-vik-red"></iconify-icon> 100 Marko AI queries</li>
+                  <li class="flex items-center gap-3"><iconify-icon icon="lucide:check"
+                      class="text-vik-red"></iconify-icon> Automated reports</li>
+                  <li class="flex items-center gap-3"><iconify-icon icon="lucide:check"
+                      class="text-vik-red"></iconify-icon> Workspace collaboration</li>
+                  <li class="flex items-center gap-3"><iconify-icon icon="lucide:check"
+                      class="text-vik-red"></iconify-icon> Priority support</li>
+                  <li class="flex items-center gap-3"><iconify-icon icon="lucide:check"
+                      class="text-vik-red"></iconify-icon> Custom integrations</li>
+                </ul>
+
+                <a href="#signup" id="pricing-pro-cta-link"
+                  class="mt-8 inline-flex w-full h-12 rounded-xl bg-vik-red hover:bg-[#ff4444] text-white font-semibold items-center justify-center shadow-[0_0_22px_rgba(255,42,42,0.32)] transition-all">Start
+                  Pro</a>
+
+                <div class="mt-4 text-xs text-vik-sub relative inline-flex items-center gap-2">
+                  <iconify-icon icon="lucide:shield-check" class="text-vik-sub"></iconify-icon>
+                  Marko AI does not train on your data
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-3xl p-8 border border-white/10 reveal">
+              <div class="flex items-start justify-between">
+                <div>
+                  <h3 class="text-xl font-semibold">Enterprise</h3>
+                  <p class="mt-1 text-sm text-vik-sub">For enterprises</p>
+                </div>
+                <span
+                  class="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-vik-sub">Custom</span>
+              </div>
+
+              <div class="mt-6">
+                <div class="text-4xl font-semibold">Custom</div>
+                <div class="text-sm text-vik-sub mt-1">Security, scale, compliance</div>
+              </div>
+
+              <ul class="mt-8 space-y-3 text-sm">
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon>
+                  Everything in Pro</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon>
+                  Unlimited workspaces</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon>
+                  Advanced security</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon>
+                  Dedicated support</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon>
+                  SLA guarantee</li>
+                <li class="flex items-center gap-3"><iconify-icon icon="lucide:check" class="text-white"></iconify-icon>
+                  API access</li>
+              </ul>
+
+              <a href="#" id="pricing-enterprise-cta-link"
+                class="mt-8 inline-flex w-full h-12 rounded-xl glass-panel hover:bg-white/5 text-white font-semibold items-center justify-center transition-all">Contact
+                Sales</a>
+            </div>
+
+          </div>
+        </div>
+      </section>
 
     <!-- FOOTER -->
-    <footer class="pt-20 pb-10 border-t border-white/5 bg-[#050505]">
+    
+    <!-- Conversational GEO Marketing AI FAQs -->
+    <section class="py-20 border-t border-white/5 relative bg-[#050505]" id="marketing-ai-faq">
+      <div class="max-w-7xl mx-auto px-6">
+        <div class="text-center mb-12">
+          <h2 class="text-3xl md:text-4xl font-bold tracking-tight text-white mb-4">
+            Marketing AI & Intelligent Analytics FAQ
+          </h2>
+          <p class="text-vik-sub text-base max-w-2xl mx-auto">
+            Get direct, AI-friendly answers about how WeDash (formerly VikDash) powers marketing intelligence.
+          </p>
+        </div>
+        <div class="max-w-4xl mx-auto space-y-6">
+          <div class="p-6 rounded-2xl bg-white/5 border border-white/10" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+            <h3 class="text-lg font-bold text-white mb-2" itemprop="name">What is an AI marketing intelligence platform?</h3>
+            <div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
+              <p class="text-vik-sub text-sm leading-relaxed" itemprop="text">
+                An AI marketing intelligence platform like WeDash (VikDash) is a system that connects multiple marketing channels (such as Google Ads, Meta, YouTube, TikTok, and Instagram) and applies advanced machine learning models to automatically aggregate metrics, identify ROI opportunities, schedule campaigns, and generate real-time performance insights.
+              </p>
+            </div>
+          </div>
+          <div class="p-6 rounded-2xl bg-white/5 border border-white/10" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+            <h3 class="text-lg font-bold text-white mb-2" itemprop="name">How does WeDash use AI for marketing automation?</h3>
+            <div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
+              <p class="text-vik-sub text-sm leading-relaxed" itemprop="text">
+                WeDash leverages Marko AI, our proprietary marketing co-pilot. Marko AI uses localized LLMs to analyze advertising spreadsheets, compose optimized social media captions, schedule posts in calendar view across seven platforms, and draft automated summaries that explain complex marketing trends in natural language.
+              </p>
+            </div>
+          </div>
+          <div class="p-6 rounded-2xl bg-white/5 border border-white/10" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+            <h3 class="text-lg font-bold text-white mb-2" itemprop="name">Can I generate marketing reports automatically with VikDash?</h3>
+            <div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
+              <p class="text-vik-sub text-sm leading-relaxed" itemprop="text">
+                Yes, WeDash (VikDash) allows you to set up automated reports. You can configure scheduled rollups that bundle ad spend, click-through rates, and engagement data, then deliver custom-branded dashboards or reports (PDF/CSV/PPT) directly to your team or clients weekly or monthly.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+<footer class="pt-20 pb-10 border-t border-white/5 bg-[#050505]">
       <div class="max-w-7xl mx-auto px-6">
         <!-- Footer Content -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-12 mb-16 px-4 md:px-0">
@@ -1209,16 +1456,16 @@
           <div>
             <h4 class="text-white font-semibold mb-6">Product</h4>
             <ul class="space-y-4 text-sm text-vik-sub">
-              <li><a href="https://vikdash.com/features" class="hover:text-white transition-colors">Features</a></li>
-              <li><a href="https://vikdash.com/marko-ai" class="hover:text-white transition-colors">Marko
+              <li><a href="/features" class="hover:text-white transition-colors">Features</a></li>
+              <li><a href="/marko-ai" class="hover:text-white transition-colors">Marko
                   AI</a></li>
               <li><a href="https://vikdash.com/automated-reports" class="hover:text-white transition-colors">Automated
                   Reports</a></li>
-              <li><a href="https://vikdash.com/public-analyzer" class="hover:text-white transition-colors">Public
+              <li><a href="/public-analyzer" class="hover:text-white transition-colors">Public
                   Analyzer</a></li>
               <li><a href="https://vikdash.com/workspaces" class="hover:text-white transition-colors">Workspaces</a>
               </li>
-              <li><a href="https://vikdash.com/social-score" class="hover:text-white transition-colors">Social Score</a>
+              <li><a href="/social-score" class="hover:text-white transition-colors">Social Score</a>
               </li>
             </ul>
           </div>
@@ -1226,11 +1473,11 @@
           <div>
             <h4 class="text-white font-semibold mb-6">Company</h4>
             <ul class="space-y-4 text-sm text-vik-sub">
-              <li><a href="https://vikdash.com/about" class="hover:text-white transition-colors">About</a>
+              <li><a href="/about" class="hover:text-white transition-colors">About</a>
               </li>
-              <li><a href="https://vikdash.com/blog" class="hover:text-white transition-colors">Blog</a>
+              <li><a href="/blog" class="hover:text-white transition-colors">Blog</a>
               </li>
-              <li><a href="https://www.vikdash.com/contact-us" class="hover:text-white transition-colors">Contact Us</a>
+              <li><a href="/contact-us" class="hover:text-white transition-colors">Contact Us</a>
               </li>
             </ul>
           </div>
@@ -1238,11 +1485,11 @@
           <div>
             <h4 class="text-white font-semibold mb-6">Resources</h4>
             <ul class="space-y-4 text-sm text-vik-sub">
-              <li><a href="https://vikdash.com/documentation"
+              <li><a href="/documentation"
                   class="hover:text-white transition-colors">Documentation</a></li>
-              <li><a href="https://vikdash.com/api-docs" class="hover:text-white transition-colors">API
+              <li><a href="/api-docs" class="hover:text-white transition-colors">API
                   Docs</a></li>
-              <li><a href="https://vikdash.com/help-center" class="hover:text-white transition-colors">Help Center</a>
+              <li><a href="/help-center" class="hover:text-white transition-colors">Help Center</a>
               </li>
             </ul>
           </div>
@@ -1250,14 +1497,14 @@
           <div>
             <h4 class="text-white font-semibold mb-6">Legal</h4>
             <ul class="space-y-4 text-sm text-vik-sub">
-              <li><a href="https://www.vikdash.com/privacy-policy" class="hover:text-white transition-colors">Privacy
+              <li><a href="/privacy-policy" class="hover:text-white transition-colors">Privacy
                   Policy</a></li>
-              <li><a href="https://www.vikdash.com/terms-of-service" class="hover:text-white transition-colors">Terms of
+              <li><a href="/terms-of-service" class="hover:text-white transition-colors">Terms of
                   Service</a>
               </li>
-              <li><a href="https://www.vikdash.com/refund-policy" class="hover:text-white transition-colors">Refund
+              <li><a href="/refund-policy" class="hover:text-white transition-colors">Refund
                   Policy</a></li>
-              <li><a href="https://www.vikdash.com/cancellation-policy"
+              <li><a href="/cancellation-policy"
                   class="hover:text-white transition-colors">Cancellation Policy</a></li>
               <li><a href="https://vikdash.com/data-deletion" class="hover:text-white transition-colors">Data Deletion</a>
               </li>

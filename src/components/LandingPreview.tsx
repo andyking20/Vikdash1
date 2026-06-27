@@ -353,8 +353,8 @@ export default function LandingPreview() {
             </div>
           </Link>
           <nav className="hidden lg:flex items-center gap-8">
-            <a href="#features" className="text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors">Features</a>
-            <a href="#marco-ai" className="text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors inline-flex items-center gap-1">
+            <a href="/features" className="text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors">Features</a>
+            <a href="/marko-ai" className="text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors inline-flex items-center gap-1">
               Marko AI <iconify-icon icon="lucide:sparkles" className="text-[#7B61FF] text-xs"></iconify-icon>
             </a>
             <a href="#experience" className="text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors">Experience</a>
@@ -383,6 +383,14 @@ export default function LandingPreview() {
               Intelligence Platform<br />
               for the AI Era
             </h1>
+            <div className="flex flex-wrap items-center justify-center gap-6 md:gap-8 mb-8 text-sm font-semibold text-[#9CA3AF] reveal">
+              <a href="/features" className="hover:text-white transition-colors">Features</a>
+              <a href="/marko-ai" className="hover:text-white transition-colors inline-flex items-center gap-1">
+                Marko AI <iconify-icon icon="lucide:sparkles" className="text-[#7B61FF] text-xs"></iconify-icon>
+              </a>
+              <a href="#experience" className="hover:text-white transition-colors">Experience</a>
+              <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
+            </div>
             <p className="mt-6 md:mt-8 text-lg lg:text-xl text-[#9CA3AF] leading-relaxed max-w-3xl mx-auto text-center font-normal">
               Analyze marketing campaigns, track real-time social performance, and generate automated intelligence reports. Unify your entire digital footprint into one powerful, interactive dashboard.
             </p>
