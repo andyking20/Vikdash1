@@ -527,7 +527,7 @@ const MarkoModal: React.FC<MarkoModalProps> = ({ isOpen, onClose }) => {
                             </button>
                         </div>
                         <div className="marko-powered">
-                            Powered by VikDash AI Engine
+                            Powered by Big Dash AI Engine
                         </div>
                     </div>
                 </div>

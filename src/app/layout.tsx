@@ -6,14 +6,14 @@ import { ClientProviders } from "@/components/ClientProviders";
 export const metadata: Metadata = {
   metadataBase: new URL('https://vikdash.com'),
   title: {
-    default: "WeDash (VikDash) — AI Marketing Intelligence Platform",
-    template: "%s | WeDash (VikDash)",
+    default: "Big Dash — AI Marketing Intelligence Platform",
+    template: "%s | Big Dash",
   },
-  description: "The ultimate AI marketing intelligence platform. Unify your analytics, track real-time social performance, and generate automated reports with WeDash (VikDash).",
-  keywords: "marketing AI, AI marketing intelligence, marketing analytics, social intelligence, AI dashboard, ad performance, ROAS, marketing insights, social media analytics, marketing automation, campaign optimization, VikDash, WeDash",
-  authors: [{ name: "WeDash (VikDash)", url: "https://vikdash.com" }],
-  creator: "WeDash (VikDash)",
-  publisher: "WeDash (VikDash)",
+  description: "The ultimate AI marketing intelligence platform. Unify your analytics, track real-time social performance, and generate automated reports with Big Dash.",
+  keywords: "marketing AI, AI marketing intelligence, marketing analytics, social intelligence, AI dashboard, ad performance, ROAS, marketing insights, social media analytics, marketing automation, campaign optimization, Big Dash, Big Dash",
+  authors: [{ name: "Big Dash", url: "https://vikdash.com" }],
+  creator: "Big Dash",
+  publisher: "Big Dash",
   robots: {
     index: true,
     follow: true,
@@ -36,21 +36,21 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     url: 'https://vikdash.com',
-    siteName: 'WeDash (VikDash)',
-    title: 'WeDash (VikDash) — AI Marketing Intelligence Platform',
-    description: 'The ultimate AI marketing intelligence platform. Unify your analytics, track real-time social performance, and generate automated reports with WeDash (VikDash).',
+    siteName: 'Big Dash',
+    title: 'Big Dash — AI Marketing Intelligence Platform',
+    description: 'The ultimate AI marketing intelligence platform. Unify your analytics, track real-time social performance, and generate automated reports with Big Dash.',
     images: [
       {
         url: '/vikdash-logo.png',
         width: 512,
         height: 512,
-        alt: 'WeDash (VikDash) — AI Marketing Intelligence Platform',
+        alt: 'Big Dash — AI Marketing Intelligence Platform',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'WeDash (VikDash) — AI Marketing Intelligence Platform',
+    title: 'Big Dash — AI Marketing Intelligence Platform',
     description: 'The ultimate AI marketing intelligence platform. Unify your analytics, track real-time social performance, and generate automated reports.',
     images: ['/vikdash-logo.png'],
     creator: '@vikdash',
@@ -78,7 +78,7 @@ export default function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "SoftwareApplication",
-              "name": "WeDash (VikDash)",
+              "name": "Big Dash",
               "applicationCategory": "BusinessApplication",
               "operatingSystem": "Web",
               "url": "https://vikdash.com",
@@ -91,7 +91,7 @@ export default function RootLayout({
               },
               "author": {
                 "@type": "Organization",
-                "name": "WeDash (VikDash)",
+                "name": "Big Dash",
                 "url": "https://vikdash.com",
                 "logo": "https://vikdash.com/vikdash-logo.png",
                 "sameAs": [

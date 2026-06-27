@@ -21,7 +21,7 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
     const [credits, setCredits] = useState(0);
     const [supportMessage, setSupportMessage] = useState('');
     const [supportMessages, setSupportMessages] = useState<{ from: string; text: string }[]>([
-        { from: 'marko', text: 'Hi there! 👋 I\'m Marko, your VikDash AI assistant. How can I help you today?' },
+        { from: 'marko', text: 'Hi there! 👋 I\'m Marko, your Big Dash AI assistant. How can I help you today?' },
     ]);
     const [vikdashId, setWedashId] = useState('');
     const createRef = useRef<HTMLDivElement>(null);
@@ -44,7 +44,7 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
     }, []);
 
     const displayAvatarUrl = localProfile?.avatar || null;
-    const displayName = localProfile?.name || (isAuthenticated && user ? user.name : 'VikDash User');
+    const displayName = localProfile?.name || (isAuthenticated && user ? user.name : 'Big Dash User');
     const displayEmail = localProfile?.email || (isAuthenticated && user ? user.email : 'user@vikdash.io');
     const displayLetter = displayName ? displayName.charAt(0).toUpperCase() : 'V';
 
@@ -130,7 +130,7 @@ const TopBar: React.FC<TopBarProps> = ({ children }) => {
                     >
                         <Menu size={22} />
                     </button>
-                    <img src="/vikdash-wordmark-new.png" alt="VikDash" className="topbar-wordmark" style={{ height: '22px', objectFit: 'contain' }} />
+                    <img src="/vikdash-wordmark-new.png" alt="Big Dash" className="topbar-wordmark" style={{ height: '22px', objectFit: 'contain' }} />
                 </div>
                 {children}
 

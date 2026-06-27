@@ -163,7 +163,7 @@ const SocialScoreModal: React.FC<SocialScoreModalProps> = ({ isOpen, onClose }) 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           scoreData,
-          userName: session?.user?.name || 'VikDash User',
+          userName: session?.user?.name || 'Big Dash User',
           userEmail: session?.user?.email || '',
         }),
       });
@@ -455,7 +455,7 @@ const SocialScoreModal: React.FC<SocialScoreModalProps> = ({ isOpen, onClose }) 
 
             {/* Powered By Footer */}
             <div className="ss-powered-by">
-              <span>Powered by <strong>VikDash</strong> Social Intelligence • <strong>Marko AI</strong></span>
+              <span>Powered by <strong>Big Dash</strong> Social Intelligence • <strong>Marko AI</strong></span>
             </div>
 
             {/* Action Buttons */}

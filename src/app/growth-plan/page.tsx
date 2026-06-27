@@ -182,7 +182,14 @@ const PLANS: PlanTier[] = [
 
 export default function GrowthPlanPage() {
     const router = useRouter();
-    const { data: session } = useSession();
+    const { data: session, status } = useSession();
+    
+    React.useEffect(() => {
+        if (status === 'unauthenticated') {
+            router.push('/login');
+        }
+    }, [status, router]);
+
     const [isMarkoModalOpen, setIsMarkoModalOpen] = useState(false);
     const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
     const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
