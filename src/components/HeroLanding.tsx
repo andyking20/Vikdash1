@@ -349,7 +349,7 @@ export default function HeroLanding() {
                             </div>
                         </div>
                         <div className="leading-tight text-left">
-                            <div className="text-xl font-semibold tracking-tight">Big Dash</div>
+                            <div className="text-xl font-semibold tracking-tight">VikDash</div>
                             <div className="text-[11px] text-[#9CA3AF]">Marketing intelligence</div>
                         </div>
                     </Link>

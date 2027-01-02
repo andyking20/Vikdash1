@@ -75,7 +75,7 @@ const Sidebar: React.FC = () => {
             <aside className={`sidebar ${isDesktopHidden ? 'desktop-hidden' : ''} ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
                 <div className="sidebar-header">
                     <Link href="/" className="sidebar-logo" onClick={handleNavClick}>
-                        <img src="/vikdash-wordmark-new.png" alt="Big Dash" className="logo-text" style={{ height: '28px', objectFit: 'contain' }} />
+                        <img src="/vikdash-wordmark-new.png" alt="VikDash" className="logo-text" style={{ height: '28px', objectFit: 'contain' }} />
                     </Link>
                     {isMobile && (
                         <button

@@ -36,6 +36,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# local test scripts with credentials
+run_meta_api_tests.js
+run_meta_api_tests_user.js
 # typescript
 *.tsbuildinfo
 next-env.d.ts
